@@ -27,6 +27,14 @@ namespace FerramAerospaceResearch.KspTests
             (1.0, 3.3), (1.25, 4.3), (1.5, 5.4), (2.0, 6.7), (2.5, 8.2), (3.0, 10.2), (3.5, 10.9), (4.0, 10.7), (5.0, 10.5),
         };
 
+        // the same figure's resistance coefficient C_R = R / (w b^3) for 57-B-5 (the extended bow, its own points to C_V
+        // about 3.8; +/- 0.005)
+        private static readonly (double cv, double cr)[] Fig4R =
+        {
+            (0.75, 0.025), (1.0, 0.048), (1.25, 0.104), (1.5, 0.167), (1.87, 0.213), (2.1, 0.232), (2.3, 0.260), (2.45, 0.275),
+            (2.6, 0.280), (3.0, 0.286), (3.5, 0.288),
+        };
+
         /// <summary>
         /// For each speed coefficient, from rest up (C_V the speed over sqrt(g b), b the beam over the spray strips): the
         /// speed held along the tow line, the float free to heave and to pitch about its C.G. (roll and yaw held level), a
@@ -44,6 +52,7 @@ namespace FerramAerospaceResearch.KspTests
             // (cgAhead: share of the beam ahead of the step; cgHeight: model inches above the keel at the step)
             double cgY = stepY + ctx.ParamDouble("cgAhead", 0.361) * Beam, cgAboveBase = (ctx.ParamDouble("cgHeight", 24.00) - 11.40) * Inch;
             double load0 = ctx.ParamDouble("load", 1.575), tolerance = ctx.ParamDouble("tolerance", 2.0);
+            double crFactor = ctx.ParamDouble("crFactor", 2.0);
             double settle = ctx.ParamDouble("settle", 8);
             double[] cvs = ctx.ParamList("cvs", "0+1.0+1.25+1.5+1.75+2.0+2.25+2.5+3.0+3.5+4.0+4.5+5.0+6.0+7.0")
                               .Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
@@ -97,6 +106,8 @@ namespace FerramAerospaceResearch.KspTests
                 int[] details = ColliderDetail.Levels(ctx, "12+24+48", v);
                 double setAlong = 0;
                 var wrong = new List<string>();
+                var wrongR = new List<string>();
+                var crRatios = new List<string>();
                 var lodRuns = new Dictionary<(int, double), (double trim, double cr)>();
                 foreach (int detail in details)
                 {
@@ -165,6 +176,14 @@ namespace FerramAerospaceResearch.KspTests
                                                 $"step draft {drafts.Average():F3} m, C_R {R / wb3:F3}, C_Delta {cDelta:F3}");
                         if (!double.IsNaN(fig) && Math.Abs(trim - fig) > tolerance)
                             wrong.Add($"{(at.Length > 0 ? $"{detail}: " : "")}C_V {cv}: {trim:F1} deg against {fig:F1}");
+                        double figR = Lerp(Fig4R, cv);
+                        if (!double.IsNaN(figR))
+                        {
+                            double ratio = R / wb3 / figR;
+                            crRatios.Add($"{(at.Length > 0 ? $"{detail}: " : "")}{cv} {ratio:F2}");
+                            if (ratio > crFactor || ratio < 1 / crFactor)
+                                wrongR.Add($"{(at.Length > 0 ? $"{detail}: " : "")}C_V {cv}: C_R {R / wb3:F3} against {figR:F3}");
+                        }
                     }
                     File.WriteAllText(Path.Combine(ctx.ResultsDir, $"naca57-free{sfx}.csv"), csv.ToString());
                     File.WriteAllText(Path.Combine(ctx.ResultsDir, $"naca57-strips{sfx}.csv"), strips.ToString());
@@ -191,7 +210,9 @@ namespace FerramAerospaceResearch.KspTests
                     Assert.True(lodOff.Count == 0, "each collider detail's trim within 1 deg and C_R within 10% of the finest's: " + string.Join("; ", lodOff.Take(8)));
                 }
                 ctx.Record("off Fig. 4", wrong.Count == 0 ? "none" : string.Join("; ", wrong));
+                ctx.Record("C_R / Fig. 4", string.Join(", ", crRatios));
                 Assert.True(wrong.Count == 0, $"free to trim within {tolerance} deg of TN 716 Fig. 4 ({string.Join("; ", wrong.Take(5))})");
+                Assert.True(wrongR.Count == 0, $"C_R within {crFactor}x of TN 716 Fig. 4's 57-B-5 ({string.Join("; ", wrongR.Take(5))})");
             }
             finally
             {
@@ -430,14 +451,17 @@ namespace FerramAerospaceResearch.KspTests
         }
 
         // Fig. 4's trim at a speed coefficient (linear between its points; NaN outside them)
-        private static double Fig4Trim(double cv)
+        private static double Fig4Trim(double cv) => Lerp(Fig4, cv);
+
+        // a table's value at x (linear between its points; NaN outside them)
+        private static double Lerp((double x, double y)[] t, double x)
         {
-            if (cv < Fig4[0].cv - 1e-9 || cv > Fig4[Fig4.Length - 1].cv + 1e-9)
+            if (x < t[0].x - 1e-9 || x > t[t.Length - 1].x + 1e-9)
                 return double.NaN;
-            for (int i = 0; i + 1 < Fig4.Length; i++)
-                if (cv <= Fig4[i + 1].cv + 1e-9)
-                    return Fig4[i].trim + (cv - Fig4[i].cv) / (Fig4[i + 1].cv - Fig4[i].cv) * (Fig4[i + 1].trim - Fig4[i].trim);
-            return Fig4[Fig4.Length - 1].trim;
+            for (int i = 0; i + 1 < t.Length; i++)
+                if (x <= t[i + 1].x + 1e-9)
+                    return t[i].y + (x - t[i].x) / (t[i + 1].x - t[i].x) * (t[i + 1].y - t[i].y);
+            return t[t.Length - 1].y;
         }
 
         private static string F(double x) => x.ToString("G5", CultureInfo.InvariantCulture);
