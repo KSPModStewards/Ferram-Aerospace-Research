@@ -142,10 +142,9 @@ namespace FerramAerospaceResearch.KspTests
                 r.amount = add * r.maxAmount / room;
             yield return Wait.Frames(2);
 
-            bool crashWas = CheatOptions.NoCrashDamage;
             try
             {
-                CheatOptions.NoCrashDamage = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 v.ActionGroups.SetGroup(KSPActionGroup.SAS, false);
                 FarFlightProbe.Condition c = Far.At(0, 600, 0, "tow", speedMs: speeds[0]);
                 yield return FarFlightProbe.Place(c);
@@ -416,7 +415,6 @@ namespace FerramAerospaceResearch.KspTests
             finally
             {
                 TestWarp.Hyper(ctx, false);
-                CheatOptions.NoCrashDamage = crashWas;
                 FARDebugValues.hydrodynamics = hydroWas;
                 FARAeroComponents.PartHydrodynamics.AddedMassCoefficient = kaWas;
                 FARAeroComponents.PartHydrodynamics.PlaningBuoyancy = pbWas;

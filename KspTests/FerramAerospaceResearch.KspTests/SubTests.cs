@@ -71,12 +71,11 @@ namespace FerramAerospaceResearch.KspTests
                 FARAeroComponents.PartHydrodynamics.SubmergedFade = ctx.ParamDouble("submergedFade", fadeWas);
             ctx.Record("model", $"SubmergedFade {FARAeroComponents.PartHydrodynamics.SubmergedFade}");
             WaterParams.Apply(ctx);
-            bool crashWas = CheatOptions.NoCrashDamage;
             var fixedWait = new WaitForFixedUpdate();
             try
             {
                 yield return Wait.Seconds(5);
-                CheatOptions.NoCrashDamage = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 Vessel v = FlightGlobals.ActiveVessel;
                 // its Spine collider at a detail (parameter colliderPoints, points per ring; default the craft's: ColliderDetail)
                 yield return ColliderDetail.Set(ctx, v, (int)ctx.ParamDouble("colliderPoints", 0));
@@ -410,7 +409,6 @@ namespace FerramAerospaceResearch.KspTests
             {
                 TestWarp.Hyper(ctx, false);
                 Ctrl.Neutral();
-                CheatOptions.NoCrashDamage = crashWas;
                 WaterParams.Restore();
                 FARAeroComponents.PartHydrodynamics.SubmergedFade = fadeWas;
             }
@@ -496,7 +494,7 @@ namespace FerramAerospaceResearch.KspTests
             double pitchD = ctx.ParamDouble("pitchD", 0.08), vzDamp = ctx.ParamDouble("vzDamp", 6);
             bool blown = true;
             bool record = ctx.Param("record") != "false";
-            bool hydroWas = FARDebugValues.hydrodynamics, crashWas = CheatOptions.NoCrashDamage;
+            bool hydroWas = FARDebugValues.hydrodynamics;
             WaterParams.Apply(ctx);
             GameObject recorderGo = null;
             var fixedWait = new WaitForFixedUpdate();
@@ -505,7 +503,7 @@ namespace FerramAerospaceResearch.KspTests
                 FARDebugValues.hydrodynamics = ctx.Param("hydro") != "off";
                 ctx.Record("hydrodynamics", FARDebugValues.hydrodynamics.ToString());
                 yield return Wait.Seconds(5);
-                CheatOptions.NoCrashDamage = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 Vessel v = FlightGlobals.ActiveVessel;
                 // its Spine collider at a detail (parameter colliderPoints, points per ring; default the craft's: ColliderDetail)
                 yield return ColliderDetail.Set(ctx, v, (int)ctx.ParamDouble("colliderPoints", 0));
@@ -828,7 +826,6 @@ namespace FerramAerospaceResearch.KspTests
                 Ctrl.Neutral();
                 TestWarp.Hyper(ctx, false);
                 FARDebugValues.hydrodynamics = hydroWas;
-                CheatOptions.NoCrashDamage = crashWas;
                 WaterParams.Restore();
             }
         }

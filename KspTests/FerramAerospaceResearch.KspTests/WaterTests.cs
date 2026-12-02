@@ -37,7 +37,7 @@ namespace FerramAerospaceResearch.KspTests
             Vessel v = FlightGlobals.ActiveVessel;
             Assert.True(v.mainBody.ocean, "the plane flies over the sea");
 
-            bool dataWas = PhysicsGlobals.AeroDataDisplay, crashWas = CheatOptions.NoCrashDamage;
+            bool dataWas = PhysicsGlobals.AeroDataDisplay;
             double waterDragWas = PhysicsGlobals.BuoyancyWaterDragSlow;
             using var exceptions = new ExceptionLog();
             PlaningVideoTests.Recorder rec = null;
@@ -47,7 +47,7 @@ namespace FerramAerospaceResearch.KspTests
                 WaterParams.Apply(ctx);
                 // the wings' lift before the water split is what the part menu's aero data shows
                 PhysicsGlobals.AeroDataDisplay = true;
-                CheatOptions.NoCrashDamage = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
 
                 ctx.Step("gliding at 60 m/s");
                 var samples = new List<FarFlightProbe.Sample>();
@@ -243,7 +243,6 @@ namespace FerramAerospaceResearch.KspTests
                 WaterParams.RecordCrush(ctx);
                 WaterParams.Restore();
                 PhysicsGlobals.AeroDataDisplay = dataWas;
-                CheatOptions.NoCrashDamage = crashWas;
                 PhysicsGlobals.BuoyancyWaterDragSlow = (float)waterDragWas;
             }
         }

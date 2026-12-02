@@ -132,7 +132,6 @@ namespace FerramAerospaceResearch.KspTests
                 fadeField.SetValue(null, ctx.ParamDouble("submergedFade", 0.5));
             ctx.Record("model", fadeField == null ? "no SubmergedFade (FAR before the underwater terms)" : $"SubmergedFade {fadeField.GetValue(null)}");
             WaterParams.Apply(ctx);
-            bool crashWas = CheatOptions.NoCrashDamage;
             try
             {
                 yield return Wait.Seconds(5);
@@ -147,7 +146,7 @@ namespace FerramAerospaceResearch.KspTests
                     lf.amount = Math.Max(0, Math.Min(lf.maxAmount, (massT - dry) / lf.info.density));
                 yield return Wait.Frames(2);
 
-                CheatOptions.NoCrashDamage = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 v.ActionGroups.SetGroup(KSPActionGroup.SAS, false);
                 yield return FarFlightProbe.Place(Far.At(0, 600, 0, "submerged", speedMs: 0));
                 v = FlightGlobals.ActiveVessel;
@@ -522,7 +521,6 @@ namespace FerramAerospaceResearch.KspTests
             finally
             {
                 TestWarp.Hyper(ctx, false);
-                CheatOptions.NoCrashDamage = crashWas;
                 WaterParams.Restore();
                 if (fadeField != null)
                     fadeField.SetValue(null, fadeWas);
@@ -588,7 +586,6 @@ namespace FerramAerospaceResearch.KspTests
             double[] angles = ctx.ParamList("angles", anglesDefault).Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
             double[] rolls = ctx.ParamList("rolls", rollsDefault).Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
             WaterParams.Apply(ctx);
-            bool crashWas = CheatOptions.NoCrashDamage;
             try
             {
                 yield return Wait.Seconds(5);
@@ -602,7 +599,7 @@ namespace FerramAerospaceResearch.KspTests
                     lf.amount = Math.Max(0, Math.Min(lf.maxAmount, (massT - hull.Parts.Sum(q => q.mass)) / lf.info.density));
                 yield return Wait.Frames(2);
 
-                CheatOptions.NoCrashDamage = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 v.ActionGroups.SetGroup(KSPActionGroup.SAS, false);
                 yield return FarFlightProbe.Place(Far.At(0, 600, 0, "submerged", speedMs: 0));
                 v = FlightGlobals.ActiveVessel;
@@ -701,7 +698,6 @@ namespace FerramAerospaceResearch.KspTests
             finally
             {
                 TestWarp.Hyper(ctx, false);
-                CheatOptions.NoCrashDamage = crashWas;
                 WaterParams.Restore();
             }
         }
@@ -721,7 +717,6 @@ namespace FerramAerospaceResearch.KspTests
             double U = ctx.ParamDouble("speed", 3), depth = ctx.ParamDouble("depth", 4);
             double[] yaws = ctx.ParamList("yaws", "-10+-5+0+5+10").Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
             WaterParams.Apply(ctx);
-            bool crashWas = CheatOptions.NoCrashDamage;
             try
             {
                 yield return Wait.Seconds(5);
@@ -729,7 +724,7 @@ namespace FerramAerospaceResearch.KspTests
                 Part fin = v.parts.First(q => q.partInfo.name == "tailfin");
                 var wing = fin.Modules.GetModule<ferram4.FARControllableSurface>();
                 Assert.True(wing != null, "the fin is a FAR control surface");
-                CheatOptions.NoCrashDamage = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 v.ActionGroups.SetGroup(KSPActionGroup.SAS, false);
                 Ctrl.Attach();
 
@@ -811,7 +806,6 @@ namespace FerramAerospaceResearch.KspTests
             finally
             {
                 Ctrl.Yaw = 0;
-                CheatOptions.NoCrashDamage = crashWas;
                 WaterParams.Restore();
             }
         }
@@ -834,7 +828,6 @@ namespace FerramAerospaceResearch.KspTests
             double[] aoas = ctx.ParamList("aoas", "-8+-4+0+4+8").Select(x => double.Parse(x, CultureInfo.InvariantCulture)).ToArray();
             double[] depths = ctx.ParamList("depths", "1+0").Select(x => double.Parse(x, CultureInfo.InvariantCulture)).ToArray();
             WaterParams.Apply(ctx);
-            bool crashWas = CheatOptions.NoCrashDamage;
             try
             {
                 yield return Wait.Seconds(5);
@@ -842,7 +835,7 @@ namespace FerramAerospaceResearch.KspTests
                 Part fin = v.parts.First(q => q.partInfo.name == "tailfin");
                 var wing = fin.Modules.GetModule<ferram4.FARWingAerodynamicModel>();
                 Assert.True(wing != null, "the fin is a FAR wing");
-                CheatOptions.NoCrashDamage = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 v.ActionGroups.SetGroup(KSPActionGroup.SAS, false);
 
                 yield return FarFlightProbe.Place(Far.At(0, 600, 0, "hydrofoil", speedMs: 0));
@@ -943,7 +936,6 @@ namespace FerramAerospaceResearch.KspTests
             }
             finally
             {
-                CheatOptions.NoCrashDamage = crashWas;
                 WaterParams.Restore();
             }
         }

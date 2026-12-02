@@ -74,6 +74,7 @@ namespace FerramAerospaceResearch.KspTests
             WaterParams.Restore();
             yield return Wait.Seconds(5);
             Plane p = null;
+            using IDisposable cheats = FarWaterTools.TestCheats(ctx);
             foreach (object o in Prepare(ctx, r => p = r))
                 yield return o;
             Hyper(ctx, true);
@@ -216,6 +217,7 @@ namespace FerramAerospaceResearch.KspTests
             WaterParams.Restore();
             yield return Wait.Seconds(5);
             Plane p = null;
+            using IDisposable cheats = FarWaterTools.TestCheats(ctx);
             foreach (object o in Prepare(ctx, r => p = r, weightLb * Lb, afloat: false))
                 yield return o;
             Hyper(ctx, true);
@@ -503,6 +505,7 @@ namespace FerramAerospaceResearch.KspTests
             WaterParams.Restore();
             yield return Wait.Seconds(5);
             Plane p = null;
+            using IDisposable cheats = FarWaterTools.TestCheats(ctx);
             foreach (object o in Prepare(ctx, r => p = r, weightLb * Lb))
                 yield return o;
             Hyper(ctx, true);
@@ -672,6 +675,7 @@ namespace FerramAerospaceResearch.KspTests
             WaterParams.Restore();
             yield return Wait.Seconds(5);
             Plane p = null;
+            using IDisposable cheats = FarWaterTools.TestCheats(ctx);
             foreach (object o in Prepare(ctx, r => p = r, weightLb * Lb))
                 yield return o;
             Hyper(ctx, true);
@@ -915,7 +919,6 @@ namespace FerramAerospaceResearch.KspTests
                 yield return o;
             Vessel v = p.V;
             CelestialBody body = v.mainBody;
-            bool crashWas = CheatOptions.NoCrashDamage;
             var csv = new StringBuilder("t,phase,V_ms,roll_deg,torque_knm,wing_sub_max,wing_force_max_kn,accel_g,parts,wave_lo,wave_hi,hydro_ms\n");
             try
             {
@@ -1078,7 +1081,6 @@ namespace FerramAerospaceResearch.KspTests
                 File.WriteAllText(Path.Combine(ctx.ResultsDir, "wingdip.csv"), csv.ToString());
                 FARDebugValues.hydrodynamics = hydroWas;
                 FARAeroComponents.PartHydrodynamics.FoilHostAnyBody = hostWas;
-                CheatOptions.NoCrashDamage = crashWas;
                 Ctrl.SetThrottle(0f);
                 StandardDay(ctx, null);
                 WaterParams.Restore();
@@ -1215,11 +1217,11 @@ namespace FerramAerospaceResearch.KspTests
                                  string.Join(", ", p.Fuel.Resources.Cast<PartResource>().Select(r => $"{r.resourceName} {r.amount:F2}")) +
                                  $"; C.G. {MacPct(WorldCoM(v)):F1}% MAC");
 
-            bool crashWas = CheatOptions.NoCrashDamage, hydroWas = FARDebugValues.hydrodynamics;
+            bool hydroWas = FARDebugValues.hydrodynamics;
             GameObject recorderGo = null;
             try
             {
-                CheatOptions.NoCrashDamage = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 // FAR's water model (parameter hydro=off: the water as thick air, as before it)
                 FARDebugValues.hydrodynamics = ctx.Param("hydro") != "off";
                 ctx.Record("hydrodynamics", FARDebugValues.hydrodynamics.ToString());
@@ -1557,7 +1559,6 @@ namespace FerramAerospaceResearch.KspTests
                 Hyper(ctx, false);
                 StandardDay(ctx, null);
                 WaterParams.Restore();
-                CheatOptions.NoCrashDamage = crashWas;
                 FARDebugValues.hydrodynamics = hydroWas;
             }
         }
@@ -1660,8 +1661,7 @@ namespace FerramAerospaceResearch.KspTests
             const double ft2 = 0.09290304;
             ctx.Record("surfaces", $"wing {wing:F2} m2 (172: {174 * ft2:F2}), tail {tail:F2} ({21.9 * ft2:F2}), fin {fin:F2} ({16.5 * ft2:F2}). {surfaces}");
 
-            // on the water, level, at rest (crash damage off for the test: water landings, the run-up)
-            CheatOptions.NoCrashDamage = true;
+            // on the water, level, at rest
             if (!afloat)
             {
                 done(p);

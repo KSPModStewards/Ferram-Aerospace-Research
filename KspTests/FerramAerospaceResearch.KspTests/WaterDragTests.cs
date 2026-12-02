@@ -41,7 +41,6 @@ namespace FerramAerospaceResearch.KspTests
             Vessel v = FlightGlobals.ActiveVessel;
             Assert.True(v.mainBody.ocean, "the plane flies over the sea");
 
-            bool crashWas = CheatOptions.NoCrashDamage, jointsWas = CheatOptions.UnbreakableJoints;
             float waterDragWas = PhysicsGlobals.BuoyancyWaterDragSlow;
             // (stock's water drag on the wet parts is what it checks: not the water model's default)
             PartHydrodynamics.WaterDampingMode dampingWas = PartHydrodynamics.WaterDamping;
@@ -50,8 +49,7 @@ namespace FerramAerospaceResearch.KspTests
             using var exceptions = new ExceptionLog();
             try
             {
-                CheatOptions.NoCrashDamage = true;
-                CheatOptions.UnbreakableJoints = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 // (the model knobs: hd.<name> and the rest, WaterParams)
                 WaterParams.Apply(ctx);
                 string hook = Probe.Install(harmony);
@@ -140,8 +138,6 @@ namespace FerramAerospaceResearch.KspTests
                 harmony.UnpatchAll(HarmonyId);
                 WaterParams.RecordCrush(ctx);
                 WaterParams.Restore();
-                CheatOptions.NoCrashDamage = crashWas;
-                CheatOptions.UnbreakableJoints = jointsWas;
                 PhysicsGlobals.BuoyancyWaterDragSlow = waterDragWas;
                 PartHydrodynamics.WaterDamping = dampingWas;
             }
@@ -159,12 +155,11 @@ namespace FerramAerospaceResearch.KspTests
         public static IEnumerator Behaviour_FloatingSpinDampsTheSameHyperWarped(TestContext ctx)
         {
             yield return Wait.Seconds(5);
-            bool crashWas = CheatOptions.NoCrashDamage;
             PartHydrodynamics.WaterDampingMode dampingWas = PartHydrodynamics.WaterDamping;
             using var exceptions = new ExceptionLog();
             try
             {
-                CheatOptions.NoCrashDamage = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 string mode = ctx.Param("damping");
                 if (mode != null)
                     PartHydrodynamics.WaterDamping = (PartHydrodynamics.WaterDampingMode)Enum.Parse(typeof(PartHydrodynamics.WaterDampingMode), mode, true);
@@ -211,7 +206,6 @@ namespace FerramAerospaceResearch.KspTests
             {
                 Flight.HyperWarpOff();
                 WaterParams.Restore();
-                CheatOptions.NoCrashDamage = crashWas;
                 PartHydrodynamics.WaterDamping = dampingWas;
             }
         }
@@ -228,11 +222,10 @@ namespace FerramAerospaceResearch.KspTests
         public static IEnumerator Behaviour_CockpitPieceComesToRest(TestContext ctx)
         {
             yield return Wait.Seconds(5);
-            bool crashWas = CheatOptions.NoCrashDamage;
             using var exceptions = new ExceptionLog();
             try
             {
-                CheatOptions.NoCrashDamage = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 WaterParams.Apply(ctx);
                 Vessel v = FlightGlobals.ActiveVessel;
                 Part root = v.rootPart;
@@ -298,7 +291,6 @@ namespace FerramAerospaceResearch.KspTests
             finally
             {
                 WaterParams.Restore();
-                CheatOptions.NoCrashDamage = crashWas;
             }
         }
 

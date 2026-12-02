@@ -1,0 +1,597 @@
+ship = NSS C1
+version = 1.2.0
+description = The Naples Systematic Series parent hull C1 (De Luca and Pensa 2017), its 2.611 m tank model at 92.25 kg: one ProceduralParts Spine (CustomProceduralParts), its stations embedded as custom sections (ships.py)
+type = SPH
+size = 2,2,8
+PART
+{
+	part = proceduralTankLiquid_4294811080
+	partName = Part
+	pos = 0,3,0
+	attPos = 0,0,0
+	attPos0 = 0,3,0
+	rot = 0.707106829,0,0,0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0.707106829,0,0,0.707106829
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Off
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = 0
+	attm = 0
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	MODULE
+	{
+		name = ProceduralPart
+		isEnabled = True
+		density = 0
+		forceLegacyTextures = False
+		textureSet = Original
+		capTextureIndex = 0
+		shapeName = Spine
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+			upgrade = ProceduralPartsTank1500L
+			upgrade = ProceduralPartsTank2500L
+			upgrade = ProceduralPartsTankAviation
+			upgrade = ProceduralPartsTank20000L
+			upgrade = ProceduralPartsTank37000L
+			upgrade = ProceduralPartsTank45000L
+			upgrade = ProceduralPartsTank85000L
+			upgrade = ProceduralPartsTankMiniaturization
+			upgrade = ProceduralPartsTankUnlimited
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeSpine
+		isEnabled = True
+		length = 2.6160
+		hScale = 1
+		vScale = 1
+		sectionPoints = 48
+		stagingEnabled = True
+		CROSS_SECTION
+		{
+			name = NSSC1_00
+			v = 0.00000,1.00000
+			v = 1.00000,-0.00000
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -1.00000,-0.00000
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_01
+			v = 0.00000,1.00000
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_02
+			v = 0.00000,1.00000
+			v = 0.24744,0.37705
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.24744,0.37705
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_03
+			v = 0.00000,1.00000
+			v = 0.56844,-0.24324
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.56844,-0.24324
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_04
+			v = 0.00000,1.00000
+			v = 0.13747,0.64038
+			v = 0.19245,0.63588
+			v = 0.29197,0.44128
+			v = 0.71694,-0.45952
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.71694,-0.45952
+			v = -0.29197,0.44128
+			v = -0.19245,0.63588
+			v = -0.13747,0.64038
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_05
+			v = 0.00000,1.00000
+			v = 0.05732,0.85714
+			v = 0.25478,0.35000
+			v = 0.35669,0.34643
+			v = 0.46497,0.14286
+			v = 0.80255,-0.57143
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.80255,-0.57143
+			v = -0.46497,0.14286
+			v = -0.35669,0.34643
+			v = -0.25478,0.35000
+			v = -0.05732,0.85714
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_06
+			v = 0.00000,1.00000
+			v = 0.26582,0.44234
+			v = 0.41013,0.11782
+			v = 0.51646,0.11504
+			v = 0.62025,-0.11240
+			v = 0.86076,-0.66715
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.86076,-0.66715
+			v = -0.62025,-0.11240
+			v = -0.51646,0.11504
+			v = -0.41013,0.11782
+			v = -0.26582,0.44234
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_07
+			v = 0.00000,1.00000
+			v = 0.14706,0.74334
+			v = 0.40336,0.25908
+			v = 0.51261,0.03632
+			v = 0.62185,0.03390
+			v = 0.72269,-0.22518
+			v = 0.89916,-0.70944
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.89916,-0.70944
+			v = -0.72269,-0.22518
+			v = -0.62185,0.03390
+			v = -0.51261,0.03632
+			v = -0.40336,0.25908
+			v = -0.14706,0.74334
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_08
+			v = 0.00000,1.00000
+			v = 0.29392,0.57895
+			v = 0.56081,0.14035
+			v = 0.62162,0.03070
+			v = 0.70608,0.02851
+			v = 0.80405,-0.29825
+			v = 0.92905,-0.73684
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.92905,-0.73684
+			v = -0.80405,-0.29825
+			v = -0.70608,0.02851
+			v = -0.62162,0.03070
+			v = -0.56081,0.14035
+			v = -0.29392,0.57895
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_09
+			v = 0.00000,1.00000
+			v = 0.35484,0.56522
+			v = 0.65689,0.13043
+			v = 0.67155,0.10870
+			v = 0.75073,0.10652
+			v = 0.84457,-0.30435
+			v = 0.94135,-0.73913
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.94135,-0.73913
+			v = -0.84457,-0.30435
+			v = -0.75073,0.10652
+			v = -0.67155,0.10870
+			v = -0.65689,0.13043
+			v = -0.35484,0.56522
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_10
+			v = 0.00000,1.00000
+			v = 0.39200,0.57895
+			v = 0.70133,0.19298
+			v = 0.77600,0.19079
+			v = 0.78667,0.14035
+			v = 0.86933,-0.29825
+			v = 0.95200,-0.73684
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.95200,-0.73684
+			v = -0.86933,-0.29825
+			v = -0.78667,0.14035
+			v = -0.77600,0.19079
+			v = -0.70133,0.19298
+			v = -0.39200,0.57895
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_11
+			v = 0.00000,1.00000
+			v = 0.42289,0.60000
+			v = 0.71891,0.28444
+			v = 0.79104,0.28222
+			v = 0.81343,0.15556
+			v = 0.88557,-0.28889
+			v = 0.95771,-0.73333
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.95771,-0.73333
+			v = -0.88557,-0.28889
+			v = -0.81343,0.15556
+			v = -0.79104,0.28222
+			v = -0.71891,0.28444
+			v = -0.42289,0.60000
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_12
+			v = 0.00000,1.00000
+			v = 0.45714,0.62162
+			v = 0.73571,0.36937
+			v = 0.80714,0.36712
+			v = 0.83571,0.17117
+			v = 0.90000,-0.27928
+			v = 0.96190,-0.72973
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.96190,-0.72973
+			v = -0.90000,-0.27928
+			v = -0.83571,0.17117
+			v = -0.80714,0.36712
+			v = -0.73571,0.36937
+			v = -0.45714,0.62162
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_13
+			v = 0.00000,1.00000
+			v = 0.49302,0.64009
+			v = 0.74884,0.44419
+			v = 0.82093,0.44191
+			v = 0.85349,0.18451
+			v = 0.91163,-0.27107
+			v = 0.96744,-0.72665
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.96744,-0.72665
+			v = -0.91163,-0.27107
+			v = -0.85349,0.18451
+			v = -0.82093,0.44191
+			v = -0.74884,0.44419
+			v = -0.49302,0.64009
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_14
+			v = 0.00000,1.00000
+			v = 0.52546,0.66282
+			v = 0.76157,0.50577
+			v = 0.83333,0.50346
+			v = 0.86806,0.20092
+			v = 0.91898,-0.26097
+			v = 0.96991,-0.72286
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.96991,-0.72286
+			v = -0.91898,-0.26097
+			v = -0.86806,0.20092
+			v = -0.83333,0.50346
+			v = -0.76157,0.50577
+			v = -0.52546,0.66282
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_15
+			v = 0.00000,1.00000
+			v = 0.54545,0.68224
+			v = 0.76457,0.55140
+			v = 0.83916,0.54907
+			v = 0.87413,0.21495
+			v = 0.92308,-0.25234
+			v = 0.97203,-0.71963
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.97203,-0.71963
+			v = -0.92308,-0.25234
+			v = -0.87413,0.21495
+			v = -0.83916,0.54907
+			v = -0.76457,0.55140
+			v = -0.54545,0.68224
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_16
+			v = 0.00000,1.00000
+			v = 0.55556,0.69811
+			v = 0.76596,0.58019
+			v = 0.84161,0.57783
+			v = 0.87707,0.22642
+			v = 0.92435,-0.24528
+			v = 0.97163,-0.71698
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.97163,-0.71698
+			v = -0.92435,-0.24528
+			v = -0.87707,0.22642
+			v = -0.84161,0.57783
+			v = -0.76596,0.58019
+			v = -0.55556,0.69811
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_17
+			v = 0.00000,1.00000
+			v = 0.55663,0.71429
+			v = 0.76627,0.60476
+			v = 0.84096,0.60238
+			v = 0.87711,0.23810
+			v = 0.92530,-0.23810
+			v = 0.97108,-0.71429
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.97108,-0.71429
+			v = -0.92530,-0.23810
+			v = -0.87711,0.23810
+			v = -0.84096,0.60238
+			v = -0.76627,0.60476
+			v = -0.55663,0.71429
+		}
+		CROSS_SECTION
+		{
+			name = NSSC1_18
+			v = 0.00000,1.00000
+			v = 0.55392,0.72249
+			v = 0.76471,0.61722
+			v = 0.83578,0.61483
+			v = 0.87500,0.24402
+			v = 0.92157,-0.23445
+			v = 0.97059,-0.71292
+			v = 1.00000,-1.00000
+			v = -1.00000,-1.00000
+			v = -0.97059,-0.71292
+			v = -0.92157,-0.23445
+			v = -0.87500,0.24402
+			v = -0.83578,0.61483
+			v = -0.76471,0.61722
+			v = -0.55392,0.72249
+		}
+		SPINE_NODE
+		{
+			position = 0.000000
+			sizeH = 0.8160
+			sizeV = 0.4180
+			offsetV = -0.2510
+			section = NSSC1_18
+		}
+		SPINE_NODE
+		{
+			position = 0.076453
+			sizeH = 0.8300
+			sizeV = 0.4200
+			offsetV = -0.2500
+			section = NSSC1_17
+		}
+		SPINE_NODE
+		{
+			position = 0.152905
+			sizeH = 0.8460
+			sizeV = 0.4240
+			offsetV = -0.2480
+			section = NSSC1_16
+		}
+		SPINE_NODE
+		{
+			position = 0.229358
+			sizeH = 0.8580
+			sizeV = 0.4280
+			offsetV = -0.2460
+			section = NSSC1_15
+		}
+		SPINE_NODE
+		{
+			position = 0.305810
+			sizeH = 0.8640
+			sizeV = 0.4330
+			offsetV = -0.2435
+			section = NSSC1_14
+		}
+		SPINE_NODE
+		{
+			position = 0.382263
+			sizeH = 0.8600
+			sizeV = 0.4390
+			offsetV = -0.2405
+			section = NSSC1_13
+		}
+		SPINE_NODE
+		{
+			position = 0.458716
+			sizeH = 0.8400
+			sizeV = 0.4440
+			offsetV = -0.2380
+			section = NSSC1_12
+		}
+		SPINE_NODE
+		{
+			position = 0.535168
+			sizeH = 0.8040
+			sizeV = 0.4500
+			offsetV = -0.2350
+			section = NSSC1_11
+		}
+		SPINE_NODE
+		{
+			position = 0.611621
+			sizeH = 0.7500
+			sizeV = 0.4560
+			offsetV = -0.2320
+			section = NSSC1_10
+		}
+		SPINE_NODE
+		{
+			position = 0.688073
+			sizeH = 0.6820
+			sizeV = 0.4600
+			offsetV = -0.2300
+			section = NSSC1_09
+		}
+		SPINE_NODE
+		{
+			position = 0.764526
+			sizeH = 0.5920
+			sizeV = 0.4560
+			offsetV = -0.2320
+			section = NSSC1_08
+		}
+		SPINE_NODE
+		{
+			position = 0.840979
+			sizeH = 0.4760
+			sizeV = 0.4130
+			offsetV = -0.2535
+			section = NSSC1_07
+		}
+		SPINE_NODE
+		{
+			position = 0.879205
+			sizeH = 0.3950
+			sizeV = 0.3605
+			offsetV = -0.2797
+			section = NSSC1_06
+		}
+		SPINE_NODE
+		{
+			position = 0.917431
+			sizeH = 0.3140
+			sizeV = 0.2800
+			offsetV = -0.3200
+			section = NSSC1_05
+		}
+		SPINE_NODE
+		{
+			position = 0.936544
+			sizeH = 0.2475
+			sizeV = 0.2220
+			offsetV = -0.3490
+			section = NSSC1_04
+		}
+		SPINE_NODE
+		{
+			position = 0.955657
+			sizeH = 0.1810
+			sizeV = 0.1586
+			offsetV = -0.3807
+			section = NSSC1_03
+		}
+		SPINE_NODE
+		{
+			position = 0.974771
+			sizeH = 0.1145
+			sizeV = 0.0871
+			offsetV = -0.4164
+			section = NSSC1_02
+		}
+		SPINE_NODE
+		{
+			position = 0.993884
+			sizeH = 0.0480
+			sizeV = 0.0160
+			offsetV = -0.4520
+			section = NSSC1_01
+		}
+		SPINE_NODE
+		{
+			position = 1.000000
+			sizeH = 0.0080
+			sizeV = 0.0160
+			offsetV = -0.4520
+			section = NSSC1_00
+		}
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = TankContentSwitcher
+		isEnabled = True
+		tankType = LiquidFuel
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	RESOURCE
+	{
+		name = LiquidFuel
+		amount = 18.4
+		maxAmount = 18.4
+		flowState = True
+		isTweakable = True
+		hideFlow = False
+		isVisible = True
+		flowMode = Both
+	}
+}

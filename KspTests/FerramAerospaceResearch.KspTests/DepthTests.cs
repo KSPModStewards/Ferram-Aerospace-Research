@@ -43,11 +43,11 @@ namespace FerramAerospaceResearch.KspTests
             int steps = (int)ctx.ParamDouble("steps", 12);
             double tolerance = ctx.ParamDouble("tolerance", 0.05);
             WaterParams.Apply(ctx);
-            bool crashWas = CheatOptions.NoCrashDamage, failuresWas = FARDebugValues.allowStructuralFailures;
+            bool failuresWas = FARDebugValues.allowStructuralFailures;
             try
             {
                 yield return Wait.Seconds(5);
-                CheatOptions.NoCrashDamage = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 // its drag, not its strength: a wing dipped at speed carries the water's loads, past what FAR lets it
                 // (a C172's tore off at 5 m/s)
                 FARDebugValues.allowStructuralFailures = false;
@@ -286,7 +286,6 @@ namespace FerramAerospaceResearch.KspTests
             finally
             {
                 TestWarp.Hyper(ctx, false);
-                CheatOptions.NoCrashDamage = crashWas;
                 FARDebugValues.allowStructuralFailures = failuresWas;
                 WaterParams.Restore();
             }

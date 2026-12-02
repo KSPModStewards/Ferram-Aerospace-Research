@@ -126,7 +126,6 @@ namespace FerramAerospaceResearch.KspTests
             ctx.Record("flaps", $"setting {FARAPI.VesselFlapSetting(v)} on {flaps.Count}: " +
                                 string.Join(", ", flaps.Select(f => $"{f.part.partInfo.name} {f.ControlDeflection:F0} deg")));
 
-            bool crashWas = CheatOptions.NoCrashDamage, jointsWas = CheatOptions.UnbreakableJoints;
             double entryWas = PartHydrodynamics.EntryAddedMass, impactWas = PartHydrodynamics.ImpactPressureCoefficient;
             double breakWas = FARAeroPartModule.WaterBreakFactor, sepWas = PartHydrodynamics.SeparationDrop;
             bool entryDebugWas = VesselHydrodynamics.EntryDebug, failuresWas = FARDebugValues.allowStructuralFailures;
@@ -135,7 +134,7 @@ namespace FerramAerospaceResearch.KspTests
             PlaningVideoTests.Recorder rec = null;
             try
             {
-                CheatOptions.NoCrashDamage = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 // (the model knobs: hd.<name> and the rest, WaterParams)
                 WaterParams.Apply(ctx);
                 CheatOptions.UnbreakableJoints = unbreakable;
@@ -511,9 +510,7 @@ namespace FerramAerospaceResearch.KspTests
                 WaterTests.StopVideo(rec);
                 if (Ctrl.Attached != null)
                     Ctrl.Detach();
-                CheatOptions.NoCrashDamage = crashWas;
                 WaterParams.Restore();
-                CheatOptions.UnbreakableJoints = jointsWas;
                 PartHydrodynamics.EntryAddedMass = entryWas;
                 FARAeroPartModule.WaterBreakFactor = breakWas;
                 PartHydrodynamics.SeparationDrop = sepWas;

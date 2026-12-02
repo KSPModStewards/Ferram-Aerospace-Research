@@ -53,11 +53,10 @@ namespace FerramAerospaceResearch.KspTests
             lf.amount = add;
             yield return Wait.Frames(2);
 
-            bool crashWas = CheatOptions.NoCrashDamage;
             GameObject recorderGo = null;
             try
             {
-                CheatOptions.NoCrashDamage = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 v.ActionGroups.SetGroup(KSPActionGroup.SAS, false);
                 yield return FarFlightProbe.Place(Far.At(0, 600, 0, "video", speedMs: 5));
                 v = FlightGlobals.ActiveVessel;
@@ -191,7 +190,6 @@ namespace FerramAerospaceResearch.KspTests
                 if (recorderGo != null)
                     UnityEngine.Object.Destroy(recorderGo);
                 GameEvents.onShowUI.Fire();
-                CheatOptions.NoCrashDamage = crashWas;
                 FARDebugValues.hydrodynamics = hydroWas;
             }
         }

@@ -370,7 +370,7 @@ namespace FerramAerospaceResearch.KspTests
 
         /// <summary>CustomProceduralParts' repository at a commit, built from its source.</summary>
         public const string CustomProceduralPartsPinned =
-            "https://github.com/chambem42/CustomProceduralParts@b03d4398aba8c1c176b2cd401d9d0b671cc275da/GameData/CustomProceduralParts" +
+            "https://github.com/chambem42/CustomProceduralParts@3812c1a893db19a30fff64122cd1053bfc00b7a8/GameData/CustomProceduralParts" +
             "?build=Source/CustomProceduralParts.csproj";
 
         /// <summary>

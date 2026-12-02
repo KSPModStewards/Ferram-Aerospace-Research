@@ -64,10 +64,9 @@ namespace FerramAerospaceResearch.KspTests
                 r.amount = 0;
             yield return Wait.Frames(2);
 
-            bool crashWas = CheatOptions.NoCrashDamage;
             try
             {
-                CheatOptions.NoCrashDamage = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 v.ActionGroups.SetGroup(KSPActionGroup.SAS, false);
                 yield return FarFlightProbe.Place(Far.At(0, 600, 0, "naca57", speedMs: 5));
                 v = FlightGlobals.ActiveVessel;
@@ -218,7 +217,121 @@ namespace FerramAerospaceResearch.KspTests
             {
                 TestWarp.Hyper(ctx, false);
                 FARAeroComponents.PartHydrodynamics.RecordStrips = false;
-                CheatOptions.NoCrashDamage = crashWas;
+                WaterParams.Restore();
+            }
+        }
+
+        /// <summary>
+        /// The float at fixed trims (measure only), as TN 716's general tests held it for its Fig. 15 working charts: for
+        /// each load coefficient (loads, C_Delta on the water, counterweighted) and trim (trims, deg), from rest through
+        /// each speed coefficient (cvs), heave free, roll and yaw level; settled, its resistance coefficient C_R and its
+        /// trimming moment coefficient C_M = M / (w b^4) about the C.G. (TN 716's centre of moments, 36.1% of the beam
+        /// ahead of the step; bow up +, "tail heavy"), from the pitch rate the hold takes out each step. Writes
+        /// naca57-captive.csv.
+        /// </summary>
+        [UITest(Kind = "Measure", Explicit = true, Mods = TestWarp.WaterMods,
+                StartsAt = StartState.Flight, Craft = Float, CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 3600)]
+        public static IEnumerator Tow_Naca57B5Captive(TestContext ctx)
+        {
+            const double Inch = 2.128 * 12.0 / 12.47 * 0.0254, Beam = 12.47 * Inch;
+            double stepY = -(52.0 - 47.0) * Inch, keelAtStep = 11.40 * Inch;
+            double cgY = stepY + ctx.ParamDouble("cgAhead", 0.361) * Beam, cgAboveBase = (ctx.ParamDouble("cgHeight", 24.00) - 11.40) * Inch;
+            double settle = ctx.ParamDouble("settle", 6);
+            double[] loads = ctx.ParamList("loads", "1.2+1.5").Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
+            double[] trims = ctx.ParamList("trims", "5+7+9+11+13").Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
+            double[] cvs = ctx.ParamList("cvs", "2.6+3.0+3.6").Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
+            WaterParams.Apply(ctx);
+
+            yield return Wait.Seconds(5);
+            Vessel v = FlightGlobals.ActiveVessel;
+            foreach (PartResource r in v.parts.SelectMany(q => q.Resources.Cast<PartResource>()))
+                r.amount = 0;
+            yield return Wait.Frames(2);
+
+            try
+            {
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
+                v.ActionGroups.SetGroup(KSPActionGroup.SAS, false);
+                yield return FarFlightProbe.Place(Far.At(0, 600, 0, "naca57", speedMs: 5));
+                v = FlightGlobals.ActiveVessel;
+                CelestialBody body = v.mainBody;
+                HullParts hull = HullParts.Whole(v);
+                Vector3 up = v.upAxis;
+                Vector3 h = Vector3.ProjectOnPlane(hull.Forward, up).normalized;
+                Vector3 bowUp = Vector3.Cross(h, up).normalized;
+                Vector3 keel = PlaningVideoTests.KeelAxis(hull.Ref);
+                hull.SetCoM(v, new Vector3(0, (float)cgY, 0) - keel * (float)cgAboveBase);
+                Vector3 stepKeel = new Vector3(0, (float)stepY, 0) + keel * (float)keelAtStep;
+                double rho = body.oceanDensity * 1000, g0 = 9.80665 * body.GeeASL;
+                double sqrtGb = Math.Sqrt(g0 * Beam), wb3 = rho * g0 * Beam * Beam * Beam / 1000, wb4 = wb3 * Beam;   // kN, kN m
+
+                Quaternion Hold(double tau)
+                {
+                    up = (Vector3)FlightGlobals.getUpAxis(body, RigidVessel.CoM(v));
+                    h = Vector3.ProjectOnPlane(h, up).normalized;
+                    bowUp = Vector3.Cross(h, up).normalized;
+                    Vector3 fwd = Quaternion.AngleAxis((float)tau, bowUp) * h;
+                    Vector3 down = Vector3.Cross(fwd, bowUp).normalized;
+                    return Quaternion.LookRotation(keel.z > 0 ? down : -down, fwd);
+                }
+
+                var csv = new StringBuilder("C_Delta,trim_deg,C_V,C_R,C_M,draft_step_m\n");
+                var fixedWait = new WaitForFixedUpdate();
+                TestWarp.Hyper(ctx, true, 16);
+                foreach (double load in loads)
+                {
+                    double delta = load * wb3;
+                    var line = new StringBuilder();
+                    foreach (double tau in trims)
+                    {
+                        // from rest at this trim, the step at about its draft
+                        v.SetRotation(Hold(tau));
+                        yield return new WaitForFixedUpdate();
+                        double stepAlt = FlightGlobals.getAltitudeAtPos(hull.TransformPoint(stepKeel), body);
+                        v.SetPosition(v.vesselTransform.position + (Vector3d)up * (-0.6 * keelAtStep - stepAlt));
+                        RigidVessel.Set(v, Vector3.zero, Vector3.zero);
+                        double setAlong = 0;
+                        foreach (double cv in cvs)
+                        {
+                            double V = cv * sqrtGb;
+                            ctx.Step($"C_Delta {load} trim {tau} C_V {cv}");
+                            double t0 = Planetarium.GetUniversalTime();
+                            var tows = new List<double>(); var moms = new List<double>(); var drafts = new List<double>();
+                            while (Planetarium.GetUniversalTime() - t0 < settle + 4)
+                            {
+                                double dt = TimeWarp.fixedDeltaTime;
+                                Vector3 vel = RigidVessel.Velocity(v);
+                                Vector3 bowUpWas = bowUp, hWas = h;
+                                double mass = RigidVessel.Mass(v);
+                                double towKN = mass * (setAlong - Vector3.Dot(vel, hWas)) / dt;
+                                // (the hold's moment: what the water put into the pitch since the last step, about the C.G.)
+                                double momentKNm = Vector3.Dot(RigidVessel.AngularMomentum(v) / (float)dt, bowUpWas);
+                                Vector3d com = RigidVessel.CoM(v);
+                                double g = -Vector3d.Dot(FlightGlobals.getGeeForceAtPosition(com) + FlightGlobals.getCentrifugalAcc(com, body), (Vector3d)up);
+                                double vUp = Vector3.Dot(vel, up) + (mass * g - delta) / mass * dt;
+                                RigidVessel.Rotate(v, hull.Ref, Hold(tau));
+                                RigidVessel.Set(v, up * (float)vUp + h * (float)V, Vector3.zero);
+                                setAlong = V;
+                                if (Planetarium.GetUniversalTime() - t0 >= settle)
+                                {
+                                    tows.Add(towKN);
+                                    moms.Add(momentKNm);
+                                    drafts.Add(-FlightGlobals.getAltitudeAtPos(hull.TransformPoint(stepKeel), body));
+                                }
+                                yield return fixedWait;
+                            }
+                            double cr = tows.Average() / wb3, cm = moms.Average() / wb4;
+                            csv.AppendLine(string.Join(",", F(load), F(tau), F(cv), F(cr), F(cm), F(drafts.Average())));
+                            line.Append($"{tau:0.#} deg C_V {cv:0.0#}: C_R {cr:F3} C_M {cm:+0.00;-0.00}; ");
+                        }
+                    }
+                    ctx.Record($"C_Delta {load}", line.ToString());
+                }
+                File.WriteAllText(Path.Combine(ctx.ResultsDir, "naca57-captive.csv"), csv.ToString());
+            }
+            finally
+            {
+                TestWarp.Hyper(ctx, false);
                 WaterParams.Restore();
             }
         }
@@ -249,10 +362,9 @@ namespace FerramAerospaceResearch.KspTests
             foreach (PartResource r in v.parts.SelectMany(q => q.Resources.Cast<PartResource>()))
                 r.amount = 0;
             yield return Wait.Frames(2);
-            bool crashWas = CheatOptions.NoCrashDamage;
             try
             {
-                CheatOptions.NoCrashDamage = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 v.ActionGroups.SetGroup(KSPActionGroup.SAS, false);
                 yield return FarFlightProbe.Place(Far.At(0, 600, 0, "naca57", speedMs: 5));
                 v = FlightGlobals.ActiveVessel;
@@ -414,7 +526,6 @@ namespace FerramAerospaceResearch.KspTests
             finally
             {
                 TestWarp.Hyper(ctx, false);
-                CheatOptions.NoCrashDamage = crashWas;
                 WaterParams.Restore();
             }
         }

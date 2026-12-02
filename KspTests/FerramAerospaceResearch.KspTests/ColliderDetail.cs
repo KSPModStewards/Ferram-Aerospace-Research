@@ -12,18 +12,22 @@ namespace FerramAerospaceResearch.KspTests
     /// <summary>
     /// A Spine part's collider at a level of detail: its points per ring (CustomProceduralParts' colliderPoints), which
     /// is what FAR's water model reads its hull from. A model whose results go with how finely the hull is cut is wrong
-    /// at one detail or the other: the tow tests run at several (parameter details, collider points per ring,
-    /// '+'-separated; 0: as the craft has it) and hold each level's results to the others'.
+    /// at one detail or the other: the tow tests can run at several (parameter details, collider points per ring,
+    /// '+'-separated, or all: the test's own set; 0: as the craft has it) and hold each level's results to the
+    /// others'. By default they run at the craft's own (CustomProceduralParts' standard, 24) alone.
     /// </summary>
     internal static class ColliderDetail
     {
         /// <summary>
-        /// The levels to run at: parameter details, else levelsDefault; the craft's alone (0) when the vessel has no
-        /// Spine part (nothing to change) or none are given.
+        /// The levels to run at: parameter details (details=all: levelsAll, the test's sweep), else the craft's own
+        /// (0); the craft's alone too when the vessel has no Spine part (nothing to change).
         /// </summary>
-        public static int[] Levels(TestContext ctx, string levelsDefault, Vessel v)
+        public static int[] Levels(TestContext ctx, string levelsAll, Vessel v)
         {
-            int[] levels = ctx.ParamList("details", levelsDefault).Where(x => x.Length > 0)
+            string p = ctx.Param("details");
+            if (string.Equals(p, "all", StringComparison.OrdinalIgnoreCase))
+                p = levelsAll;
+            int[] levels = (p ?? "").Split('+').Select(x => x.Trim()).Where(x => x.Length > 0)
                               .Select(x => int.Parse(x, CultureInfo.InvariantCulture)).ToArray();
             bool spine = v.parts.Any(p => p.Modules.Cast<PartModule>().Any(m => m.GetType().Name == "ProceduralShapeSpine" && m.isEnabled));
             return levels.Length > 0 && spine ? levels : new[] { 0 };

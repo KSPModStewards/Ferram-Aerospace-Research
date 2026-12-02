@@ -37,15 +37,13 @@ namespace FerramAerospaceResearch.KspTests
             double impactSec = ctx.ParamDouble("impactSec", 10), hyper = ctx.ParamDouble("hyper", 50), wallSec = ctx.ParamDouble("wallSec", 15);
             yield return Wait.Seconds(5);
             bool hydroWas = FARDebugValues.hydrodynamics;
-            bool crashWas = CheatOptions.NoCrashDamage, jointsWas = CheatOptions.UnbreakableJoints;
             var csv = new StringBuilder("config,parts,wetParts,wetTriangles,impact_steps,impact_hydro_ms_step,impact_gather_ms_step,impact_solve_ms_step," +
                                         "contact_ms_total,contact_pairs,mesh_ms_total,impact_frame_ms,impact_polys_step,float_game_s_per_wall_s,float_hydro_ms_step," +
                                         "float_frame_ms,float_steps\n");
             double tick = 1000.0 / Stopwatch.Frequency;
             try
             {
-                CheatOptions.NoCrashDamage = true;
-                CheatOptions.UnbreakableJoints = true;
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
                 foreach (string config in configs)
                 {
                     ctx.Step(config);
@@ -118,8 +116,6 @@ namespace FerramAerospaceResearch.KspTests
             {
                 Flight.HyperWarpOff();
                 FARDebugValues.hydrodynamics = hydroWas;
-                CheatOptions.NoCrashDamage = crashWas;
-                CheatOptions.UnbreakableJoints = jointsWas;
             }
         }
 
