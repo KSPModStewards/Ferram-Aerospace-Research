@@ -257,7 +257,11 @@ namespace FerramAerospaceResearch.FARAeroComponents
             if (FlightGlobals.ready && vessel && vessel == FlightGlobals.ActiveVessel && vessel.mainBody != null)
                 FARAeroUtil.UpdateCurrentActiveBody(vessel.mainBody);
             if (FlightGlobals.ready && _currentAeroSections != null && vessel)
+            {
+                long at0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 CalculateAndApplyVesselAeroProperties();
+                PartHydrodynamics.ProfileVesselTicks += System.Diagnostics.Stopwatch.GetTimestamp() - at0;
+            }
             if (_currentGeoModules.Count > geoModulesReady)
                 CheckGeoModulesReady();
             if (_updateRateLimiter < FARSettingsScenarioModule.VoxelSettings.minPhysTicksPerUpdate)
@@ -268,7 +272,9 @@ namespace FerramAerospaceResearch.FARAeroComponents
             if (++_prewarmTick >= PrewarmEvery)
             {
                 _prewarmTick = 0;
+                long pt0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 PartHydrodynamics.PrewarmVessel(vessel);
+                PartHydrodynamics.ProfilePrewarmTicks += System.Diagnostics.Stopwatch.GetTimestamp() - pt0;
             }
         }
 
@@ -317,6 +323,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
 
             _vesselIntakeRamDrag.ApplyIntakeRamDrag((float)MachNumber, vessel.srf_velocity.normalized);
 
+            long wt0 = System.Diagnostics.Stopwatch.GetTimestamp();
             foreach (FARAeroPartModule m in _currentAeroModules)
                 m.ApplyForces(_hydrodynamics);
             // the water: the wet parts' hulls, once all of them are in
@@ -338,6 +345,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         if (m != null && m.part != null)
                             m.TearOffByWater();
             }
+            PartHydrodynamics.ProfileVesselWaterTicks += System.Diagnostics.Stopwatch.GetTimestamp() - wt0;
+            PartHydrodynamics.ProfileVesselSteps++;
         }
 
         private static bool loggedOffMainThread;
