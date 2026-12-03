@@ -48,6 +48,9 @@ namespace FerramAerospaceResearch.FARPartGeometry
     {
         public Part part;
 
+        // the fill (0 to the pair's maximum) of the owner's deepest claim on the voxel (VoxelChunk.SetPart)
+        public byte ownerLocation;
+
         public abstract void Clear();
 
         public abstract float GetSize();
