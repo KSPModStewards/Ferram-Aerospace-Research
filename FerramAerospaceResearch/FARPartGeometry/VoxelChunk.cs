@@ -49,10 +49,25 @@ using UnityEngine;
 
 namespace FerramAerospaceResearch.FARPartGeometry
 {
+    /// <summary>A part's standing in a claim on a voxel (VoxelChunk.SetPart): its priority, and its place in the vessel's part list</summary>
+    internal readonly struct VoxelOwnerRank
+    {
+        public static readonly VoxelOwnerRank None = new VoxelOwnerRank(int.MinValue, int.MaxValue);
+
+        public readonly int Priority;
+        public readonly int Order;
+
+        public VoxelOwnerRank(int priority, int order)
+        {
+            Priority = priority;
+            Order = order;
+        }
+    }
+
     internal class VoxelChunk
     {
         private readonly PartSizePair[] voxelPoints;
-        private Dictionary<Part, int> partPriorities;
+        private Dictionary<Part, VoxelOwnerRank> partPriorities;
 
         /// <summary>8-bit subvoxels (high-res) rather than 4-bit: fixed for the chunk's life.</summary>
         public bool HighRes { get; }
@@ -68,7 +83,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
             int iOffset,
             int jOffset,
             int kOffset,
-            Dictionary<Part, int> partPriorities,
+            Dictionary<Part, VoxelOwnerRank> partPriorities,
             bool usePartSize256
         )
         {
@@ -95,7 +110,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
             int iOffset,
             int jOffset,
             int kOffset,
-            Dictionary<Part, int> partPriorities
+            Dictionary<Part, VoxelOwnerRank> partPriorities
         )
         {
             _size = size;
@@ -208,21 +223,44 @@ namespace FerramAerospaceResearch.FARPartGeometry
         private void SetPart(Part p, int index, VoxelOrientationPlane plane, byte location)
         {
             PartSizePair pair = voxelPoints[index];
+            pair.SetPlaneLocation(plane, location);
+            if (p is null)
+                return;
 
-            Part currentPart = pair.part;
-            //if we update the plane location with this, then we can consider replacing the part here.  Otherwise, we don't
-            bool largerThanLast = pair.SetPlaneLocation(plane, location);
-            int currentPriority = PartPriority(currentPart);
-            int newPriority = PartPriority(p);
+            // The voxel goes to the best claim on it, whatever order the claims come in: the shells of different parts
+            // are voxelized on different threads, and the first or last writer winning made a voxel two parts share
+            // change hands from one voxelization to the next (issue 198)
+            Part owner = pair.part;
+            if (ReferenceEquals(owner, p))
+            {
+                if (location > pair.ownerLocation)
+                    pair.ownerLocation = location;
+                return;
+            }
 
-            if (newPriority > currentPriority ||
-                largerThanLast && currentPriority <= 0)
+            if (owner is null || Outranks(Rank(p), location, Rank(owner), pair.ownerLocation))
+            {
                 pair.part = p;
+                pair.ownerLocation = location;
+            }
         }
 
-        private int PartPriority(Part p)
+        private VoxelOwnerRank Rank(Part p)
         {
-            return (!(p is null) && partPriorities.TryGetValue(p, out int v)) ? v : int.MinValue;
+            return partPriorities.TryGetValue(p, out VoxelOwnerRank rank) ? rank : VoxelOwnerRank.None;
+        }
+
+        /// <summary>
+        ///     Whether a claim on a voxel beats another: the part with the higher priority, then the one reaching further
+        ///     into the voxel, then the one earlier in the vessel's part list
+        /// </summary>
+        private static bool Outranks(VoxelOwnerRank a, byte aLocation, VoxelOwnerRank b, byte bLocation)
+        {
+            if (a.Priority != b.Priority)
+                return a.Priority > b.Priority;
+            if (aLocation != bLocation)
+                return aLocation > bLocation;
+            return a.Order < b.Order;
         }
 
         // Unused: nothing in FAR calls it (commented out after the test suite's coverage run)

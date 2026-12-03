@@ -1559,10 +1559,12 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 weighting.Clear();
             }
 
-            if (_newAeroSections.Count > aeroSectionIndex + 1) //deal with sections that are unneeded now
+            //deal with sections that are unneeded now: aeroSectionIndex sections are in use, so the one at
+            //aeroSectionIndex is left over too (kept, an earlier voxelization's section was summed with the new ones)
+            if (_newAeroSections.Count > aeroSectionIndex)
                 lock (_commonLocker)
                 {
-                    for (int i = _newAeroSections.Count - 1; i > aeroSectionIndex; --i)
+                    for (int i = _newAeroSections.Count - 1; i >= aeroSectionIndex; --i)
                     {
                         FARAeroSection unusedSection = _newAeroSections[i];
                         _newAeroSections.RemoveAt(i);
