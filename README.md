@@ -74,7 +74,7 @@ Set all the other winglet/control surface values to zero
 
 FAR no longer references TweakScale's Scale_Redist.dll, so the burst compiler can compile FAR and every other mod again with TweakScale installed; FAR follows TweakScale's rescale event instead [#190](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/190)  
 
-Voxelizing the same craft again gives the same answer: the editor's Mach 1 wave drag area and static analysis no longer change when a craft is only moved. A section of an earlier, longer voxel model was left in FAR's section list and its forces counted with the new ones, and a voxel two parts reach into went to whichever part's thread got to it first [#198](https://github.com/KSPModStewards/Ferram-Aerospace-Research/issues/198)  
+Voxelizing the same craft again gives the same answer: the editor's Mach 1 wave drag area and static analysis no longer change when a craft is only moved. A section of an earlier, longer voxel model was left in FAR's section list and its forces counted with the new ones, and a voxel two parts reach into went to whichever part's thread got to it first [#199](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/199)  
 
 0.17.0.0V "Maxwell"------------------------------------  
 
