@@ -927,7 +927,11 @@ namespace FerramAerospaceResearch.FARAeroComponents
                                              _voxelCount,
                                              vessel.Parts,
                                              _currentGeoModules,
-                                             !setup,
+                                             // the meshes' places are taken at the first voxelization only (later ones
+                                             // reuse them: the flex at load stays in every model after); from the
+                                             // as-built shape (FARDebugValues.rigidVoxelPose) they are taken each time,
+                                             // the same whatever the craft's flex then
+                                             !setup || FARDebugValues.rigidVoxelPose,
                                              vessel))
             {
                 _updateRateLimiter = FARSettingsScenarioModule.VoxelSettings.minPhysTicksPerUpdate - 2;

@@ -101,6 +101,19 @@ namespace FerramAerospaceResearch.KspTests
                 if (!ModelOptionsOpen)
                     FARDebugAndSettings.ToggleModelOptions();
                 yield return Imgui.WaitWindow(ModelWindow);
+                // the options in two groups: the recommended (on by default) and the experimental, scrolled to
+                yield return Imgui.WaitVisible("Recommended", ModelWindow, 5);
+                yield return Imgui.WaitVisible("Experimental", ModelWindow, 5);
+                ScreenCapture.CaptureScreenshot(Path.Combine(ctx.ResultsDir, "model_options_top.png"));
+                for (int f = 0; f < 5; f++)
+                    yield return null;
+                StaticField(typeof(FARDebugAndSettings), "modelScroll").SetValue(null, new Vector2(0, 100000));
+                for (int f = 0; f < 5; f++)
+                    yield return null;
+                ScreenCapture.CaptureScreenshot(Path.Combine(ctx.ResultsDir, "model_options_bottom.png"));
+                for (int f = 0; f < 5; f++)
+                    yield return null;
+                StaticField(typeof(FARDebugAndSettings), "modelScroll").SetValue(null, Vector2.zero);
                 yield return Imgui.Toggle("Whole-wing aspect ratio", !whole, ModelWindow);
                 Assert.Equal(!whole, FARDebugValues.wholeWingAspectRatio, "the whole-wing aspect ratio option after its toggle");
                 Assert.True(modelChanges >= 1, $"the change was announced (FARDebugValues.ModelChanged fired {modelChanges} times)");

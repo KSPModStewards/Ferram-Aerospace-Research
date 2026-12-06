@@ -61,6 +61,14 @@ namespace ferram4
         // with upstream-influenced value, SetSweepAngle re-derives it).
         public double cosSweepAngle;
 
+        // The tangent of the leading-edge sweep of the whole wing the panel is part of (a wing on a bare body), which
+        // the supersonic lift takes with that wing's aspect ratio; NaN: the panel's own (cosSweepAngle)
+        public double groupTanSweepLE = double.NaN;
+
+        // the whole wing's lift over its panels' own (WingGroup.BodyLiftFactor: the body strip between its roots), which
+        // the subsonic lift slope takes; the supersonic too with FARDebugValues.supersonicBodyStrip
+        public double bodyLiftFactor = 1;
+
         // Effective span/chord/aspect - recomputed by CalculateSubsonicLiftSlope
         // each call from the velocity's projection on the wing plane. These are
         // mutable working geometry, not static like b_2_actual / MAC_actual.
@@ -75,6 +83,11 @@ namespace ferram4
 
         // Camber/AC shift carry-over between camber-interaction and coefficient calc
         public double ClIncrementFromRear;
+
+        // the aerodynamic centre's move (m, forward along ParallelInPlane) to the combined chord's of the panels in line
+        // with this one (FARDebugValues.combinedChordCenter), for the lift of the angle of attack: the deflection's
+        // share is moved back (CalculateCoefficients)
+        public double CombinedChordShift;
 
         // Oswald efficiency (also KSPField-observable on instance) and induced-drag factor.
         // piARe initial of 1 matches the legacy private-field default.

@@ -45,6 +45,11 @@ namespace FerramAerospaceResearch
             controlPoints[index] = controlPoint;
         }
 
+        public Vector3d GetPoint(int index)
+        {
+            return controlPoints[index];
+        }
+
         public void BakeCurve()
         {
             for (int i = 0; i < sections.Length; i++)

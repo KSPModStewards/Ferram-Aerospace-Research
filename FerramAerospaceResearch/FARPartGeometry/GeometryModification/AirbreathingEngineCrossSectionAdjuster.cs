@@ -53,6 +53,10 @@ namespace FerramAerospaceResearch.FARPartGeometry.GeometryModification
 
         private readonly Part part;
         private Vector3 vehicleBasisForwardVector;
+        //the axis as a direction with FARDebugValues.modelFixes (the matrices carry the model's scale: an intake scaled
+        //0.5 along its axis gave half a vector, never past the 0.9 the axis test asks, and took no area off); read
+        //where it is used, the option as it is then
+        private Vector3 Direction => FARDebugValues.modelFixes ? vehicleBasisForwardVector.normalized : vehicleBasisForwardVector;
         private int sign = 1;
 
         private Matrix4x4 thisToVesselMatrix;
@@ -63,6 +67,8 @@ namespace FerramAerospaceResearch.FARPartGeometry.GeometryModification
             vehicleBasisForwardVector = Vector3.forward;
             thisToVesselMatrix = worldToVesselMatrix * engine.thrustTransforms[0].localToWorldMatrix;
 
+            //a direction: the matrices carry the model's scale (an intake scaled 0.5 along its axis gave half a vector,
+            //never past the 0.9 the axis test asks, and took no area off)
             vehicleBasisForwardVector = thisToVesselMatrix.MultiplyVector(vehicleBasisForwardVector);
 
             vehicleBasisForwardVector.Normalize();
@@ -83,6 +89,12 @@ namespace FerramAerospaceResearch.FARPartGeometry.GeometryModification
 
         public ModuleEngines EngineModule { get; }
 
+        /// <summary>The way the engine pushes, in the vessel's frame: its exhaust leaves the other way</summary>
+        public Vector3 ForwardVector => Direction;
+
+        /// <summary>A point on the engine's axis (its thrust transform), in the vessel's frame</summary>
+        public Vector3 AxisPoint => thisToVesselMatrix.GetColumn(3);
+
         public Part GetPart()
         {
             return part;
@@ -95,7 +107,7 @@ namespace FerramAerospaceResearch.FARPartGeometry.GeometryModification
 
         public double AreaRemovedFromCrossSection(Vector3 vehicleAxis)
         {
-            double dot = Vector3.Dot(vehicleAxis, vehicleBasisForwardVector);
+            double dot = Vector3.Dot(vehicleAxis, Direction);
             if (dot > 0.9)
                 return exitArea;
             return 0;
