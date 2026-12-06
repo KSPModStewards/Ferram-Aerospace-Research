@@ -74,6 +74,8 @@ Set all the other winglet/control surface values to zero
 
 FAR no longer references TweakScale's Scale_Redist.dll, so the burst compiler can compile FAR and every other mod again with TweakScale installed; FAR follows TweakScale's rescale event instead [#190](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/190)  
 
+Voxelizing the same craft again gives the same answer: the editor's Mach 1 wave drag area and static analysis no longer change when a craft is only moved. A section of an earlier, longer voxel model was left in FAR's section list and its forces counted with the new ones, and a voxel two parts reach into went to whichever part's thread got to it first [#199](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/199)  
+
 0.17.0.0V "Maxwell"------------------------------------  
 
 Wing aspect ratio is computed from the whole wing a panel belongs to, so a wing split into several panels flies like the same wing as one panel. Turn off "whole-wing aspect ratio" in the Model Options window (right-click FAR's toolbar button) for the old behavior [#174](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/174)  
