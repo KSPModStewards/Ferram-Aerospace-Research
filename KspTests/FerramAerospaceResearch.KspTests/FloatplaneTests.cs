@@ -1615,6 +1615,9 @@ namespace FerramAerospaceResearch.KspTests
                 parts.Append($"{g.Key} x{g.Count()} {g.Sum(q => q.mass) * 1000:F0} kg; ");
             ctx.Record("mass", $"empty {dry * 1000:F0} kg ({dry / Lb:F0} lb), gross {grossT / Lb:F0} lb: {add * lf.info.density * 1000:F0} kg of fuel " +
                                $"({lf.maxAmount * lf.info.density * 1000:F0} kg tank). {parts}");
+            // (past the tank's capacity, for overload sweeps: the tank stretched to hold it, at the C.G. as the fuel is)
+            if (add > lf.maxAmount && grossT > 2700 * Lb)
+                lf.maxAmount = add;
             Assert.True(add >= 0 && add <= lf.maxAmount, $"the gross reachable with fuel (empty {dry / Lb:F0} lb)");
             lf.amount = add;
             // the rigidbodies' masses take the fuel at the next physics frames
@@ -1632,6 +1635,16 @@ namespace FerramAerospaceResearch.KspTests
             double tankShift = (CgLocalY - cg0.y) * v.GetTotalMass() / (p.Fuel.mass + p.Fuel.GetResourceMass());
             ctx.Record("cg error", $"{(cg0.y - CgLocalY) * 100:+0.0;-0.0} cm ({(cg0.y - CgLocalY) / (58.8 * 0.0254):+0.0%;-0.0%} MAC); " +
                                    $"the tank {tankShift * 100:+0.0;-0.0} cm to correct it");
+            // cgFix=true: the tank's centre of mass moved by that (for weight sweeps, the load then at the C.G.)
+            if (ctx.Param("cgFix") == "true")
+            {
+                Vector3 shift = p.Fuel.transform.InverseTransformVector(p.Root.transform.TransformVector(new Vector3(0, (float)tankShift, 0)));
+                p.Fuel.CoMOffset += shift;
+                for (int i = 0; i < 3; i++)
+                    yield return new WaitForFixedUpdate();
+                cg0 = p.Root.transform.InverseTransformPoint(WorldCoM(v));
+                ctx.Record("cg fixed", $"the tank's CoM moved {tankShift * 100:+0.0;-0.0} cm: local y {cg0.y:F3} m");
+            }
             Assert.True(ctx.Param("cgCheck") == "false" || Math.Abs(cg0.y - CgLocalY) < (Math.Abs(grossT - GrossT) < 1e-6 ? 0.01 : 0.03),
                         $"the craft's C.G. {cg0.y:F3} m, CgLocalY {CgLocalY:F3} (crafts/c172_floatplane.py TANK_SHIFT {tankShift:+0.000;-0.000} m)");
             Vector3 cg = cg0;

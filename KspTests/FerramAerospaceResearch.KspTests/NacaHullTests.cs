@@ -188,6 +188,10 @@ namespace FerramAerospaceResearch.KspTests
                             double settle = cv == 0 ? 8 : 6, t0 = Planetarium.GetUniversalTime();
                             var tow = new List<double>(); var air = new List<double>(); var draft = new List<double>(); var mom = new List<double>();
                             var hUp = new List<double>(); var bUp = new List<double>(); var wetL = new List<double>(); var lim = new List<double>();
+                            // (the water's drag by term, along the tow, kN: momentum, friction, impact, crossflow, hydrostatic,
+                            // wave, radiation, all)
+                            var dragBy = new double[8];
+                            int dragN = 0;
                             int n = 0;
                             while (Planetarium.GetUniversalTime() - t0 < settle + 4)
                             {
@@ -226,6 +230,15 @@ namespace FerramAerospaceResearch.KspTests
                                     hUp.Add(Vector3.Dot(hull.Sum(x => x.LastForce), up));
                                     bUp.Add(Vector3.Dot(hull.StockBuoyancy + hull.Sum(x => x.LastHydrostaticForce), up));
                                     wetL.Add(hull.WettedLength); lim.Add(hull.Limiter);
+                                    dragBy[0] -= Vector3.Dot(hull.Sum(x => x.LastMomentumForce), h);
+                                    dragBy[1] -= Vector3.Dot(hull.Sum(x => x.LastFrictionForce), h);
+                                    dragBy[2] -= Vector3.Dot(hull.Sum(x => x.LastImpactForce), h);
+                                    dragBy[3] -= Vector3.Dot(hull.Sum(x => x.LastCrossflowForce), h);
+                                    dragBy[4] -= Vector3.Dot(hull.Sum(x => x.LastHydrostaticForce), h);
+                                    dragBy[5] -= Vector3.Dot(hull.Sum(x => x.LastWaveForce), h);
+                                    dragBy[6] -= Vector3.Dot(hull.Sum(x => x.LastRadiationForce), h);
+                                    dragBy[7] -= Vector3.Dot(hull.Sum(x => x.LastForce + x.LastHydrostaticForce), h);
+                                    dragN++;
                                     if (n % 10 == 0 && V > 0)
                                     {
                                         FARAPI.CalculateVesselAeroForces(v, out Vector3 f, out _, h * (float)V, Math.Max(0, v.altitude));
@@ -269,7 +282,9 @@ namespace FerramAerospaceResearch.KspTests
                             {
                                 ctx.Record($"trim {tau} C_V {cv}{at}", $"R/Delta {R / delta:F3} (C_R {R / (delta / load):F4}), draft at the step {dS / Inch:F2} in model, " +
                                                                   $"moment {mModel:F1} lb ft model, hydro up {hUp.Average():F1} kN, buoyancy {bUp.Average():F1}, " +
-                                                                  WetFaces(hull, up, Path.Combine(ctx.ResultsDir, $"wet-up-{v.vesselName}{sfx}-{tau}-{cv}.obj")));
+                                                                  WetFaces(hull, up, Path.Combine(ctx.ResultsDir, $"wet-up-{v.vesselName}{sfx}-{tau}-{cv}.obj")) +
+                                                                  "; R/Delta by term: " + string.Join(" ", new[] { "mom", "fric", "imp", "cross", "hs", "wave", "rad", "all" }
+                                                                      .Select((nm, i) => $"{nm} {dragBy[i] / Math.Max(1, dragN) / delta:F3}")));
                                 if (!runs.TryGetValue(tau, out var list))
                                     runs[tau] = list = new List<(double, double, double, double)>();
                                 lodRuns[(detail, tau, cv)] = (R / (delta / load), dS / Inch);

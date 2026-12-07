@@ -64,6 +64,7 @@ namespace FerramAerospaceResearch.KspTests
                 r.amount = 0;
             yield return Wait.Frames(2);
 
+            float dtWas = Time.fixedDeltaTime;
             try
             {
                 using IDisposable cheats = FarWaterTools.TestCheats(ctx);
@@ -71,6 +72,7 @@ namespace FerramAerospaceResearch.KspTests
                 yield return FarFlightProbe.Place(Far.At(0, 600, 0, "naca57", speedMs: 5));
                 v = FlightGlobals.ActiveVessel;
                 CelestialBody body = v.mainBody;
+                yield return Ballast(ctx, v, load0);
                 HullParts hull = HullParts.Whole(v);
                 Vector3 up = v.upAxis;
                 Vector3 h = Vector3.ProjectOnPlane(hull.Forward, up).normalized;
@@ -111,12 +113,19 @@ namespace FerramAerospaceResearch.KspTests
                 foreach (int detail in details)
                 {
                     yield return ColliderDetail.Set(ctx, v, detail);
+                    // (a level's tank rebuilt: filled again, its C.G. put back)
+                    yield return Ballast(ctx, v, load0);
+                    hull.SetCoM(v, new Vector3(0, (float)cgY, 0) - keel * (float)cgAboveBase);
                     // the frame where the hull is now: a level's tows carry it a km or more round the planet, its up turned with it
                     up = v.upAxis;
                     h = Vector3.ProjectOnPlane(h, up).normalized;
                     string at = details.Length > 1 ? $" @{detail}" : "", sfx = details.Length > 1 ? $"-{detail}" : "";
                     setAlong = 0;
                     mass = RigidVessel.Mass(v);   // (more section points: a little more volume, a heavier tank)
+                    ctx.Record($"pitch inertia{(details.Length > 1 ? $" @{detail}" : "")}", $"{PitchInertia(v, bowUp):F0} kg m2 about the C.G. " +
+                                                     $"(mass {mass * 1000:F0} kg): " +
+                                                     string.Join("; ", v.parts.Where(q => q.rb != null).Select(q =>
+                                                         $"{q.partInfo.name} {q.rb.mass * 1000:F0} kg I {q.rb.inertiaTensor * 1000:F0} at {(q.rb.worldCenterOfMass - RigidVessel.CoM(v)).magnitude:F2} m")));
                     // afloat at 2 deg, the step at about its draft at rest
                     v.SetRotation(Hold(2));
                     yield return new WaitForFixedUpdate();
@@ -124,26 +133,60 @@ namespace FerramAerospaceResearch.KspTests
                     v.SetPosition(v.vesselTransform.position + (Vector3d)up * (-0.6 * keelAtStep - stepAlt));
                     RigidVessel.Set(v, Vector3.zero, Vector3.zero);
 
-                    var csv = new StringBuilder("C_V,V_ms,load_C_Delta,trim_deg,trim_sd,trim_fig4,draft_step_m,R_kN,C_R,water_up_kN,hydrostatic_up_kN\n");
+                    var csv = new StringBuilder("C_V,V_ms,load_C_Delta,trim_deg,trim_sd,trim_fig4,draft_step_m,R_kN,C_R,water_up_kN,hydrostatic_up_kN," +
+                                                "drag_momentum_kN,drag_friction_kN,drag_impact_kN,drag_crossflow_kN,drag_hydrostatic_kN,drag_wave_kN,drag_radiation_kN,drag_water_kN\n");
                     // each strip at the end of each speed: its station from the step (m, + forward), width, load, separated
                     var strips = new StringBuilder("C_V,trim_deg,x_from_step_m,width_m,ma_kg_m,load_N,separated,jump_N\n");
+                    // (trace=true: each step's trim, draft, lifts, where the bottom's flow first leaves it (from the step, m), the
+                    // strips' load ahead of it and behind it)
+                    StringBuilder trace = ctx.Param("trace") == "true"
+                        ? new StringBuilder("t,C_V,trim_deg,draft_step_m,water_up_kN,hydrostatic_up_kN,sep_x_m,load_fwd_N,load_aft_N,strips,q_dps,q_set_dps,I_kgm2\n") : null;
                     FARAeroComponents.PartHydrodynamics.RecordStrips = true;
                     var fixedWait = new WaitForFixedUpdate();
+                    // (physicsDt=S: the physics step S s in place of KSP's while it runs, put back after)
+                    float physDt = (float)ctx.ParamDouble("physicsDt", 0);
                     TestWarp.Hyper(ctx, true);
                     foreach (double cv in cvs)
                     {
                         double V = cv * sqrtGb, cDelta = load0 * Math.Max(0, 1 - cv * cv / 100), delta = cDelta * wb3;
                         ctx.Step($"C_V {cv}");
-                        double t0 = Planetarium.GetUniversalTime();
+                        double tp = 0, qSetWas = 0;   // (physics time: KSP moves UT 0.02 s a step at any physicsDt)
                         var trims = new List<double>(); var drafts = new List<double>(); var tows = new List<double>();
                         var wUp = new List<double>(); var hsUp = new List<double>();
-                        while (Planetarium.GetUniversalTime() - t0 < settle + 4)
+                        // (the water's drag by term, along the tow, kN: momentum, friction, impact, crossflow, hydrostatic, wave,
+                        // radiation, all)
+                        var dragBy = new double[8];
+                        int dragN = 0;
+                        while (tp < settle + 4)
                         {
+                            if (physDt > 0 && Time.fixedDeltaTime != physDt)
+                                Time.fixedDeltaTime = physDt;
                             double dt = TimeWarp.fixedDeltaTime;
                             Vector3 vel = RigidVessel.Velocity(v), omega = RigidVessel.AngularVelocity(v);
                             Vector3 hWas = h;
                             double towKN = mass * (setAlong - Vector3.Dot(vel, hWas)) / dt;
                             double tau = Trim();
+                            if (trace != null)
+                            {
+                                double sepX = double.NaN, fwd = 0, aft = 0;
+                                int n = 0;
+                                foreach (var st in hull.StripData)
+                                {
+                                    double x = hull.InverseTransformPoint(st.point).y - stepY;
+                                    n++;
+                                    if (st.separated && double.IsNaN(sepX))
+                                        sepX = x;
+                                    if (double.IsNaN(sepX))
+                                        fwd += st.load;
+                                    else
+                                        aft += st.load;
+                                }
+                                trace.AppendLine(string.Join(",", F(tp), F(cv), F(tau),
+                                    F(-FlightGlobals.getAltitudeAtPos(hull.TransformPoint(stepKeel), body)),
+                                    F(Vector3.Dot(hull.Sum(x => x.LastForce + x.LastHydrostaticForce), up)),
+                                    F(Vector3.Dot(hull.Sum(x => x.LastHydrostaticForce), up)), F(sepX), F(fwd), F(aft), n.ToString(),
+                                    F(Vector3.Dot(omega, bowUp) * 180 / Math.PI), F(qSetWas * 180 / Math.PI), F(PitchInertia(v, bowUp))));
+                            }
                             // roll and yaw held level, the pitch and its rate left as the water has them
                             Quaternion hold = Hold(tau);
                             Vector3d com = RigidVessel.CoM(v);
@@ -152,15 +195,26 @@ namespace FerramAerospaceResearch.KspTests
                             double vUp = Vector3.Dot(vel, up) + lift / mass * dt;
                             RigidVessel.Rotate(v, hull.Ref, hold);
                             RigidVessel.Set(v, up * (float)vUp + h * (float)V, bowUp * Vector3.Dot(omega, bowUp));
+                            qSetWas = Vector3.Dot(omega, bowUp);
                             setAlong = V;
-                            if (Planetarium.GetUniversalTime() - t0 >= settle)
+                            if (tp >= settle)
                             {
                                 trims.Add(tau);
                                 drafts.Add(-FlightGlobals.getAltitudeAtPos(hull.TransformPoint(stepKeel), body));
                                 tows.Add(towKN);
                                 wUp.Add(Vector3.Dot(hull.Sum(x => x.LastForce + x.LastHydrostaticForce), up));
+                                dragBy[0] -= Vector3.Dot(hull.Sum(x => x.LastMomentumForce), h);
+                                dragBy[1] -= Vector3.Dot(hull.Sum(x => x.LastFrictionForce), h);
+                                dragBy[2] -= Vector3.Dot(hull.Sum(x => x.LastImpactForce), h);
+                                dragBy[3] -= Vector3.Dot(hull.Sum(x => x.LastCrossflowForce), h);
+                                dragBy[4] -= Vector3.Dot(hull.Sum(x => x.LastHydrostaticForce), h);
+                                dragBy[5] -= Vector3.Dot(hull.Sum(x => x.LastWaveForce), h);
+                                dragBy[6] -= Vector3.Dot(hull.Sum(x => x.LastRadiationForce), h);
+                                dragBy[7] -= Vector3.Dot(hull.Sum(x => x.LastForce + x.LastHydrostaticForce), h);
+                                dragN++;
                                 hsUp.Add(Vector3.Dot(hull.Sum(x => x.LastHydrostaticForce), up));
                             }
+                            tp += dt;
                             yield return fixedWait;
                         }
                         foreach (var st in hull.StripData)
@@ -169,10 +223,13 @@ namespace FerramAerospaceResearch.KspTests
                         double trim = trims.Average(), sd = Math.Sqrt(trims.Sum(x => (x - trim) * (x - trim)) / Math.Max(1, trims.Count - 1));
                         double fig = Fig4Trim(cv), R = tows.Average();
                         csv.AppendLine(string.Join(",", F(cv), F(V), F(cDelta), F(trim), F(sd), F(fig), F(drafts.Average()), F(R), F(R / wb3),
-                                                   F(wUp.Average()), F(hsUp.Average())));
+                                                   F(wUp.Average()), F(hsUp.Average())) + "," +
+                                       string.Join(",", dragBy.Select(d => F(d / Math.Max(1, dragN)))));
                         lodRuns[(detail, cv)] = (trim, R / wb3);
                         ctx.Record($"C_V {cv}{at}", $"trim {trim:F1} deg (sd {sd:F1}; Fig. 4 {(double.IsNaN(fig) ? "-" : fig.ToString("F1"))}), " +
-                                                $"step draft {drafts.Average():F3} m, C_R {R / wb3:F3}, C_Delta {cDelta:F3}");
+                                                $"step draft {drafts.Average():F3} m, C_R {R / wb3:F3}, C_Delta {cDelta:F3}; C_R by term: " +
+                                                string.Join(" ", new[] { "mom", "fric", "imp", "cross", "hs", "wave", "rad", "all" }
+                                                    .Select((n, i) => $"{n} {dragBy[i] / Math.Max(1, dragN) / wb3:F3}")));
                         if (!double.IsNaN(fig) && Math.Abs(trim - fig) > tolerance)
                             wrong.Add($"{(at.Length > 0 ? $"{detail}: " : "")}C_V {cv}: {trim:F1} deg against {fig:F1}");
                         double figR = Lerp(Fig4R, cv);
@@ -184,8 +241,11 @@ namespace FerramAerospaceResearch.KspTests
                                 wrongR.Add($"{(at.Length > 0 ? $"{detail}: " : "")}C_V {cv}: C_R {R / wb3:F3} against {figR:F3}");
                         }
                     }
+                    Time.fixedDeltaTime = dtWas;
                     File.WriteAllText(Path.Combine(ctx.ResultsDir, $"naca57-free{sfx}.csv"), csv.ToString());
                     File.WriteAllText(Path.Combine(ctx.ResultsDir, $"naca57-strips{sfx}.csv"), strips.ToString());
+                    if (trace != null)
+                        File.WriteAllText(Path.Combine(ctx.ResultsDir, $"naca57-free-trace{sfx}.csv"), trace.ToString());
                 }
                 // each level's trim within 1 deg and C_R within 10% of the finest's (the last level's)
                 if (details.Length > 1)
@@ -215,6 +275,7 @@ namespace FerramAerospaceResearch.KspTests
             }
             finally
             {
+                Time.fixedDeltaTime = dtWas;
                 TestWarp.Hyper(ctx, false);
                 FARAeroComponents.PartHydrodynamics.RecordStrips = false;
                 WaterParams.Restore();
@@ -255,6 +316,7 @@ namespace FerramAerospaceResearch.KspTests
                 yield return FarFlightProbe.Place(Far.At(0, 600, 0, "naca57", speedMs: 5));
                 v = FlightGlobals.ActiveVessel;
                 CelestialBody body = v.mainBody;
+                yield return Ballast(ctx, v, loads.Max());
                 HullParts hull = HullParts.Whole(v);
                 Vector3 up = v.upAxis;
                 Vector3 h = Vector3.ProjectOnPlane(hull.Forward, up).normalized;
@@ -275,7 +337,10 @@ namespace FerramAerospaceResearch.KspTests
                     return Quaternion.LookRotation(keel.z > 0 ? down : -down, fwd);
                 }
 
-                var csv = new StringBuilder("C_Delta,trim_deg,C_V,C_R,C_M,draft_step_m\n");
+                var csv = new StringBuilder("C_Delta,trim_deg,C_V,C_R,C_M,draft_step_m,water_up_kN,hydrostatic_up_kN\n");
+                // each strip at the end of each run: its station from the step (m, + forward), width, load, separated
+                var strips = new StringBuilder("C_Delta,trim_deg,C_V,x_from_step_m,width_m,ma_kg_m,v_ms,load_N,separated,jump_N\n");
+                FARAeroComponents.PartHydrodynamics.RecordStrips = true;
                 var fixedWait = new WaitForFixedUpdate();
                 TestWarp.Hyper(ctx, true, 16);
                 foreach (double load in loads)
@@ -297,6 +362,7 @@ namespace FerramAerospaceResearch.KspTests
                             ctx.Step($"C_Delta {load} trim {tau} C_V {cv}");
                             double t0 = Planetarium.GetUniversalTime();
                             var tows = new List<double>(); var moms = new List<double>(); var drafts = new List<double>();
+                            var wUp = new List<double>(); var hsUp = new List<double>();
                             while (Planetarium.GetUniversalTime() - t0 < settle + 4)
                             {
                                 double dt = TimeWarp.fixedDeltaTime;
@@ -317,20 +383,27 @@ namespace FerramAerospaceResearch.KspTests
                                     tows.Add(towKN);
                                     moms.Add(momentKNm);
                                     drafts.Add(-FlightGlobals.getAltitudeAtPos(hull.TransformPoint(stepKeel), body));
+                                    wUp.Add(Vector3.Dot(hull.Sum(x => x.LastForce + x.LastHydrostaticForce), up));
+                                    hsUp.Add(Vector3.Dot(hull.Sum(x => x.LastHydrostaticForce), up));
                                 }
                                 yield return fixedWait;
                             }
+                            foreach (var st in hull.StripData)
+                                strips.AppendLine(string.Join(",", F(load), F(tau), F(cv), F(hull.InverseTransformPoint(st.point).y - stepY), F(st.width),
+                                                              F(st.ma), F(st.v), F(st.load), st.separated ? "1" : "0", F(st.jump)));
                             double cr = tows.Average() / wb3, cm = moms.Average() / wb4;
-                            csv.AppendLine(string.Join(",", F(load), F(tau), F(cv), F(cr), F(cm), F(drafts.Average())));
+                            csv.AppendLine(string.Join(",", F(load), F(tau), F(cv), F(cr), F(cm), F(drafts.Average()), F(wUp.Average()), F(hsUp.Average())));
                             line.Append($"{tau:0.#} deg C_V {cv:0.0#}: C_R {cr:F3} C_M {cm:+0.00;-0.00}; ");
                         }
                     }
                     ctx.Record($"C_Delta {load}", line.ToString());
                 }
                 File.WriteAllText(Path.Combine(ctx.ResultsDir, "naca57-captive.csv"), csv.ToString());
+                File.WriteAllText(Path.Combine(ctx.ResultsDir, "naca57-captive-strips.csv"), strips.ToString());
             }
             finally
             {
+                FARAeroComponents.PartHydrodynamics.RecordStrips = false;
                 TestWarp.Hyper(ctx, false);
                 WaterParams.Restore();
             }
@@ -369,6 +442,7 @@ namespace FerramAerospaceResearch.KspTests
                 yield return FarFlightProbe.Place(Far.At(0, 600, 0, "naca57", speedMs: 5));
                 v = FlightGlobals.ActiveVessel;
                 CelestialBody body = v.mainBody;
+                yield return Ballast(ctx, v, load0);
                 HullParts hull = HullParts.Whole(v);
                 Vector3 up = v.upAxis;
                 Vector3 h = Vector3.ProjectOnPlane(hull.Forward, up).normalized;
@@ -563,6 +637,77 @@ namespace FerramAerospaceResearch.KspTests
 
         // Fig. 4's trim at a speed coefficient (linear between its points; NaN outside them)
         private static double Fig4Trim(double cv) => Lerp(Fig4, cv);
+
+        // the float's tank filled to a load (C_Delta) as mass, C_Delta rho b^3: the hull carries its load as a floatplane's
+        // float does, not a 114 kg model counterweighted to ~4 kN (that light, the water's forces outran KSP's 20 ms step:
+        // free to trim it porpoised 3.6 - 15 deg from C_V 4). ballast=0: the dry tank, counterweighted
+        private static IEnumerator Ballast(TestContext ctx, Vessel v, double load)
+        {
+            if (ctx.Param("ballast") == "0")
+                yield break;
+            const double Beam = 2.128 * 12.0 * 0.0254;
+            double massT = load * v.mainBody.oceanDensity * Beam * Beam * Beam;
+            foreach (PartResource r in v.parts.SelectMany(q => q.Resources.Cast<PartResource>()))
+                r.amount = 0;
+            double need = massT - v.parts.Sum(q => (double)q.mass);
+            foreach (PartResource r in v.parts.SelectMany(q => q.Resources.Cast<PartResource>()))
+                if (need > 0 && r.info.density > 0)
+                {
+                    r.amount = Math.Min(r.maxAmount, need / r.info.density);
+                    need -= r.amount * r.info.density;
+                }
+            Assert.True(need < 1e-3, $"the tank holds {massT:F3} t ({need:F3} t short)");
+            foreach (Part p in v.parts)
+                p.UpdateMass();
+            yield return Wait.Frames(3);
+            // (pitchInertia=I: I kg m2 across it split over the parts' own inertias, their m r^2 about the C.G. on top (the
+            // "pitch inertia" record has the whole); 0 KSP's, the tank's 1278. TN 716's
+            // model was balanced about its pivot, the load on the towing gear's heave staff and hydrofoil: the whole load
+            // rose and fell with it but only the model pitched. Its inertia isn't given: a wooden model of ~20 lb, its
+            // radius of gyration a quarter of its 2.4 m length, ~3 kg m2, x 2.05^5 at this one's size ~120: 150 taken.
+            // At the tank's 1278 the float porpoised 4 - 6 deg from C_V 3.5; a 172's float carries ~900 but its tail damps it)
+            double pitchI = ctx.ParamDouble("pitchInertia", 150);
+            if (pitchI > 0)
+                foreach (Part p in v.parts.Where(q => q.rb != null))
+                {
+                    Vector3 t = p.rb.inertiaTensor;
+                    float I = (float)(pitchI / 1000 / v.parts.Count(q => q.rb != null));
+                    // (the long axis the tensor's smallest)
+                    int lng = t.x < t.y ? (t.x < t.z ? 0 : 2) : (t.y < t.z ? 1 : 2);
+                    for (int a = 0; a < 3; a++)
+                        if (a != lng)
+                            t[a] = I;
+                    SetInertia(p, t);
+                }
+        }
+
+        // a part's inertia tensor (t m2, its principal axes) as KSP keeps it: Part.FixedUpdate puts back its own (a tensor
+        // per tonne times max(1, mass): under a tonne, fixed) every step before the forces go on, and PhysX turns a torque
+        // into a turn by the inertia when it is added, so one set later acts only on the next step's
+        private static readonly System.Reflection.FieldInfo PartInertia =
+            typeof(Part).GetField("inertiaTensor", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+        private static void SetInertia(Part p, Vector3 tensor)
+        {
+            Assert.True(PartInertia != null, "Part's inertiaTensor field");
+            PartInertia.SetValue(p, tensor / Mathf.Max(1f, p.rb.mass));
+            p.rb.inertiaTensor = tensor;
+        }
+
+        // the vessel's moment of inertia about an axis through its C.G. (kg m2)
+        private static double PitchInertia(Vessel v, Vector3 axis)
+        {
+            Vector3 com = RigidVessel.CoM(v);
+            double I = 0;
+            foreach (Rigidbody rb in v.parts.Select(p => p.rb).Where(r => r != null).Distinct())
+            {
+                Quaternion q = rb.rotation * rb.inertiaTensorRotation;
+                Vector3 a = Quaternion.Inverse(q) * axis.normalized;
+                Vector3 r = Vector3.ProjectOnPlane(rb.worldCenterOfMass - com, axis.normalized);
+                I += Vector3.Dot(a, Vector3.Scale(rb.inertiaTensor, a)) + rb.mass * r.sqrMagnitude;
+            }
+            return I * 1000;   // (t m2)
+        }
 
         // a table's value at x (linear between its points; NaN outside them)
         private static double Lerp((double x, double y)[] t, double x)

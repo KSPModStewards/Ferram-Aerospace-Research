@@ -197,48 +197,6 @@ namespace FerramAerospaceResearch.KspTests
                 Craft = "Bonnie", CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 1200)]
         public static IEnumerator Boat_RunBonnie(TestContext ctx) => JetRun(ctx, 0.5);   // (straight to the water: a V hull on the runway rolls over)
 
-        // the bow shapes for the WakeSplashEffects bow-wave comparisons with Houdini FLIP (D:/claude-scratch/hou/bow/hulls,
-        // make_crafts.py): run as Bonnie is, best with speeds=... (each speed held)
-
-        /// <summary>Bonnie with an axe bow (plumb stem, deep forefoot, a long fine entrance).</summary>
-        [UITest(Kind = "Measure", Explicit = true, Mods = Mods + ";KerbalPowersNaval;KSPCommunityPartModules", StartsAt = StartState.Flight,
-                Craft = "Bow Axe", CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 1200)]
-        public static IEnumerator Boat_RunBowAxe(TestContext ctx) => JetRun(ctx, 0.5);
-
-        /// <summary>Bonnie with a cargo ship's round bow (U sections, an elliptical waterline, a rounded forefoot).</summary>
-        [UITest(Kind = "Measure", Explicit = true, Mods = Mods + ";KerbalPowersNaval;KSPCommunityPartModules", StartsAt = StartState.Flight,
-                Craft = "Bow Bonnie Round", CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 1200)]
-        public static IEnumerator Boat_RunBowBonnieRound(TestContext ctx) => JetRun(ctx, 0.5);
-
-        // (the same with 4, 6 and 8 propellers, each set's turbine and air scoop with it: how fast more power drives
-        // a round bow, its wave drag against the V bow's)
-        [UITest(Kind = "Measure", Explicit = true, Mods = Mods + ";KerbalPowersNaval;KSPCommunityPartModules", StartsAt = StartState.Flight,
-                Craft = "Bow Bonnie Round 4P", CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 1200)]
-        public static IEnumerator Boat_RunBowBonnieRound4P(TestContext ctx) => JetRun(ctx, 0.5);
-
-        [UITest(Kind = "Measure", Explicit = true, Mods = Mods + ";KerbalPowersNaval;KSPCommunityPartModules", StartsAt = StartState.Flight,
-                Craft = "Bow Bonnie Round 6P", CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 1200)]
-        public static IEnumerator Boat_RunBowBonnieRound6P(TestContext ctx) => JetRun(ctx, 0.5);
-
-        [UITest(Kind = "Measure", Explicit = true, Mods = Mods + ";KerbalPowersNaval;KSPCommunityPartModules", StartsAt = StartState.Flight,
-                Craft = "Bow Bonnie Round 8P", CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 1200)]
-        public static IEnumerator Boat_RunBowBonnieRound8P(TestContext ctx) => JetRun(ctx, 0.5);
-
-        /// <summary>A 70 m coaster hull with a round bow, on Bonnie's keel and drive.</summary>
-        [UITest(Kind = "Measure", Explicit = true, Mods = Mods + ";KerbalPowersNaval;KSPCommunityPartModules", StartsAt = StartState.Flight,
-                Craft = "Bow Round", CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 1200)]
-        public static IEnumerator Boat_RunBowRound(TestContext ctx) => JetRun(ctx, 0.5);
-
-        /// <summary>A 10 m planing boat (one Spine tank, no drive: run with speeds=...).</summary>
-        [UITest(Kind = "Measure", Explicit = true, Mods = Mods, StartsAt = StartState.Flight,
-                Craft = "Bow Planing", CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 1200)]
-        public static IEnumerator Boat_RunBowPlaning(TestContext ctx) => JetRun(ctx, 0.5);
-
-        /// <summary>The Los Angeles Submarine craft, ballasted to float awash.</summary>
-        [UITest(Kind = "Measure", Explicit = true, Mods = Mods + @";..\FerramAerospaceResearch.KspTests.Run\mods\FARTestSubMotor",
-                StartsAt = StartState.Flight, Craft = "Bow Sub Awash", CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 1200)]
-        public static IEnumerator Boat_RunBowSub(TestContext ctx) => JetRun(ctx, 0.5);
-
         // real ships at full scale (crafts/ships.py: one Spine hull each from their lines, the fuel their displacement;
         // split_hull.py, make_5415_dome.py, make_props.py): their water drag held at speed against their tow-tank
         // resistance (Holtrop and Mennen's where there is none), and their top speed on their real power (the harness's
@@ -329,30 +287,26 @@ namespace FerramAerospaceResearch.KspTests
 
         // (the Naples Systematic Series' C1 tank model, test 1: 92.25 kg, LCG 0.944 m forward of the transom, static trim
         // 0, free to trim and heave, in fresh water (999.1 kg/m3 taken); its resistance, kN, from its total resistance
-        // coefficient on its dynamic wetted surface (De Luca and Pensa 2017, Appendix A: 80.6, 111.1, 136.9, 151.0, 163.5,
-        // 183.1 N), less its whisker spray's drag, which FAR's water has none of: the spray sheet between the stagnation
-        // line (tan a = pi tan(tau) / (2 tan(beta)), the tank's trim, the deadrise where that line meets the chine) and its
-        // reflection off it (2a) out to the chines, b^2 / (4 sin 2a cos beta), its water at V, ITTC-57 friction at the
-        // sheet's length, cos 2a of it against the motion (as Savitsky, DeLorme and Datla 2007): 7.3 - 20.1 N, 7 - 11% of
-        // the total, the sheet 20 - 41% of the tank's wetted surface (CFD of this hull: 25% at Fr_V 3.26, Sulman et al.
-        // 2025). And its dynamic trim, deg)
+        // coefficient on its dynamic wetted surface (De Luca and Pensa 2017, Appendix A), its whisker spray's drag in it
+        // (7 - 11% of it by Savitsky, DeLorme and Datla 2007 at the tank's trims; FAR's water has it, WhiskerSpray). And its
+        // dynamic trim, deg)
         private const double FreshRho = 1.0;
         private static readonly (double v, double r)[] TankNSSC1 =
-            { (2.5, 0.07333), (3.5, 0.10350), (4.5, 0.12779), (5.5, 0.14049), (6.5, 0.14896), (7.5, 0.16311) };
+            { (2.5, 0.08062), (3.5, 0.11109), (4.5, 0.13689), (5.5, 0.15099), (6.5, 0.16354), (7.5, 0.18312) };
         private static readonly (double v, double trim)[] TrimNSSC1 = { (2.5, 2.95), (3.5, 3.61), (4.5, 4.47), (5.5, 4.66), (6.5, 4.12), (7.5, 3.63) };
 
         /// <summary>
         /// The Naples Systematic Series' parent planing hull C1 (De Luca and Pensa 2017; crafts/ships.py from its offsets:
         /// a warped hard-chine hull, its 2.611 m tank model) at its test 1 load, held at 2.5 - 7.5 m/s (Fr_V 1.2 - 3.6,
         /// through its hump to planing) for 20 s each, free to trim and heave only as in the tank (restrain=true): its water drag within 15% of
-        /// the tank's (less its whisker spray's drag, which FAR's water does not model) and its trim within 1 deg, going straight.
+        /// the tank's and its trim within 1 deg, going straight.
         /// </summary>
         [UITest(Kind = "Measure", Mods = Mods, StartsAt = StartState.Flight, Craft = "NSS C1", CraftDir = "SPH", LaunchSite = "Runway",
                 TimeoutSec = 1800)]
         public static IEnumerator Ship_NSSC1(TestContext ctx) =>
             ShipRun(ctx, "mass=0.09225;com=-0.364+0.2;vertAxis=-z;pitches=0;record=false;stopSec=0;phaseSec=20;restrain=true;speeds=" +
                          string.Join("+", TankNSSC1.Select(x => x.v.ToString(CultureInfo.InvariantCulture))),
-                    ph => CheckTow(ctx, ph, TankNSSC1, "the tow tank's less whisker spray", 0.15, FreshRho, TrimNSSC1, 1.0), FreshRho);
+                    ph => CheckTow(ctx, ph, TankNSSC1, "the tow tank's", 0.15, FreshRho, TrimNSSC1, 1.0), FreshRho);
 
         /// <summary>DTMB 5415 (hull and sonar dome) left open in the SPH to edit by hand, the ship tests' mods: up to
         /// editSec (default 4 h), a log line a minute (the runner's freeze watchdog).</summary>
@@ -811,29 +765,9 @@ namespace FerramAerospaceResearch.KspTests
                     // bow looking back at it, and high ahead of the bow looking down along the deck: the waterline's
                     // foam and splash at the hull, the bow wave, the wake behind)
                     string views = ctx.Param("views");
-                    // (views=hou: the Houdini FLIP renders' two cameras (D:/claude-scratch/hou/bow/render_bow.py), front then
-                    // quarter each viewSec, set outright every frame about the stem at the waterline in the sea's level frame:
-                    // the same shots of the same hulls, side by side with the FLIP runs)
-                    if (views == "hou")
-                    {
-                        anchorGo = new GameObject("JetRunHouCamera");
-                        var hc = anchorGo.AddComponent<HouCamera>();
-                        hc.Vessel = v;
-                        hc.Init();
-                        ctx.Record("hou camera", hc.Found ? $"stem at the waterline {hc.StemAhead:F1} m ahead of the CoM" : "no stem found: about the CoM");
-                        var log = new StringBuilder();
-                        string logPath = Path.Combine(frames, "views.txt");
-                        setView = i =>
-                        {
-                            hc.View = i % HouCamera.Views.Length;
-                            log.AppendLine($"{rec.Frame} {HouCamera.Views[hc.View].name}");
-                            File.WriteAllText(logPath, log.ToString());
-                        };
-                        setView(0);
-                    }
                     // (views=deck: one view, from ~12 m over the stern looking aft along the wake, its pivot on the sea
                     // 1.25 camDistance behind the CoM: a passenger's view of the wake off a ferry's stern; camDistance ~115)
-                    else if (views == "cycle" || views == "demo" || views == "deck" || views == "bow")
+                    if (views == "cycle" || views == "demo" || views == "deck" || views == "bow")
                     {
                         float dist0 = (float)ctx.ParamDouble("camDistance", 40), pitch0 = camPitch * Mathf.Rad2Deg;
                         Vector3 bowQuarter = Quaternion.AngleAxis(-30, up0) * -h0;   // (looking back at the bow from ahead, off its starboard side)
@@ -1154,6 +1088,7 @@ namespace FerramAerospaceResearch.KspTests
                     ctx.Record("start speed", $"{startSpeed:F1} m/s");
                 }
                 bool reported = false;
+                var bottomP = new BottomPressure();
                 var csv = new StringBuilder("t,pitch_in,V_ms,trim_deg,roll_deg,thrust_kN,water_fwd_kN,momentum_fwd_kN,friction_fwd_kN,impact_fwd_kN,crossflow_fwd_kN,hydrostatic_fwd_kN,foil_fwd_kN,water_up_kN," +
                                             "wing_fwd_kN,voxel_fwd_kN,gravity_fwd_kN,ma_fwd_kN,residual_kN,alt_m,vs_ms,heading_deg,drift_deg," +
                                             "wave_fwd_kN,w_plan,c_lb,rw_kN,rtr_kN,rform_kN,form_L,form_B,form_T,form_vol,form_Cp,form_iE,form_AT,drift_rb_deg,lat,lon," +
@@ -1350,6 +1285,7 @@ namespace FerramAerospaceResearch.KspTests
                                           $"{(wf != Vector3.zero ? $", foil {Vector3.Dot(wf, dir):+0.0;-0.0}" : "")}) up {Vector3.Dot((hq?.LastForce ?? Vector3.zero) + (hq?.LastHydrostaticForce ?? Vector3.zero) + wf, up):F1}");
                         }
                         double t = Planetarium.GetUniversalTime() - t0;
+                        bottomP.Sample(v.parts, t, V);
                         // (once, 8 s in: each engine's thrust, its push along the craft's forward axis (+1: straight
                         // ahead), its thrust's depth; the electric charge left and the generators' state)
                         if (!reported && t >= 8)
@@ -1506,6 +1442,7 @@ namespace FerramAerospaceResearch.KspTests
                 if (!double.IsNaN(turnHdg))
                     ctx.Record("turned", $"{turned:+0.0;-0.0} deg since the turn began, {v.srfSpeed:F1} m/s at the end; drift {Drift():+0.0;-0.0} deg at the end, up to {driftMax:F1} deg");
                 File.WriteAllText(Path.Combine(ctx.ResultsDir, "jetboat.csv"), csv.ToString());
+                bottomP.Write(ctx);
 
                 // (stopSec=S: then the engines cut, the rudder centred, and S s more (the camera still cycling) as it comes
                 // to rest and its wake runs on without it; stopBrake=B m/s^2 more deceleration while it still moves (a
@@ -1657,80 +1594,6 @@ namespace FerramAerospaceResearch.KspTests
                 if (!float.IsNaN(Height))
                     transform.position += up * (Height - (float)FlightGlobals.getAltitudeAtPos(transform.position, Vessel.mainBody));
                 transform.rotation = Vessel.transform.rotation;
-            }
-        }
-
-        // the Houdini FLIP renders' cameras (render_bow.py VIEWS, Bonnie's tank: its scale 1): position and look-at point,
-        // m ahead of the stem at the waterline, up from the sea, to starboard; vertical field of view. Set after the
-        // flight camera has placed itself each frame
-        [DefaultExecutionOrder(32000)]
-        internal class HouCamera : MonoBehaviour
-        {
-            public static readonly (string name, Vector3 pos, Vector3 look, float vfov)[] Views =
-            {
-                ("hou-front", new Vector3(34, 7, 0), new Vector3(-12, 0, 0), 40f),
-                ("hou-quarter", new Vector3(14, 9, 26), new Vector3(-10, 0, 2), 45f),
-            };
-
-            public Vessel Vessel;
-            public int View;
-            public bool Found;
-            public float StemAhead;
-            private Vector3 stemLocal;   // (the stem at the waterline, in the vessel's frame)
-
-            private Vector3 Ahead => Vector3.ProjectOnPlane(Vessel.ReferenceTransform.up, Vessel.upAxis).normalized;
-
-            private Vector3 OnSea(Vector3 p) => p - Vessel.upAxis * (float)FlightGlobals.getAltitudeAtPos(p, Vessel.mainBody);
-
-            // (the stem: the craft's first surface met by a line along the sea from far ahead, through its CoM)
-            public void Init()
-            {
-                Vector3 f = Ahead, sea = OnSea(Vessel.CoM);
-                float best = float.MaxValue;
-                foreach (RaycastHit h in Physics.RaycastAll(sea + f * 300, -f, 600, 1 << 0, QueryTriggerInteraction.Ignore))
-                {
-                    Part p = h.collider != null ? h.collider.GetComponentInParent<Part>() : null;
-                    if (p == null || p.vessel != Vessel || h.distance >= best)
-                        continue;
-                    best = h.distance;
-                    stemLocal = Vessel.ReferenceTransform.InverseTransformPoint(h.point);
-                    Found = true;
-                }
-                if (!Found)
-                    stemLocal = Vessel.ReferenceTransform.InverseTransformPoint(Vessel.CoM);
-                StemAhead = Vector3.Dot(Vessel.ReferenceTransform.TransformPoint(stemLocal) - Vessel.CoM, f);
-            }
-
-            private void LateUpdate()
-            {
-                FlightCamera fc = FlightCamera.fetch;
-                if (Vessel == null || fc == null)
-                    return;
-                Vector3 up = Vessel.upAxis, f = Ahead, s = Vector3.Cross(up, f).normalized;
-                Vector3 stem = OnSea(Vessel.ReferenceTransform.TransformPoint(stemLocal));
-                var c = Views[View];
-                Vector3 Pt(Vector3 q) => stem + f * q.x + up * q.y + s * q.z;
-                Vector3 pos = Pt(c.pos);
-                Quaternion rot = Quaternion.LookRotation(Pt(c.look) - pos, up);
-                fc.transform.SetPositionAndRotation(pos, rot);
-                if (fc.cameras != null)
-                    foreach (Camera cam in fc.cameras)
-                        if (cam != null)
-                        {
-                            cam.transform.SetPositionAndRotation(pos, rot);
-                            cam.fieldOfView = c.vfov;
-                        }
-                if (fc.mainCamera != null)
-                {
-                    fc.mainCamera.transform.SetPositionAndRotation(pos, rot);
-                    fc.mainCamera.fieldOfView = c.vfov;
-                }
-                // (the sky and the sun: the scaled-space camera turned alike)
-                if (ScaledCamera.Instance != null && ScaledCamera.Instance.cam != null)
-                {
-                    ScaledCamera.Instance.cam.transform.rotation = rot;
-                    ScaledCamera.Instance.cam.fieldOfView = c.vfov;
-                }
             }
         }
     }
