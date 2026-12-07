@@ -525,6 +525,17 @@ namespace FerramAerospaceResearch
                 FARDebugValues.OnModelChanged();
             }
 
+            bool linear = OptionToggle(FARDebugValues.linearFlapLift,
+                                       "Linear flap lift",
+                                       "A control surface hinged behind a wing adds the lift of the whole section it cambers, in proportion to its deflection.",
+                                       "A hinged control surface's added lift is scaled by its angle of attack again (old behavior: weak, and weaker trailing edge up).");
+            if (linear != FARDebugValues.linearFlapLift)
+            {
+                FARDebugValues.linearFlapLift = linear;
+                FARDebugValues.UpdateWingInteractions();
+                FARDebugValues.OnModelChanged();
+            }
+
             GUILayout.EndVertical();
 
             GUILayout.BeginVertical(GUI.skin.box);
@@ -954,6 +965,10 @@ namespace FerramAerospaceResearch
                 GUILayout.Toggle(FARDebugValues.aeroFailureExplosions, "Aero Failures Create Explosions", thisStyle);
             FARDebugValues.showMomentArrows =
                 GUILayout.Toggle(FARDebugValues.showMomentArrows, "Show Torque Arrows in Aero Overlay", thisStyle);
+            FARDebugValues.DebugTools =
+                GUILayout.Toggle(FARDebugValues.DebugTools,
+                                 "Show Debug and Experimental Tools (Exposure Debug, Flight Assistance)",
+                                 thisStyle);
             if (ToolbarManager.ToolbarAvailable)
             {
                 bool tmp = FARDebugValues.useBlizzyToolbar;
@@ -1083,6 +1098,16 @@ namespace FerramAerospaceResearch
             FARDebugValues.nearFieldCp = ReadBool(node, "nearFieldCp", false);
             FARDebugValues.localInclination = ReadBool(node, "localInclination", false);
 
+            if (node.HasValue("linearFlapLift") && bool.TryParse(node.GetValue("linearFlapLift"), out tmp))
+                FARDebugValues.linearFlapLift = tmp;
+            else
+                FARDebugValues.linearFlapLift = true;
+
+            if (node.HasValue("debugTools") && bool.TryParse(node.GetValue("debugTools"), out tmp))
+                FARDebugValues.DebugTools = tmp;
+            else
+                FARDebugValues.DebugTools = false;
+
             FARAeroUtil.LoadAeroDataFromConfig();
             FARActionGroupConfiguration.LoadConfiguration();
 
@@ -1143,6 +1168,8 @@ namespace FerramAerospaceResearch
             node.AddValue("wingWaveDrag", FARDebugValues.wingWaveDrag);
             node.AddValue("supersonicWingLift", FARDebugValues.supersonicWingLift);
             node.AddValue("modelFixes", FARDebugValues.modelFixes);
+            node.AddValue("linearFlapLift", FARDebugValues.linearFlapLift);
+            node.AddValue("debugTools", FARDebugValues.DebugTools);
 
             FARActionGroupConfiguration.SaveConfiguration();
             // save in off thread so that it doesn't delay scene changes
@@ -1368,6 +1395,52 @@ namespace FerramAerospaceResearch
         // off: as before. Set in the model options window; on by default (recommended)
         public static bool modelFixes = true;
 
+        // a control surface hinged behind a wing: its section's added lift in proportion to its deflection (FARWingInteraction
+        // ClIncrementFromRear times cos AoA); off: times sin AoA, as before. Set in the model options window
+        public static bool linearFlapLift = true;
+
+        private static bool debugTools;
+
+        /// <summary>
+        ///     FAR's debug and experimental tools shown: the flight window's debug window (the exposure renders) and its
+        ///     flight assistance (wing leveler, dampers, AoA limiter, dynamic pressure scaling: they act only while shown),
+        ///     and any test tools that look for it (the KspTests' put-on-water button). Off by default. Set in the debug
+        ///     options window
+        /// </summary>
+        public static bool DebugTools
+        {
+            get { return debugTools; }
+            set
+            {
+                if (debugTools == value)
+                    return;
+                debugTools = value;
+                DebugToolsChanged?.Invoke();
+            }
+        }
+
+        /// <summary>DebugTools was switched</summary>
+        public static event Action DebugToolsChanged;
+
+        /// <summary>
+        ///     Every wing's neighbours found again (the editor's craft, the loaded vessels'): an option that changes how
+        ///     they are found was changed
+        /// </summary>
+        public static void UpdateWingInteractions()
+        {
+            var parts = new List<Part>();
+            if (HighLogic.LoadedSceneIsEditor && EditorLogic.fetch != null && EditorLogic.fetch.ship != null)
+                parts.AddRange(EditorLogic.fetch.ship.parts);
+            if (HighLogic.LoadedSceneIsFlight && FlightGlobals.Vessels != null)
+                foreach (Vessel v in FlightGlobals.Vessels)
+                    if (v != null && v.loaded)
+                        parts.AddRange(v.parts);
+            foreach (Part p in parts)
+                if (p != null)
+                    foreach (PartModule m in p.Modules)
+                        if (m is ferram4.FARWingAerodynamicModel w)
+                            w.UpdateThisWingInteractions();
+        }
 
         /// <summary>A model option changed: the editor's analyses go stale</summary>
         public static event Action ModelChanged;

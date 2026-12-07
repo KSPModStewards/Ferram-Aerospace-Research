@@ -32,6 +32,9 @@ namespace ferram4
         public double EffectiveUpstreamMAC;
         public double EffectiveUpstreamb_2;
         public double EffectiveUpstreamArea;
+        // the span and area of the wings ahead that this surface lies behind, summed over them (linear flap lift)
+        public double CoveredUpstreamb_2;
+        public double CoveredUpstreamArea;
         public double EffectiveUpstreamLiftSlope;
         public double EffectiveUpstreamStall;
         public double EffectiveUpstreamCosSweepAngle;
@@ -46,6 +49,7 @@ namespace ferram4
             ARFactor = 1.0;
             HasWingsUpstream = false;
             EffectiveUpstreamMAC = EffectiveUpstreamb_2 = EffectiveUpstreamArea = 0;
+            CoveredUpstreamb_2 = CoveredUpstreamArea = 0;
             EffectiveUpstreamLiftSlope = EffectiveUpstreamStall = EffectiveUpstreamCosSweepAngle = 0;
             EffectiveUpstreamAoAMax = EffectiveUpstreamAoA = EffectiveUpstreamCd0 = EffectiveUpstreamInfluence = 0;
         }
