@@ -564,6 +564,20 @@ def paint(blocks):
     return out
 
 
+def hull_floats(blocks):
+    """the floats marked boat hulls (FARAeroPartModule.hullPlate: a hull plate's bottom strength, so a float meeting the
+    water landing at speed is not graded a fuselage and holed)"""
+    flag = "\t\tname = FARAeroPartModule\n"
+    out = []
+    for b in blocks:
+        if "name = EDO57B5_" in b:
+            assert b.count(flag) == 1, "a float's FARAeroPartModule"
+            if "\t\thullPlate = " not in b:
+                b = b.replace(flag, flag + "\t\thullPlate = True\n")
+        out.append(b)
+    return out
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     flags = set(sys.argv[2:])
@@ -759,7 +773,7 @@ def main():
           f"drain valve at y {vpos[1]:.3f} z {z_cg:+.3f} on the tank, {rate:.2f} %/s")
 
     parts[0] = cio.add_links(parts[0], links)
-    parts, new = paint(parts), paint(new)
+    parts, new = hull_floats(paint(parts)), hull_floats(paint(new))
     if ro:
         out = ro_variant(head, parts + new, GROSS_KG - EMPTY_RO_KG, OVER_KG, fus_pose)
         print(f"RO: {RO_TANK} fuselage (empty) and fuel tank ({GROSS_KG - EMPTY_RO_KG:.0f} kg AvGas, {OVER_KG:.0f} kg "
