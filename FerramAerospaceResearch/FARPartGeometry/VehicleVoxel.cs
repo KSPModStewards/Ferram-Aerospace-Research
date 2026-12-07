@@ -75,7 +75,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
 
         private double invElementSize;
         private VoxelChunk[,,] voxelChunks;
-        private Dictionary<Part, int> partPriorities;
+        private Dictionary<Part, VoxelOwnerRank> partPriorities;
         private int xLength, yLength, zLength;
         private int xCellLength, yCellLength, zCellLength;
         private int threadsQueued;
@@ -211,7 +211,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
             var minFixed = min;
             var maxFixed = max;
 
-            partPriorities = new Dictionary<Part, int>(ObjectReferenceEqualityComparer<Part>.Default);
+            partPriorities = new Dictionary<Part, VoxelOwnerRank>(ObjectReferenceEqualityComparer<Part>.Default);
             //Determine bounds and "overriding parts" from geoModules
             foreach (GeometryPartModule m in geoModules)
             {
@@ -249,7 +249,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
                 }
 
                 if (!(m.part is null))
-                    partPriorities.Add(m.part, PartPriorityLevel(m));
+                    partPriorities.Add(m.part, new VoxelOwnerRank(PartPriorityLevel(m), partPriorities.Count));
             }
 
             Vector3d size = max - min;
