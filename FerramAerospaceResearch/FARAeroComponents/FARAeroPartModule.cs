@@ -221,6 +221,24 @@ namespace FerramAerospaceResearch.FARAeroComponents
                   guiUnits = "FARUnitKN")]
         public float liftForce;
 
+        // a boat's hull or a float (FARDebugValues.hydrodynamics): its bottom holds the water's pressure as a hull plate's
+        // does (PartHydrodynamics.HullPlateStrength, not a fuselage's BottomStrength). Only the bottom's strength: its
+        // water and buoyancy stay a closed part's. A part its vessel floats on slowly is graded so anyway
+        // (PartHydrodynamics.FloatedOn); a float that first meets the water landing at speed needs this. A wing panel
+        // has its own (FARWingAerodynamicModel.hullPlate), so this one is hidden there
+        [KSPField(guiName = "Water: hull plate", isPersistant = true, guiActiveEditor = true, guiActive = false),
+         UI_Toggle(scene = UI_Scene.Editor)]
+        public bool hullPlate;
+
+        // its bottom's failure as the water model left it (PartHydrodynamics.BottomFailed, OpenArea, FloodVolume): saved,
+        // so a holed, flooding part loads so; and whether its vessel has floated on it (FloatedOn), so a boat loaded
+        // planing keeps its hull's strength
+        [KSPField(isPersistant = true)]
+        public bool waterBottomFailed, waterFloatedOn;
+
+        [KSPField(isPersistant = true)]
+        public double waterOpenArea, waterFloodVolume;
+
         private Transform partTransform;
 
         private MaterialColorUpdater materialColorUpdater;
@@ -435,6 +453,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 LegacyWingModel = pm2;
             else
                 LegacyWingModel = null;
+            Fields[nameof(hullPlate)].guiActiveEditor = LegacyWingModel == null;
 
             // For handling airbrakes aero visualization
             stockAeroSurfaceModule = part.FindModuleImplementingFast<ModuleAeroSurface>();
@@ -856,7 +875,22 @@ namespace FerramAerospaceResearch.FARAeroComponents
             if (part.submergedPortion > 0 && along.sqrMagnitude > 1e-4f)
                 drag = Math.Max(0, -Vector3.Dot(Vector3.ProjectOnPlane(worldSpaceHydroForce, up), along.normalized));
             waterDragSmooth += (drag - waterDragSmooth) * (1 - Math.Exp(-dt / Math.Max(1e-3, WaterBreakTau)));
-            return part.parent != null && WaterBreakFactor > 0 && waterDragSmooth > part.breakingForce * WaterBreakFactor;
+            return part.parent != null && WaterBreakFactor > 0 && waterDragSmooth > WaterBreakLimit();
+        }
+
+        // an engine's mount holds WaterBreakThrustFactor times its most thrust: built for its thrust with a margin (a
+        // stock Goliath's 360 kN; its joint's breakingForce, 22 kN x WaterBreakFactor, tore it off at a third of that)
+        public static double WaterBreakThrustFactor = 2;
+
+        /// <summary>The water drag that tears this part off (kN): its breakingForce times WaterBreakFactor, an
+        /// engine's at least WaterBreakThrustFactor times its most thrust.</summary>
+        internal double WaterBreakLimit()
+        {
+            double limit = part.breakingForce * WaterBreakFactor, thrust = 0;
+            foreach (PartModule m in part.Modules)
+                if (m is ModuleEngines e)
+                    thrust = Math.Max(thrust, e.maxThrust);
+            return Math.Max(limit, WaterBreakThrustFactor * thrust);
         }
 
         /// <summary>Tears off what the water's drag on this part tears: the nearest surface-attached part from it to the
@@ -872,9 +906,39 @@ namespace FerramAerospaceResearch.FARAeroComponents
             if (torn == null || torn.parent == null)
                 return;
             string what = torn == part ? part.partInfo.title : $"{torn.partInfo.title} (with {part.partInfo.title})";
-            FARLogger.Info($"{what} torn off by the water: drag {drag:F0} kN on {part.partInfo.title}, breakingForce {part.breakingForce:G4} kN x {WaterBreakFactor:G3}");
+            FARLogger.Info($"{what} torn off by the water: drag {drag:F0} kN on {part.partInfo.title}, limit {WaterBreakLimit():F0} kN");
             FlightLogger.eventLog.Add($"[{KSPUtil.PrintTimeStamp(FlightLogger.met)}]: {what} was torn off by the water.");
+            // (what comes off collides with nothing for PartHydrodynamics.TearOffNoContactSec: under its drag it hung back
+            // on its stretched joint, into the wing or pylon it was on, and let go it was in the airframe, braked hard by
+            // the water (a failed nacelle's scoop, 2 MN) and pressed on by the wing behind it, its drag the airframe's:
+            // 5 - 7 m/s off an airliner in three steps, 13 - 19 g. Its colliders, not its pairs' ignores: KSP's
+            // CollisionManager sets the two vessels colliding again in the physics steps after a split)
+            var offRbs = new List<Rigidbody>();
+            if (PartHydrodynamics.TearOffNoContactSec > 0)
+            {
+                var offParts = new List<Part>(torn.FindChildParts<Part>(true)) { torn };
+                foreach (Part p in offParts)
+                    if (p != null && p.rb != null && p.rb.detectCollisions)
+                        offRbs.Add(p.rb);
+            }
             torn.decouple(25);
+            if (offRbs.Count > 0)
+            {
+                foreach (Rigidbody rb in offRbs)
+                    rb.detectCollisions = false;
+                // (on FAR's own long-lived object: a part of what came off can be destroyed within the time, its
+                // coroutines with it, and the rest would never collide again)
+                double sec = PartHydrodynamics.TearOffNoContactSec;
+                FerramAerospaceResearch.Threading.MainThread.StartCoroutine(() => CollideAgainAfter(offRbs, sec));
+            }
+        }
+
+        private static System.Collections.IEnumerator CollideAgainAfter(List<Rigidbody> rbs, double sec)
+        {
+            yield return new WaitForSeconds((float)sec);
+            foreach (Rigidbody rb in rbs)
+                if (rb != null)
+                    rb.detectCollisions = true;
         }
 
         private void CheckAeroStressFailure()
@@ -1030,6 +1094,23 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 Fields["liftForce"].guiActive = false;
                 fieldsVisible = false;
             }
+        }
+
+        public override void OnSave(ConfigNode node)
+        {
+            if (hydrodynamics != null)
+            {
+                waterBottomFailed = hydrodynamics.BottomFailed;
+                waterOpenArea = hydrodynamics.OpenArea;
+                waterFloodVolume = hydrodynamics.FloodVolume;
+                waterFloatedOn = hydrodynamics.FloatedOn;
+                // (PartModule.Save writes the fields before it calls OnSave: these again, as they are now)
+                node.SetValue(nameof(waterBottomFailed), waterBottomFailed.ToString(), true);
+                node.SetValue(nameof(waterFloatedOn), waterFloatedOn.ToString(), true);
+                node.SetValue(nameof(waterOpenArea), waterOpenArea.ToString("R", System.Globalization.CultureInfo.InvariantCulture), true);
+                node.SetValue(nameof(waterFloodVolume), waterFloodVolume.ToString("R", System.Globalization.CultureInfo.InvariantCulture), true);
+            }
+            base.OnSave(node);
         }
 
         public override void OnLoad(ConfigNode node)

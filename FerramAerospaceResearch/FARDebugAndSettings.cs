@@ -317,6 +317,14 @@ namespace FerramAerospaceResearch
             if (wash != FARDebugValues.propwash)
                 FARDebugValues.propwash = wash;
 
+            GUILayout.Label($"Torn bottom: {FARDebugValues.bottomHoleShare:P1} of a failed bottom");
+            double hole = Math.Round(GUILayout.HorizontalSlider((float)FARDebugValues.bottomHoleShare, 0, (float)PartHydrodynamics.BottomOpenShareMax) * 200) / 200;
+            GUILayout.Label(hole > 0
+                                ? "A fuselage bottom that fails under the water's pressure tears open this share of the bottom the water overloaded: the water it scoops up drags it and floods it."
+                                : "A failed bottom stays closed: no scooped water's drag, no flooding.");
+            if (Math.Abs(hole - FARDebugValues.bottomHoleShare) > 1e-9)
+                FARDebugValues.bottomHoleShare = hole;
+
             if (GUILayout.Button("Close"))
                 modelOptions = false;
             GUI.DragWindow();
@@ -736,6 +744,13 @@ namespace FerramAerospaceResearch
             else
                 FARDebugValues.propwash = true;
 
+            if (node.HasValue("bottomHoleShare") &&
+                double.TryParse(node.GetValue("bottomHoleShare"), System.Globalization.NumberStyles.Float,
+                                System.Globalization.CultureInfo.InvariantCulture, out double hole))
+                FARDebugValues.bottomHoleShare = Math.Max(0, Math.Min(PartHydrodynamics.BottomOpenShareMax, hole));
+            else
+                FARDebugValues.bottomHoleShare = PartHydrodynamics.BottomOpenShareDefault;
+
             if (node.HasValue("debugTools") && bool.TryParse(node.GetValue("debugTools"), out tmp))
                 FARDebugValues.DebugTools = tmp;
             else
@@ -767,6 +782,8 @@ namespace FerramAerospaceResearch
             node.AddValue("hydrodynamics", FARDebugValues.hydrodynamics);
             node.AddValue("shapeBuoyancy", FARDebugValues.shapeBuoyancy);
             node.AddValue("propwash", FARDebugValues.propwash);
+            node.AddValue("bottomHoleShare",
+                          FARDebugValues.bottomHoleShare.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
             node.AddValue("debugTools", FARDebugValues.DebugTools);
 
             FARActionGroupConfiguration.SaveConfiguration();
@@ -817,6 +834,14 @@ namespace FerramAerospaceResearch
         // the slipstream of the vessel's propellers on its wing panels and control surfaces (FARAeroComponents.Propwash);
         // off: the free stream only. Set in the model options window, kept per save
         public static bool propwash = true;
+
+        // a failed fuselage bottom's torn share, its water's drag and flooding (PartHydrodynamics.BottomOpenShare; 0: a
+        // failed bottom stays closed). Set in the model options window, kept per save
+        public static double bottomHoleShare
+        {
+            get => PartHydrodynamics.BottomOpenShare;
+            set => PartHydrodynamics.BottomOpenShare = value;
+        }
 
         // water forces from each part's geometry (PartHydrodynamics); off: the water share of the aero force, scaled by
         // stock's submerged drag and lift scalars, as before. Set in the model options window, kept per save; a save

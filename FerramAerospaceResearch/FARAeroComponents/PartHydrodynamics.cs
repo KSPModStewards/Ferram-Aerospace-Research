@@ -71,6 +71,16 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // carrying the rest)
         public static double RigidLoads = 1.0;
         public static double StripLength = 0.25;
+        // ... and no longer than this share of the hull's waterline beam (its last step's): a run's lift is its last
+        // strip's m_a V, and a strip across a step averages the forebody's V with the afterbody's. NACA 11-A's 17 in tank
+        // model on 0.25 m strips (3 on its forebody at C_V 4) rode 0.3 in too deep at 5 - 7 deg, C_V 3.5 - 4.5; at 0.05 m
+        // within 0.1 in, converged by 0.035 m (MaxStrips)
+        public static double StripBeams = 0.1;
+        // the explicit step's limit: the share of the water's forces from the hull's heave and pitch (their damping) scaled
+        // so it takes no more than this share of the hull's motion in a step (stiffness dt / mass); the steady lift, from
+        // its speed alone, not. (Scaling all of it sank NACA 57-B-5's 114 kg model, counterweighted to its 4 kN load, at
+        // 13 deg to 0.36 m at the step: 0.12 m unscaled)
+        public static double LimiterShare = 0.5;
         public static double PlaningBuoyancy = 0.75;  // share of the hydrostatic force kept once planing (1: all of it)
         // the C_V (on the mean wetted beam) over which it fades to PlaningBuoyancy (from 1 to 3: TN 470's 11-A 0.3 in low
         // over its hump, with LowSpeedLiftFullCv 3)
@@ -118,13 +128,48 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // (m_a V falling at once: the 57-B-5's by 59% a strip at C_V 5), a tapering tail (narrower) or a rising
         // afterbody (receding faster) separates, and behind it as before
         public static double SeparationDrop = 0.1, SmoothStripDrop = 0.3, SmoothRecedeDeg = 5;
+        // a step, however its m_a V goes: a planing run's strip whose deepest point is above the line its flow leaves the
+        // strip ahead along (WakeSlope of the run's keel slope) by more than this share of the run's widest wetted width
+        // (and more than SmoothRecedeDeg over the strip: on long strips a bottom rising gently aft is no step) has the
+        // flow off it. Behind the 57-B-5's step (0.85 in deep, its afterbody keel 7 deg) the widths
+        // and V barely change: on strips a tenth of its beam no strip's m_a V fell the SeparationDrop, the forebody's
+        // run went on over the afterbody, and free to trim it porpoised from C_V 4 (to 18 deg)
+        public static double StepRise = 0.01;
         // the wake behind a run (where the flow leaves a step or a transom) falls aft from the run's deepest point there at
-        // this share of the run's keel slope: a bottom behind it reaching below that line is wetted again by the wake's
-        // water (an afterbody at a trim past its own keel angle), and carries its pressure below the line
-        public static double WakeSlope = 0.25;
+        // this share of the run's keel slope (below zero: rises): a bottom behind it reaching below that line is wetted
+        // again by the wake's water (an afterbody at a trim past its own keel angle), and carries its pressure below the
+        // line. The hollow behind a step closes, its centreline rising back to the surface within a few beams (Savitsky
+        // and Morabito 2010; the wake on along the keel's line, the "linear wake", measured wrong). Falling at 0.25 the
+        // 57-B-5's afterbody barely touched it: its trimming moment at C_V 3.6 fell 0.14 a degree from 9 to 13 deg (TN 716
+        // Fig. 15b: ~0.4, zero near 11 deg), and free to trim it porpoised from C_V 3.5 about 14 deg (Fig. 4: 10.9)
+        public static double WakeSlope = -0.25;
         // the share of the crossflow push from a strip's speed alone (its steady planing angle) kept on a bottom above a
         // wake's line, clear of the water (0: none, only its heave's and pitch's motion pushing into it)
         public static double WakeSteadyPush = 0;
+        // whisker spray (Savitsky, DeLorme & Datla 2007): the thin sheet thrown forward of a planing run's stagnation line
+        // (at alpha to the keel, tan alpha = pi tan(trim) / (2 tan(deadrise)), Wagner's pile-up) out to its reflection off
+        // it (2 alpha), on the bottom out to the chines: area b^2 / (4 sin 2a cos beta) both sides, its water at the hull's
+        // speed, ITTC friction at its length (b / 2) / sin 2a, cos 2a of that against the motion; none once 2a reaches 90
+        // deg (a flat bottom's sheet is thrown ahead, clear of the hull). b the run's widest wetted strip, trim and
+        // deadrise where the stagnation line meets the chine (the calm water's width there 2/pi of b). This scale on it
+        // (NSS C1 in its tank: 7 - 11% of the resistance)
+        public static double WhiskerSpray = 1;
+        // the water piled up beside a planing bottom (Wagner: its wetted half-width pi/2 the calm water's on a V, the
+        // water risen (pi/2 - 1) times the section's depth) wets the bottom up to that height, to the chines at most
+        // (the faces facing down past FaceThreshold: not the sides). Its friction on that, this share of it (faded in
+        // with the planing lift, LowSpeedLift's ramp, and with the planing model's share), and the whisker spray's
+        // width the wetted width so. TN 470's 11-A at 3 deg (its chines dry) ran 0.57 - 0.73x its resistance on the calm
+        // water's widths
+        public static double PileUpWetting = 1;
+        // the share of the friction taken off a bottom in a step's ventilated hollow (above its wake's line)
+        public static double HollowDry = 1;
+        // ... and of it before the step ventilates, behind it in the separated flow's dead water (its water carried along
+        // with the hull, the wall's shear near none), this share, faded in with the planing lift (LowSpeedLift's ramp: below
+        // it a deep float under a hull at the surface lost its friction, the C172's drag falling as it went deeper).
+        // TN 470's 11-A at 5 deg ran 1.31 - 1.37x its resistance from C_V 1.5 to 3.2 with friction on its afterbody there
+        // (0.24 of its 0.47 m2 of bottom at C_V 2); without, 1.26 - 1.28x at C_V 1.5 - 2, 1.04x over all its points
+        // (geometric mean; 1.12x). The 57-B-5 free to trim 0.69 - 0.87x Fig. 4's from C_V 1.75 to 3 so (0.75 - 0.89x)
+        public static double DeadWaterDry = 1;
         // under the water: the share of a shrinking section's momentum change the flow gives back (1: potential flow,
         // Munk's pure couple; 0: separated at the largest section, its lift and none of the couple aft of it). The body's
         // linear side force goes with 1 minus it: 0.75, DARPA SUBOFF's bare hull Y'v within 5% of Roddy's (N'v 1.08x;
@@ -141,6 +186,22 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // runs away to 20-25 deg). Not on the mean wetted beam: that moves with the trim, and the afterbody's support with
         // it, which drove the floatplane on its step into porpoising as it pitched
         public static double VentStartCv = 3.0, VentFullCv = 4.5;
+        // until it ventilates, the water in the step's hollow is drawn below the level water's pressure (the flow leaving
+        // the step carries it away faster than the air can reach it): on the hull behind a step this share of the flow's
+        // dynamic pressure 1/2 rho U^2 is taken off the hydrostatic pressure, down to none (below the air's pressure the
+        // hollow would draw air in), fading out from C_V StepSuctionFadeCv to StepSuctionEndCv on the hull's beam as air
+        // reaches it, with the planing model's share. The afterbody's support goes and its suction trims the bow up, and
+        // the step's face loses its push forward. TN 716's 57-B-5 without it trimmed 1 deg low from C_V 1.5 to 2 free to
+        // trim (Fig. 4) and its captive moment's zero at C_V 2 was 6.4 deg (Fig. 15a: 7); with it within 0.5 deg of both,
+        // its resistance there 0.77 - 0.78x Fig. 4 up to 0.83 - 0.89x. Faded from 2 to 3 it trimmed to 10.9 deg at C_V
+        // 2.5 (Fig. 4: 8.2), the afterbody's support gone
+        public static double StepSuction = 0.035, StepSuctionFadeCv = 1.75, StepSuctionEndCv = 2.5;
+        // ... and only while the step's chines are deep under the water (the air reaches the hollow along them, under the
+        // water piled up beside the run, until they are): none at a depth there of StepSuctionChineFrom of the step's
+        // width, all of it from StepSuctionChine. TN 470's 11-A at C_Delta 0.221 runs with its chines at the step 0.04 -
+        // 0.05 widths under up to its hump (with its suction 13 of 53 points off, up to 1.68x its resistance); the 57-B-5
+        // at C_Delta 1.5 ~0.3
+        public static double StepSuctionChineFrom = 0.08, StepSuctionChine = 0.2;
         // a section whose top is this share of the hull's deepest section's height below the water is wholly submerged
         // (no free surface)
         public static double SubmergedFade = 0.5;
@@ -244,6 +305,36 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // FloodStartDv to FloodFullDv, takes up to FloodMax of its parts' buoyancy, filling over FloodTau seconds (a
         // breached hull keeping all its buoyancy, driven deep while the cap held, shot back out of the water)
         public static double FloodMax = 0.5, FloodTau = 1.0, FloodStartDv = 2, FloodFullDv = 20;
+        // the bottom failing (0: off): the pressure on a part's bottom, its most loaded strip's (BottomLocal: a panel fails
+        // where it is loaded; the part's load over its wetted area instead, at least BottomAreaShare of its hull's, read
+        // 30 - 43 kPa on a gear-up transport's fuselage under strips at 150 - 420, and its bottom never failed),
+        // smoothed over BottomHoldSec, past its
+        // strength (Pa): a hull's (HullGrade: a hull plate, FARWingAerodynamicModel.hullPlate or a thin plate, or a part
+        // marked a boat's hull, FARAeroPartModule.hullPlate, or one its vessel floated on, FloatedOn) HullPlateStrength
+        // (0: never), any other part's, an engine's
+        // nacelle too, BottomStrength (a transport's fuselage: NASA TM X-2445's scale-strength model bottoms failed at
+        // 12 - 17 psi, 83 - 117 kPa, in every gear-up ditching, and their open frames' drag shortened the runs).
+        // Failed, it is open: BottomOpenShare of the wetted bottom whose own strips' pressure is past its strength (the most
+        // of it at once while it is failed, at that area's centroid: the hole where the water broke it, not a share of the
+        // whole part, which on a one-part fuselage tore ~9 m2 out of a 737's bottom and stopped it at 11 g) is torn, and
+        // as much of that as is still in the water takes the flow in, the
+        // water's momentum brought to the hull's speed its drag (rho U^2 over that area), the inflow filling it up to
+        // FloodMax of its volume, its buoyancy going with it. BottomOpenShare is a model option
+        // (FARDebugValues.bottomHoleShare, kept per save; BottomOpenShareDefault for a save without it): no source gives
+        // it. The default is tuned on the KspTests' ditches (Ditch_GearAndEnginesDrag, gear up but its own case, bottoms at
+        // 100 kPa) toward TM X-2445's damaged-bottom runs of about 7 fuselage lengths, 3 - 10 for every craft. In
+        // fuselage lengths at 8 / 15 / 20%: the Stearwing gear down 9.2 / 7.3 / 5.9, gear up 9.3 / 7.0 / 6.5; a YF-12A at
+        // 32 t, 62 m/s, 4 deg (its flat chined belly planes) 14.1 / 10.2 / 8.6; a 737-800 at 60 t, 66 m/s 6.1 / 4.3 /
+        // 3.7; the Orbiter at 95 m/s 5.3 / 4.3 / 4.3 (12 - 17 g: most of its one-part bottom overloaded)
+        public const double BottomOpenShareDefault = 0.2;
+        // (the model options slider's and a save's range)
+        public const double BottomOpenShareMax = 0.4;
+        // a part the water tears off (FARAeroPartModule.TearOffByWater) and what it came off do not collide for this
+        // long (s; 0: they may at once): hung back on its stretched joint, it lay in the wing it was on, and the physics
+        // pushing the two apart took 2 - 7 m/s off an airliner in three steps (11 - 28 g) with no water on it
+        public static double TearOffNoContactSec = 0.5;
+        public static double BottomStrength = 100e3, HullPlateStrength = 0, BottomAreaShare = 0.2, BottomHoldSec = 0.1, BottomOpenShare = BottomOpenShareDefault;
+        public static bool BottomLocal = true;
         /// <summary>
         /// Stock's water drag and angular drag on the wet parts' rigidbodies (PartBuoyancy, FlightIntegrator), on top of
         /// this model's own damping: as stock applies them (Unity's rigidbody damping, which on a vessel of several parts
@@ -367,12 +458,20 @@ namespace FerramAerospaceResearch.FARAeroComponents
         internal readonly List<int> PolyCounts = new List<int>();
         internal readonly List<Vector3> PolyNormals = new List<Vector3>();
         internal readonly List<int> PolyTris = new List<int>();   // each polygon's triangle (its index in the mesh)
+        // the bottom just above the water, up to the height a planing section's water piles up to at the part's deepest
+        // ((pi/2 - 1) times its depth): its faces facing down past FaceThreshold, cut to that band (world vertices, counts)
+        internal readonly List<Vector3> RimVerts = new List<Vector3>();
+        internal readonly List<int> RimCounts = new List<int>();
+        private readonly float[] rimX = new float[8], rimY = new float[8], rimZ = new float[8], rimD = new float[8],
+                                 rimX2 = new float[12], rimY2 = new float[12], rimZ2 = new float[12], rimD2 = new float[12];
         // the lee cache: per (triangle, strip), the flow's direction (part space) it was cast for, the refresh period it
         // was cast in, and whether the face was in the lee then
         private readonly Dictionary<int, (Vector3 dir, int period, bool lee)> leeCache = new Dictionary<int, (Vector3, int, bool)>();
         private int gatherCount;
         // each wet fan triangle's hydrostatic force and moment about the part's CoM, and its centroid
         internal readonly List<Vector3> HsForces = new List<Vector3>(), HsTorques = new List<Vector3>(), HsPoints = new List<Vector3>();
+        // (each hydrostatic piece's mean pressure, Pa: the step's suction takes off at most this)
+        internal readonly List<float> HsPressures = new List<float>();
         internal Vector3 HsForceSum, HsTorqueSum;   // (their sums, in their order)
         private readonly float[] clipX = new float[8], clipY = new float[8], clipZ = new float[8], clipD = new float[8];   // (Gather's wet piece: its vertices and depths)
         internal double Gravity;
@@ -389,6 +488,52 @@ namespace FerramAerospaceResearch.FARAeroComponents
         internal bool IsHullPlate => wingModel != null ? wingModel.IsHullPlate : thinPlate && FARDebugValues.hydrodynamics;
         public static double HullPlateThinShare = 0.1;
         private bool thinPlate;
+
+        // an air-breathing engine's intake (0: none): IntakeOpenShare of its nacelle's frontal area (the mesh's two
+        // extents across its thrust axis, the smaller its diameter) is open to the water at its front, failed bottom or
+        // not: the water it meets is brought to the engine's speed, its drag rho U^2 over that area, and fills it. A big
+        // turbofan's 2 - 3 m2 at 60 m/s is several MN, more than any mount holds (FARAeroPartModule.WaterBreakLimit)
+        public static double IntakeOpenShare = 0.6;
+
+        /// <summary>
+        /// Its intake, if it is an air-breathing engine: its open area (m2), its centre (world) and the way it faces
+        /// (world, against the exhaust).
+        /// </summary>
+        internal bool Intake(out Vector3 facing, out Vector3 centre, out double area)
+        {
+            facing = centre = Vector3.zero;
+            area = 0;
+            if (IntakeOpenShare <= 0 || localBounds.size.sqrMagnitude <= 0)
+                return false;
+            Vector3 exhaust = Vector3.zero;
+            bool air = false;
+            foreach (PartModule m in part.Modules)
+                if (m is ModuleEngines e)
+                {
+                    if (e.propellants != null)
+                        foreach (Propellant p in e.propellants)
+                            air |= p != null && p.name != null && p.name.Contains("Intake");
+                    if (e.thrustTransforms != null)
+                        foreach (Transform t in e.thrustTransforms)
+                            if (t != null)
+                                exhaust += t.forward;
+                }
+            if (!air || exhaust.sqrMagnitude < 1e-6f)
+                return false;
+            Transform pt = part.partTransform;
+            Vector3 ax = pt.InverseTransformDirection(exhaust.normalized);
+            float axX = Math.Abs(ax.x), axY = Math.Abs(ax.y), axZ = Math.Abs(ax.z);
+            int k = axX >= axY && axX >= axZ ? 0 : axY >= axZ ? 1 : 2;
+            Vector3 size = localBounds.size, ek = Vector3.zero, e1 = Vector3.zero, e2 = Vector3.zero;
+            ek[k] = ax[k] >= 0 ? 1 : -1;
+            e1[(k + 1) % 3] = size[(k + 1) % 3];
+            e2[(k + 2) % 3] = size[(k + 2) % 3];
+            double d = Math.Min(pt.TransformVector(e1).magnitude, pt.TransformVector(e2).magnitude);
+            area = IntakeOpenShare * Math.PI / 4 * d * d;
+            facing = -pt.TransformDirection(ek).normalized;
+            centre = pt.TransformPoint(localBounds.center - ek * (size[k] / 2));
+            return area > 0;
+        }
 
         // the mesh is closed: its hydrostatic pressure is the part's buoyancy, which replaces stock's (part.buoyancy 0)
         // (and buoyancy from shape is on, FARDebugValues.shapeBuoyancy)
@@ -414,11 +559,29 @@ namespace FerramAerospaceResearch.FARAeroComponents
         public Vector3 LastTorque;              // kN m, LastForce's about the part's CoM
         public double LastWettedArea, LastPlanform, LastWettedLength, LastLimiter = 1;
         public int LastStrips;
+        // the bottom pressure the hull model put on it last step (Pa, tests): the highest of its strips' (each one's load
+        // over its wetted width times its length: the strip's mean) and of its faces' impact (stagnation) pressure
+        public double LastStripPressure, LastImpactPressure;
+        // the bottom failing (BottomStrength): its water pressure smoothed over BottomHoldSec (Pa), whether it has failed,
+        // the water in it (m3), and the last step's drag of the water its open bottom takes in (kN)
+        public double HeldPressure, FloodVolume, OpenArea;
+        public bool BottomFailed;
+        // (where its bottom is open: the torn area's centroid, part space; HoleSet false: none yet, its wet centroid)
+        internal Vector3 HoleAt;
+        internal bool HoleSet;
+
+        // (no load on its bottom, out of the water or none of its bottom wet: what it held let go as it built up)
+        internal void DecayHeldPressure() =>
+            HeldPressure -= HeldPressure * Math.Min(1, TimeWarp.fixedDeltaTime / Math.Max(1e-3, BottomHoldSec));
+        public Vector3 LastScoopForce;
         /// <summary>The hull this part was part of in the last step (null: dry).</summary>
         public HullResult Hull { get; internal set; }
         /// <summary>The hull this part was last part of, kept through the next step's start (Hull is cleared at it, and
         /// another part's FixedUpdate, a foil's, may run before or after the step's solve); null once it is dry.</summary>
         internal HullResult LastHull { get; set; }
+        /// <summary>The waterline beam of the hull this part was in last step (m, 0: none): the next step's strip length
+        /// (the hulls are pooled by index, theirs may be another hull's).</summary>
+        internal double LastWlBeam;
 
         // every strip of the last step, bow first, when RecordStrips is set (tests): its position along the flow from the
         // wetted bow (m), wetted width (m), added mass per length (kg/m), normal velocity (m/s), momentum jump and the
@@ -435,7 +598,34 @@ namespace FerramAerospaceResearch.FARAeroComponents
             foreach (PartModule m in part.Modules)
                 if (m is ferram4.FARWingAerodynamicModel w)
                     wingModel = w;
+                else if (m is FARAeroPartModule a)
+                    aeroModule = a;
+            // (its bottom as saved: failed, open, the water in it)
+            if (aeroModule != null)
+            {
+                BottomFailed = aeroModule.waterBottomFailed;
+                OpenArea = aeroModule.waterOpenArea;
+                FloodVolume = aeroModule.waterFloodVolume;
+                FloatedOn = aeroModule.waterFloatedOn;
+            }
         }
+
+        private readonly FARAeroPartModule aeroModule;
+
+        /// <summary>
+        /// Its bottom a hull's (HullPlateStrength, not BottomStrength): a hull plate, a part marked a boat's hull
+        /// (FARAeroPartModule.hullPlate), or a part its vessel has floated on (FloatedOn)
+        /// </summary>
+        internal bool HullGrade => IsHullPlate || FloatedOn || aeroModule != null && aeroModule.hullPlate && FARDebugValues.hydrodynamics;
+
+        // a part wet while its vessel moved slower than FloatedOnSpeed (m/s) is one it floats on, a boat's hull or a float,
+        // built for the water (HullGrade) from then on, and saved so (FARAeroPartModule.waterFloatedOn): a planing
+        // bottom's strip at its spray root reads ~q, past a fuselage's BottomStrength above ~14 m/s, and TN 470's 11-A
+        // models and a C172's floats holed themselves in their runs. A ditching plane's fuselage meets the water at speed,
+        // and so does a float that first meets it landing (a floatplane off a runway): nothing tells the two apart, so
+        // such a float is marked a hull in the editor (FARAeroPartModule.hullPlate, "Water: hull plate")
+        public static double FloatedOnSpeed = 3;
+        internal bool FloatedOn;
 
         // FAR's meshes as last taken (part space, before simplifying), and whether these are the same (1 mm)
         private Vector3[] rawVerts;
@@ -2161,21 +2351,29 @@ namespace FerramAerospaceResearch.FARAeroComponents
         internal void Clear(bool keepLastHull = false)
         {
             if (!keepLastHull)
+            {
                 LastHull = null;
+                LastWlBeam = 0;
+            }
             LastForce = LastMomentumForce = LastFrictionForce = LastImpactForce = LastCrossflowForce = LastHydrostaticForce = LastWaveForce = LastHydrostaticTorque = LastTorque = Vector3.zero;
             LastRadiationForce = Vector3.zero;
             LastWettedArea = LastPlanform = LastWettedLength = 0;
             LastStrips = 0;
+            LastStripPressure = LastImpactPressure = 0;
+            LastScoopForce = Vector3.zero;
             LastLimiter = 1;
             Hull = null;
             PolyVerts.Clear();
             PolyCounts.Clear();
             PolyNormals.Clear();
             PolyTris.Clear();
+            RimVerts.Clear();
+            RimCounts.Clear();
             HsForces.Clear();
             HsForceSum = HsTorqueSum = Vector3.zero;
             HsTorques.Clear();
             HsPoints.Clear();
+            HsPressures.Clear();
         }
 
         /// <summary>Clears the last step's results, and says whether the part can be wet this step.</summary>
@@ -2186,8 +2384,12 @@ namespace FerramAerospaceResearch.FARAeroComponents
             if (part.rb == null || vessel == null || part.submergedPortion <= 0)
             {
                 LastHull = null;
+                LastWlBeam = 0;
+                DecayHeldPressure();
                 return false;
             }
+            if (!FloatedOn && vessel.srfSpeed < FloatedOnSpeed)
+                FloatedOn = true;
             CelestialBody body = vessel.mainBody;
             return body != null && body.ocean && EnsureMesh();
         }
@@ -2404,9 +2606,12 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     HsForceSum += f;
                     HsTorqueSum += HsTorques[HsTorques.Count - 1];
                     HsPoints.Add(at);
+                    HsPressures.Add(float.MaxValue);
                 }
             }
 
+            // (the band above the water a planing bottom's piled-up water can reach: PartHydrodynamics.PileUpWetting)
+            float rimBand = PartHydrodynamics.PileUpWetting > 0 && !Foil ? (float)((Math.PI / 2 - 1) * Math.Max(0, bottom)) : 0;
             // (in plain floats: Mono calls each Vector3 operator)
             float comx = com.x, comy = com.y, comz = com.z, upx = up.x, upy = up.y, upz = up.z;
             float[] gx = clipX, gy = clipY, gz = clipZ, gd = clipD;
@@ -2414,6 +2619,10 @@ namespace FerramAerospaceResearch.FARAeroComponents
             {
                 int a = tris[i], b = tris[i + 1], c = tris[i + 2];
                 float da = depths[a], db = depths[b], dc = depths[c];
+                if (rimBand > 0 && (da <= 0 || db <= 0 || dc <= 0) && (da > -rimBand || db > -rimBand || dc > -rimBand) &&
+                    i / 3 < capStart && !(shadow != null && shadow[i / 3]) && !(anyContact && contactStamp[i / 3] == stamp) &&
+                    !(dryF != null && dryF[i / 3] >= 0.5f))
+                    AddRim(worldVerts[a], da, worldVerts[b], db, worldVerts[c], dc, up, rimBand);
                 if (da <= 0 && db <= 0 && dc <= 0)
                     continue;
                 ProfileTrianglesTested++;
@@ -2493,6 +2702,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         HsTorqueSum.y += ht.y;
                         HsTorqueSum.z += ht.z;
                         HsPoints.Add(new Vector3((ox + q1x + q2x) / 3f, (oy + q1y + q2y) / 3f, (oz + q1z + q2z) / 3f));
+                        HsPressures.Add(scale * ps / 3f);
                     }
                 }
                 if (Foil || i / 3 >= capStart || anyContact && contactStamp[i / 3] == stamp || shadow != null && shadow[i / 3] ||
@@ -2507,6 +2717,34 @@ namespace FerramAerospaceResearch.FARAeroComponents
             ProfilePolygons += PolyCounts.Count;
             ProfileGatherTicks += Stopwatch.GetTimestamp() - t0;
             return PolyCounts.Count > 0 || HsForces.Count > 0;
+        }
+
+        // a triangle's piece in the band above the water (heights 0 to band), if it faces down past FaceThreshold
+        private void AddRim(Vector3 va, float da, Vector3 vb, float db, Vector3 vc, float dc, Vector3 up, float band)
+        {
+            Vector3 n = Vector3.Cross(vb - va, vc - va);
+            float nm = n.magnitude;
+            if (nm < 1e-9f || -Vector3.Dot(n, up) / nm <= PartHydrodynamics.FaceThreshold)
+                return;
+            // (above the water: height -depth > 0; then under the band's top: band - height > 0)
+            int m = 0;
+            ClipEdge(va, -da, vb, -db, rimX, rimY, rimZ, rimD, ref m);
+            ClipEdge(vb, -db, vc, -dc, rimX, rimY, rimZ, rimD, ref m);
+            ClipEdge(vc, -dc, va, -da, rimX, rimY, rimZ, rimD, ref m);
+            if (m < 3)
+                return;
+            int m2 = 0;
+            for (int j = 0; j < m; j++)
+            {
+                int j1 = j + 1 < m ? j + 1 : 0;
+                ClipEdge(new Vector3(rimX[j], rimY[j], rimZ[j]), band - rimD[j], new Vector3(rimX[j1], rimY[j1], rimZ[j1]), band - rimD[j1],
+                         rimX2, rimY2, rimZ2, rimD2, ref m2);
+            }
+            if (m2 < 3)
+                return;
+            for (int j = 0; j < m2; j++)
+                RimVerts.Add(new Vector3(rimX2[j], rimY2[j], rimZ2[j]));
+            RimCounts.Add(m2);
         }
 
         // Sutherland-Hodgman against depth > 0, an edge: emits its start vertex if under, and the crossing (at depth 0)
@@ -2540,6 +2778,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // hull form (waterline length, beam, draft m; volume m3; prismatic; half angle of entrance deg; transom
         // m2) and its resistance past friction (N, before the share: wave, transom, form)
         public double PlaningWeight = 1, CLb, FormL, FormB, FormT, FormVol, FormCp, FormIE, FormAT, Rw, Rtr, Rform;
+        // the waterline's beam, displacement model or not (m; 0: no waterline): the strips' length (StripBeams)
+        public double WlBeam;
         public int Strips;
         public readonly List<(double x, double width, double ma, double v, double jump, double load, bool separated, Vector3 point)> StripData =
             new List<(double, double, double, double, double, double, bool, Vector3)>();
@@ -2591,6 +2831,15 @@ namespace FerramAerospaceResearch.FARAeroComponents
         }
         private Piece[] pieces = new Piece[256];
         private int pieceCount;
+        // (this step's: the bottom just above the water in strips, PartHydrodynamics.RimVerts: its area, planform, its
+        // heights above the water)
+        private struct RimPiece
+        {
+            public int Strip;
+            public float Area, Plan, HLo, HHi;
+        }
+        private RimPiece[] rims = new RimPiece[64];
+        private int rimCount;
         // (this step's: the parts' wet polygons' vertices in the hull's frame, x along the flow, y across it, z up, from
         // its first part's origin; each part's first of them; each part's CoM)
         private float[] frameX = new float[256], frameY = new float[256], frameZ = new float[256];
@@ -2618,6 +2867,12 @@ namespace FerramAerospaceResearch.FARAeroComponents
         private Vector3[] impactOf = new Vector3[8], torqueOf = new Vector3[8], impactTorqueOf = new Vector3[8], radiationOf = new Vector3[8],
                           radTorqueOf = new Vector3[8], momentumOf = new Vector3[8], crossflowOf = new Vector3[8], frictionOf = new Vector3[8];
         private double[] wettedOf = new double[8];
+        // (its strips' planform-weighted centroids and planform, for its open bottom's drag)
+        private Vector3[] wetAtOf = new Vector3[8];
+        private double[] wetPlanOf = new double[8];
+        // (the same of its strips loaded past its bottom's strength: where it tears)
+        private Vector3[] overAtOf = new Vector3[8];
+        private double[] overPlanOf = new double[8];
         // (radiation damping's per strip: its force per planform and vertical speed, its strip's mean vertical speed)
         private readonly double[] radC = new double[PartHydrodynamics.MaxStrips], radMean = new double[PartHydrodynamics.MaxStrips];
 
@@ -2651,6 +2906,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
             public double JumpSteady;    // its share from the hull's speed alone (V from U along the flow; not heave or pitch rate)
             public double Load;          // the normal force it ends up carrying (N)
             public double Crossflow;     // the crossflow share of Load (N)
+            public double Steady;        // the share of Load from the hull's speed alone (its V from U along the flow) (N)
+            public double SteadyCross;   // the crossflow share of Steady (N)
             public Vector3 Normal, Point;
             public double V, Width;
             public double Ma;            // its added mass per length (kg/m)
@@ -2659,6 +2916,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
             public bool Separated;       // its m_a V well below the run's peak: the flow has left the bottom
             public int RunEnd;           // in a run: the run's last (aftmost) strip; -1 none
             public double LatSum, DownSum; // its bottom pieces' planform-weighted |n across| and n down: tan(deadrise)
+            public double Spray;         // the whisker spray's drag on it (N, against the flow)
+            public double RimArea, RimPlan; // the bottom its piled-up water wets above the calm water's: area, planform (m2)
             public float WakeDepth;      // behind a run: the depth of its wake's surface here (m; -1: none, the flow on it)
         }
 
@@ -3020,7 +3279,11 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 if (!hd.Foil)
                     hd.LastHull = hull;
             double wettedLength = xMax - xMin;
-            int nStrips = Mathf.Clamp(Mathf.CeilToInt((float)(wettedLength / PartHydrodynamics.StripLength)),
+            double lastBeam = 0;
+            foreach (PartHydrodynamics hd in parts)
+                lastBeam = Math.Max(lastBeam, hd.LastWlBeam);
+            double stripLength = lastBeam > 0 ? Math.Min(PartHydrodynamics.StripLength, PartHydrodynamics.StripBeams * lastBeam) : PartHydrodynamics.StripLength;
+            int nStrips = Mathf.Clamp(Mathf.CeilToInt((float)(wettedLength / Math.Max(1e-3, stripLength))),
                                       PartHydrodynamics.MinStrips, PartHydrodynamics.MaxStrips);
             float dx = (float)(wettedLength / nStrips);
             for (int k = 0; k < nStrips; k++)
@@ -3262,6 +3525,105 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 }
             }
 
+            // the bottom just above the water, in strips, and as much of it as each strip's piled-up water reaches
+            // (PartHydrodynamics.PileUpWetting): up to (pi/2 - 1) times its depth above the water, as a share of each
+            // piece's heights
+            rimCount = 0;
+            if (PartHydrodynamics.PileUpWetting > 0)
+            {
+                for (int pi = 0; pi < nParts; pi++)
+                {
+                    PartHydrodynamics hd = parts[pi];
+                    List<Vector3> rv = hd.RimVerts;
+                    if (rv.Count == 0)
+                        continue;
+                    float depthAt = hd.OriginDepth - Vector3.Dot(p0 - hd.Origin, up);
+                    int at = 0;
+                    foreach (int count in hd.RimCounts)
+                    {
+                        rest.Ensure(2 * count + 2 * nStrips + 4);
+                        cut.Ensure(2 * count + 2 * nStrips + 4);
+                        beyond.Ensure(2 * count + 2 * nStrips + 4);
+                        float pxMin = float.MaxValue, pxMax = float.MinValue;
+                        for (int j = 0; j < count; j++)
+                        {
+                            Vector3 w = rv[at + j];
+                            float rx = w.x - p0x, ry = w.y - p0y, rz = w.z - p0z;
+                            float x = rx * xHx + ry * xHy + rz * xHz;
+                            rest.X[j] = x;
+                            rest.Y[j] = rx * yHx + ry * yHy + rz * yHz;
+                            rest.Z[j] = rx * uHx + ry * uHy + rz * uHz;
+                            pxMin = Math.Min(pxMin, x);
+                            pxMax = Math.Max(pxMax, x);
+                        }
+                        rest.N = count;
+                        at += count;
+                        if (pxMax <= xMin || pxMin >= xMin + nStrips * dx)
+                            continue;
+                        int k0 = Mathf.Clamp((int)((pxMin - xMin) / dx), 0, nStrips - 1);
+                        int k1 = Mathf.Clamp((int)((pxMax - xMin) / dx), 0, nStrips - 1);
+                        for (int k = k0; k <= k1; k++)
+                        {
+                            FramePoly piece = rest;
+                            if (k < k1)
+                            {
+                                SplitAt(rest, cut, beyond, xMin + (k + 1) * dx);
+                                piece = cut;
+                            }
+                            int pn = piece.N;
+                            if (pn >= 3)
+                            {
+                                // (its area and planform: the fan's cross products, whole and up)
+                                float sx = 0, sy = 0, sz = 0, hLo = float.MaxValue, hHi = float.MinValue;
+                                float ox = piece.X[0], oy = piece.Y[0], oz = piece.Z[0];
+                                for (int j = 0; j < pn; j++)
+                                {
+                                    float h = piece.Z[j] - depthAt;
+                                    hLo = Math.Min(hLo, h);
+                                    hHi = Math.Max(hHi, h);
+                                    if (j >= 1 && j + 1 < pn)
+                                    {
+                                        float e1x = piece.X[j] - ox, e1y = piece.Y[j] - oy, e1z = piece.Z[j] - oz;
+                                        float e2x = piece.X[j + 1] - ox, e2y = piece.Y[j + 1] - oy, e2z = piece.Z[j + 1] - oz;
+                                        sx += e1y * e2z - e1z * e2y;
+                                        sy += e1z * e2x - e1x * e2z;
+                                        sz += e1x * e2y - e1y * e2x;
+                                    }
+                                }
+                                float area = 0.5f * Mathf.Sqrt(sx * sx + sy * sy + sz * sz);
+                                if (area > 1e-9f)
+                                {
+                                    if (rimCount == rims.Length)
+                                        Array.Resize(ref rims, 2 * rims.Length);
+                                    ref RimPiece r = ref rims[rimCount++];
+                                    r.Strip = k;
+                                    r.Area = area;
+                                    r.Plan = 0.5f * Math.Abs(sz);
+                                    r.HLo = Math.Max(0, hLo);
+                                    r.HHi = Math.Max(r.HLo, hHi);
+                                }
+                            }
+                            if (k < k1)
+                            {
+                                FramePoly t = rest;
+                                rest = beyond;
+                                beyond = t;
+                            }
+                        }
+                    }
+                }
+                for (int i = 0; i < rimCount; i++)
+                {
+                    ref RimPiece r = ref rims[i];
+                    double hk = (Math.PI / 2 - 1) * Math.Max(0, secBottom[r.Strip]);
+                    if (hk <= r.HLo)
+                        continue;
+                    double f = r.HHi > r.HLo + 1e-5f ? Math.Min(1, (hk - r.HLo) / (r.HHi - r.HLo)) : 1;
+                    strips[r.Strip].RimArea += r.Area * f;
+                    strips[r.Strip].RimPlan += r.Plan * f;
+                }
+            }
+
             // each section at the surface (1: it breaks the water) or under it, fading to none at SubmergedFade of the
             // hull's deepest section's height below the surface
             float height = 0.1f;
@@ -3273,6 +3635,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
 
             // the displacement model's hull form and its share against the planing model's (see PartHydrodynamics.Displacement)
             double wPlan = DisplacementForm(hull, nStrips, dx, xMin, wlXMin, wlXMax, transom, U, first.Gravity);
+            foreach (PartHydrodynamics hd in parts)
+                hd.LastWlBeam = hull.WlBeam;
 
             ProfilePiece(piecesT0);
             long impactT0 = Stopwatch.GetTimestamp();
@@ -3408,7 +3772,10 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 // stagnation pressure: a lip behind the 11-A's sternpost, an end cap facing into a cargo bay)
                 if (parts[pc.Part].LeeCached(pc.Tri, k, pc.Centroid + pc.N * 0.002f, pc.V))
                     continue;
-                float fk = -(float)(0.5 * PartHydrodynamics.ImpactPressureCoefficient * rho * vnImpact * vnImpact * pc.Area * w);
+                double pImpact = 0.5 * PartHydrodynamics.ImpactPressureCoefficient * rho * vnImpact * vnImpact * w;
+                if (pImpact > parts[pc.Part].LastImpactPressure)
+                    parts[pc.Part].LastImpactPressure = pImpact;
+                float fk = -(float)(pImpact * pc.Area);
                 AddAt(ref impactOf[pc.Part], ref impactTorqueOf[pc.Part], pc.N.x * fk, pc.N.y * fk, pc.N.z * fk, pc.Centroid, comOf[pc.Part]);
             }
             // (each part's impact once: its force and its moment about its CoM, as the pieces' at their points; and its
@@ -3477,7 +3844,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
 
             // explicit-step safety: the damping these forces put on the vessel stays well inside one step
             double mass = Math.Max(vessel.totalMass, first.part.rb.mass) * 1000;
-            double limiter = Math.Min(1, 0.5 * mass / Math.Max(1e-9, stiffness * TimeWarp.fixedDeltaTime));
+            double limiter = Math.Min(1, PartHydrodynamics.LimiterShare * mass / Math.Max(1e-9, stiffness * TimeWarp.fixedDeltaTime));
 
             Entry(parts, strips, nStrips, sec, U, xHat, dx, wettedLength, mass, limiter, impactOf, torqueOf);
 
@@ -3486,8 +3853,11 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 {
                     Strip s = strips[k];
                     if (s.Planform > 0)
+                    {
+                        Limited(s, limiter, out double lm, out double lc);
                         hull.StripData.Add(((nStrips - 1 - k + 0.5) * dx, s.Width, ka * s.Width * s.Width / 4, s.V, s.Jump,
-                                            s.Load * limiter, s.Separated, s.Point));
+                                            lm + lc, s.Separated, s.Point));
+                    }
                 }
 
             // each strip's load on the parts in it, each its planform's share at its own centroid there (together the
@@ -3503,6 +3873,45 @@ namespace FerramAerospaceResearch.FARAeroComponents
             double liftShare = PartHydrodynamics.LowSpeedLift + (1 - PartHydrodynamics.LowSpeedLift) * ramp;
             double suction = PartHydrodynamics.LowSpeedSuction * (1 - ramp) * 0.5 * rho * U * U;   // N/m2 of planform
             double waveShare = PartHydrodynamics.WaveDrag * (1 - ramp) * Math.Min(1, cvWide * cvWide) * surface;   // (at the surface: a hull under the water makes no waves)
+            // (how far a step's hollow has ventilated, VentStartCv - VentFullCv: the bottom above a wake's line, in the air
+            // behind the step, then carries neither hydrostatic pressure nor friction)
+            // (the piled-up water's wetting's share: PartHydrodynamics.PileUpWetting)
+            double pileShare = PartHydrodynamics.PileUpWetting * ramp * Math.Max(0, Math.Min(1, wPlan));
+            double xv = Math.Max(0, Math.Min(1, (cvWide - PartHydrodynamics.VentStartCv) /
+                                                (PartHydrodynamics.VentFullCv - PartHydrodynamics.VentStartCv)));
+            double vented = xv * xv * (3 - 2 * xv);
+            // (the hollow's friction taken: ventilated, or unvented its dead water (DeadWaterDry), as the planing lift is in
+            // (the flow leaves a step clean) and the planing model has it)
+            double hollowOpen = vented + (1 - vented) * PartHydrodynamics.DeadWaterDry * ramp * Math.Max(0, Math.Min(1, wPlan));
+            // (the unvented hollow's suction, Pa: StepSuction)
+            double xs = Math.Max(0, Math.Min(1, (cvWide - PartHydrodynamics.StepSuctionFadeCv) /
+                                                Math.Max(0.1, PartHydrodynamics.StepSuctionEndCv - PartHydrodynamics.StepSuctionFadeCv)));
+            double stepSuction = PartHydrodynamics.StepSuction * 0.5 * rho * U * U * (1 - xs * xs * (3 - 2 * xs)) * Math.Max(0, Math.Min(1, wPlan));
+            // (only while the step's chines are under the water: the widest of the steps' (runs ending ahead of more wet
+            // hull), its keel's depth less its chines' height above it (half its width times tan(deadrise)), in its widths)
+            if (stepSuction > 0)
+            {
+                int aftK = nStrips;
+                for (int k = 0; k < nStrips; k++)
+                    if (strips[k].Planform > 0)
+                    {
+                        aftK = k;
+                        break;
+                    }
+                // (the widest such run's end: an afterbody planing in a wake ends its runs on narrow strips, its chines
+                // nowhere near the water)
+                double chineIn = 0, widest = 0;
+                for (int e = aftK + 1; e < nStrips; e++)
+                    if (strips[e].RunEnd == e && strips[e].Width >= widest)
+                    {
+                        widest = strips[e].Width;
+                        double tanB = strips[e].DownSum > 0 ? strips[e].LatSum / strips[e].DownSum : 0;
+                        chineIn = (secBottom[e] - 0.5 * strips[e].Width * tanB) / Math.Max(1e-3, strips[e].Width);
+                    }
+                double xc = Math.Max(0, Math.Min(1, (chineIn - PartHydrodynamics.StepSuctionChineFrom) /
+                                                    Math.Max(1e-3, PartHydrodynamics.StepSuctionChine - PartHydrodynamics.StepSuctionChineFrom)));
+                stepSuction *= xc * xc * (3 - 2 * xc);
+            }
 
             int wetStrips = 0;
             double planformTotal = 0;
@@ -3510,12 +3919,26 @@ namespace FerramAerospaceResearch.FARAeroComponents
             Zeroed(ref crossflowOf, nParts);
             Zeroed(ref frictionOf, nParts);
             Zeroed(ref wettedOf, nParts);
+            Zeroed(ref wetAtOf, nParts);
+            Zeroed(ref wetPlanOf, nParts);
+            Zeroed(ref overAtOf, nParts);
+            Zeroed(ref overPlanOf, nParts);
             for (int k = 0; k < nStrips; k++)
             {
                 ref Strip s = ref strips[k];
                 if (s.Planform > 0)
                     wetStrips++;
                 double dup = s.Planform > 0 ? Math.Min(1, s.Width * dx / s.Planform) : 1;
+                // (its wetted area in a ventilated hollow, or unvented its dead water (DeadWaterDry): above the wake's line
+                // (as deep as the hydrostatics take it, its wetted girth the depth's share), or all of it separated with no
+                // wake; TN 470's 11-A at 5 - 7 deg, C_V 3 - 4.5, its afterbody 0.12 m2 under the calm water there, ran 1.3 -
+                // 1.45x its resistance with friction on it)
+                double wetShare = 1;
+                if (hollowOpen > 0 && (s.Separated || s.WakeDepth >= 0))
+                {
+                    double dry = s.WakeDepth < 0 ? 1 : secBottom[k] <= s.WakeDepth ? 1 : s.WakeDepth / Math.Max(1e-4, secBottom[k]);
+                    wetShare = 1 - PartHydrodynamics.HollowDry * hollowOpen * sec[k] * dry;
+                }
                 planformTotal += s.Planform * dup;
                 for (int i = 0; i < s.ShareCount; i++)
                 {
@@ -3524,12 +3947,17 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     if (s.Planform > 0 && sh.Planform > 0)
                     {
                         float w = (float)(sh.Planform / s.Planform);
+                        // (the limiter on the surface's share by its load's share from the hull's motion; under the water
+                        // on all of it)
+                        Limited(s, limiter, out double lm, out double lc);
                         // (liftShare on the momentum's share only: the crossflow, the water's damping, kept)
-                        double planing = (s.Load - s.Crossflow) * liftShare + s.Crossflow;
-                        double load = under > 0 ? sec[k] * planing + (1 - sec[k]) * s.SubLoad : planing;
-                        double cross = under > 0 ? sec[k] * s.Crossflow + (1 - sec[k]) * s.SubCrossflow : s.Crossflow;
-                        Vector3 f = AcrossUnder(-s.Normal * (float)(load * limiter) * w, xHat, sec[k]);
-                        Vector3 fc = AcrossUnder(-s.Normal * (float)(cross * limiter) * w, xHat, sec[k]);
+                        double planing = lm * liftShare + lc;
+                        double load = under > 0 ? (sec[k] * planing + (1 - sec[k]) * s.SubLoad * limiter) : planing;
+                        double cross = under > 0 ? (sec[k] * lc + (1 - sec[k]) * s.SubCrossflow * limiter) : lc;
+                        if (s.Width > 1e-3 && load / (s.Width * dx) > hd.LastStripPressure)
+                            hd.LastStripPressure = load / (s.Width * dx);
+                        Vector3 f = AcrossUnder(-s.Normal * (float)load * w, xHat, sec[k]);
+                        Vector3 fc = AcrossUnder(-s.Normal * (float)cross * w, xHat, sec[k]);
                         // (a displacement hull at the surface: its strips' pressure along the flow is given back along its
                         // run but for what the displacement model's resistance stands for; their lift and damping kept)
                         if (wPlan < 1)
@@ -3540,17 +3968,44 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         }
                         // (the squat: the strip's planform pulled down, as much as its section is at the surface)
                         if (suction > 0)
-                            f -= up * (float)(suction * s.Planform * sec[k] * limiter) * w;
+                            f -= up * (float)(suction * s.Planform * sec[k]) * w;
                         momentumOf[sh.Part] += f;
                         crossflowOf[sh.Part] += fc;
                         Vector3 at = sh.CentroidSum / (float)sh.Planform;
+                        wetAtOf[sh.Part] += sh.CentroidSum * (float)dup;
+                        wetPlanOf[sh.Part] += sh.Planform * dup;   // (not its copies: as friction counts it)
+                        double strengthHere = hd.HullGrade ? PartHydrodynamics.HullPlateStrength : PartHydrodynamics.BottomStrength;
+                        if (strengthHere > 0 && s.Width > 1e-3 && load / (s.Width * dx) > strengthHere)
+                        {
+                            overAtOf[sh.Part] += sh.CentroidSum * (float)dup;
+                            overPlanOf[sh.Part] += sh.Planform * dup;
+                        }
                         torqueOf[sh.Part] += Vector3.Cross(at - comOf[sh.Part], f);
                         hd.part.AddForceAtPosition((Vector3d)f * 0.001, (Vector3d)at);
+                        // (friction on the bottom its piled-up water wets above the calm water's: a planing run's strip, as
+                        // far as the planing lift is in and the planing model has it, at the surface)
+                        if (s.RimArea > 0 && pileShare > 0 && !s.Separated && s.WakeDepth < 0 && s.V > 0)
+                        {
+                            double rimWet = s.RimArea * dup * pileShare * sec[k] * w;
+                            Vector3 fr = -xHat * (float)(frictionK * U * U * rimWet);
+                            frictionOf[sh.Part] += fr;
+                            wettedOf[sh.Part] += rimWet;
+                            torqueOf[sh.Part] += Vector3.Cross(at - comOf[sh.Part], fr);
+                            hd.part.AddForceAtPosition((Vector3d)fr * 0.001, (Vector3d)at);
+                        }
+                        // (the whisker spray's drag, with friction)
+                        if (s.Spray > 0)
+                        {
+                            Vector3 fs = -xHat * (float)(s.Spray * sec[k]) * w;
+                            frictionOf[sh.Part] += fs;
+                            torqueOf[sh.Part] += Vector3.Cross(at - comOf[sh.Part], fs);
+                            hd.part.AddForceAtPosition((Vector3d)fs * 0.001, (Vector3d)at);
+                        }
                     }
-                    wettedOf[sh.Part] += sh.WettedArea * dup;
+                    wettedOf[sh.Part] += sh.WettedArea * dup * wetShare;
                     if (sh.FrictionWeight <= 0)
                         continue;
-                    Vector3 ff = sh.Friction * (float)dup;
+                    Vector3 ff = sh.Friction * (float)(dup * wetShare);
                     frictionOf[sh.Part] += ff;
                     Vector3 fat = sh.FrictionPoint / (float)sh.FrictionWeight;
                     torqueOf[sh.Part] += Vector3.Cross(fat - comOf[sh.Part], ff);
@@ -3603,7 +4058,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
             // pressure (Savitsky's buoyancy term is about half the displacement's; Zarnick scales it by 0.5): the
             // share kept fades from all of it to PlaningBuoyancy from C_V PlaningBuoyancyStartCv to PlaningBuoyancyFullCv on
             // the mean wetted beam
-            double take = 0, vented = 0;
+            double take = 0;
             if (planformTotal > 0 && wettedLength > 0)
             {
                 double beam = planformTotal / wettedLength;
@@ -3612,10 +4067,9 @@ namespace FerramAerospaceResearch.FARAeroComponents
                                                    Math.Max(0.1, PartHydrodynamics.PlaningBuoyancyFullCv - PartHydrodynamics.PlaningBuoyancyStartCv)));
                 // (planing only: a section under the water keeps all of its buoyancy, and no step there ventilates)
                 take = (1 - PartHydrodynamics.PlaningBuoyancy) * x * x * (3 - 2 * x);
-                double xv = Math.Max(0, Math.Min(1, (cvWide - PartHydrodynamics.VentStartCv) /
-                                                    (PartHydrodynamics.VentFullCv - PartHydrodynamics.VentStartCv)));
-                vented = xv * xv * (3 - 2 * xv);
             }
+            else
+                vented = 0;
             // (near where each run's flow leaves the bottom, its pressure falling to the air's over this length, m: none
             // when the planing model has no share)
             double transomLen = PartHydrodynamics.TransomPressure > 0 && wPlan > 0 && beamWide > 0
@@ -3651,7 +4105,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     // (the point the torques were gathered about)
                     Vector3 hsCom = hd.part.rb.worldCenterOfMass;
                     // (none taken: all of it, as Gather summed it)
-                    if (take == 0 && vented == 0 && !transomOn)
+                    if (take == 0 && vented == 0 && stepSuction == 0 && !transomOn)
                     {
                         hsForce = hd.HsForceSum;
                         hsTorque = hd.HsTorqueSum;
@@ -3671,6 +4125,9 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         else if (strips[k].Separated)
                             wake = 1;
                         float w = (float)((1 - take * sec[k]) * (1 - vented * sec[k] * wake));
+                        // (behind a step, its hollow and the afterbody in its wake: the suction, StepSuction)
+                        if (stepSuction > 0 && (strips[k].WakeDepth >= 0 || strips[k].Separated) && hd.HsPressures[i] > 0)
+                            w *= (float)(1 - Math.Min(1, stepSuction * sec[k] / hd.HsPressures[i]));
                         Vector3 fi = hd.HsForces[i] * w, ti = hd.HsTorques[i] * w;
                         if (transomOn && strips[k].RunEnd >= 0)
                         {
@@ -3703,6 +4160,85 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     hd.part.AddForceAtPosition((Vector3d)hydrostatic, (Vector3d)pb.lastForcePosition);
                     hd.LastHydrostaticTorque = Vector3.Cross(pb.lastForcePosition - comOf[pi], hydrostatic);
                 }
+                // the bottom failing (BottomStrength): its most loaded strip's pressure (BottomLocal; off, its load over
+                // its wetted area), held, past its strength; once open, the water it takes in: its momentum's drag at the
+                // hole, its volume filling it, the buoyancy of what has come in lost
+                double strength = hd.HullGrade ? PartHydrodynamics.HullPlateStrength : PartHydrodynamics.BottomStrength;
+                Vector3 scoop = Vector3.zero;
+                if (strength > 0 && wettedOf[pi] > 0)
+                {
+                    double pNow = PartHydrodynamics.BottomLocal ? hd.LastStripPressure
+                        : momentumOf[pi].magnitude / Math.Max(wettedOf[pi], PartHydrodynamics.BottomAreaShare * wettedTotal);
+                    hd.HeldPressure += (pNow - hd.HeldPressure) * Math.Min(1, TimeWarp.fixedDeltaTime / Math.Max(1e-3, PartHydrodynamics.BottomHoldSec));
+                    if (hd.HeldPressure > strength)
+                        hd.BottomFailed = true;
+                }
+                else
+                    hd.DecayHeldPressure();
+                // (failed: torn where its strips are past its strength, the hole the most of that at once, its place the
+                // area's centroid as it grew)
+                if (hd.BottomFailed && overPlanOf[pi] > 0)
+                {
+                    double open = PartHydrodynamics.BottomOpenShare * overPlanOf[pi];
+                    if (open > hd.OpenArea)
+                    {
+                        Vector3 here = hd.part.partTransform.InverseTransformPoint(overAtOf[pi] / (float)overPlanOf[pi]);
+                        hd.HoleAt = hd.HoleSet ? Vector3.Lerp(hd.HoleAt, here, (float)((open - hd.OpenArea) / open)) : here;
+                        hd.HoleSet = true;
+                        hd.OpenArea = open;
+                    }
+                }
+                Vector3 ls = hd.part.partTransform.lossyScale;
+                double room = PartHydrodynamics.FloodMax * hd.MeshVolume * Math.Abs(ls.x * ls.y * ls.z);
+                if (hd.BottomFailed)
+                {
+                    double inArea = Math.Min(hd.OpenArea, PartHydrodynamics.BottomOpenShare * wetPlanOf[pi]);
+                    if (inArea > 0 && U > 0)
+                    {
+                        double inflow = inArea * U;   // m3/s
+                        scoop = -xHat * (float)(rho * inflow * U * 0.001);
+                        Vector3 at = hd.HoleSet ? hd.part.partTransform.TransformPoint(hd.HoleAt)
+                                     : wetPlanOf[pi] > 0 ? wetAtOf[pi] / (float)wetPlanOf[pi] : comOf[pi];
+                        hd.part.AddForceAtPosition((Vector3d)scoop, (Vector3d)at);
+                        torqueOf[pi] += Vector3.Cross(at - comOf[pi], scoop * 1000);
+                        hd.FloodVolume = Math.Min(room, hd.FloodVolume + inflow * TimeWarp.fixedDeltaTime);
+                    }
+                }
+                // an engine's intake (IntakeOpenShare): open from its first touch, as much of it in the water as the part
+                // is, as far as it faces the way it goes; at its centre
+                if (U > 0 && hd.part.submergedPortion > 0 && hd.Intake(out Vector3 inFacing, out Vector3 inAt, out double inArea0))
+                {
+                    double inArea = inArea0 * Math.Max(0, Vector3.Dot(xHat, inFacing)) * Math.Min(1, hd.part.submergedPortion);
+                    if (inArea > 0)
+                    {
+                        double inflow = inArea * U;
+                        Vector3 intake = -xHat * (float)(rho * inflow * U * 0.001);
+                        hd.part.AddForceAtPosition((Vector3d)intake, (Vector3d)inAt);
+                        torqueOf[pi] += Vector3.Cross(inAt - comOf[pi], intake * 1000);
+                        scoop += intake;
+                        hd.FloodVolume = Math.Min(room, hd.FloodVolume + inflow * TimeWarp.fixedDeltaTime);
+                    }
+                }
+                if (hd.FloodVolume > 0 && room > 0)
+                {
+                    float lost = (float)Math.Min(1, hd.FloodVolume / (room / Math.Max(1e-6, PartHydrodynamics.FloodMax)));
+                    if (hd.OwnsBuoyancy)
+                    {
+                        hd.part.AddForce((Vector3d)(-hydrostatic * lost));
+                        hd.part.AddTorque((Vector3d)(-hd.LastHydrostaticTorque * lost));
+                        hydrostatic *= 1 - lost;
+                        hd.LastHydrostaticTorque *= 1 - lost;
+                    }
+                    else if (pb != null)
+                    {
+                        // (stock's buoyancy, what the planing left of it: hydrostatic is the share taken, pointing down)
+                        Vector3 left = pb.lastBuoyantForce + hydrostatic;
+                        hd.part.AddForceAtPosition((Vector3d)(-left * lost), (Vector3d)pb.lastForcePosition);
+                        hydrostatic -= left * lost;
+                        hd.LastHydrostaticTorque = Vector3.Cross(pb.lastForcePosition - comOf[pi], hydrostatic);
+                    }
+                }
+                hd.LastScoopForce = scoop;
                 hd.LastHydrostaticForce = hydrostatic;
                 // the waves' drag: the planing model's, its share of the displacement (as its hydrostatics hold it up),
                 // and the displacement model's by its share of the wetted area; at its CoM (kN)
@@ -3724,7 +4260,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 hd.LastImpactForce = impactOf[pi] * 0.001f;
                 hd.LastRadiationForce = radiationOf[pi] * 0.001f;
                 hd.LastTorque = torqueOf[pi] * 0.001f;
-                hd.LastForce = (momentumOf[pi] + frictionOf[pi] + impactOf[pi] + radiationOf[pi]) * 0.001f + wave;
+                hd.LastForce = (momentumOf[pi] + frictionOf[pi] + impactOf[pi] + radiationOf[pi]) * 0.001f + wave + scoop;
                 hd.LastWettedArea = wettedOf[pi];
                 hd.LastPlanform = planformTotal;
                 hd.LastWettedLength = wettedLength;
@@ -4059,6 +4595,10 @@ namespace FerramAerospaceResearch.FARAeroComponents
             hull.PlaningWeight = 1;
             hull.CLb = hull.FormL = hull.FormB = hull.FormT = hull.FormVol = hull.FormCp = hull.FormIE = hull.FormAT = 0;
             hull.Rw = hull.Rtr = hull.Rform = 0;
+            hull.WlBeam = 0;
+            for (int k = 0; k < nStrips; k++)
+                if (wlHi[k] > wlLo[k])
+                    hull.WlBeam = Math.Max(hull.WlBeam, wlHi[k] - wlLo[k]);
             if (!PartHydrodynamics.Displacement || wlXMax - wlXMin < 0.1f)
                 return 1;
             double L = wlXMax - wlXMin, B = 0, T = 0, vol = 0, am = 0, moment = 0, awp = 0;
@@ -4349,6 +4889,15 @@ namespace FerramAerospaceResearch.FARAeroComponents
                               maV >= maVLast - PartHydrodynamics.SmoothStripDrop * maVPeak;
                 maVLast = maV;
                 s.Separated = maVPeak > 0 && maV < keep * maVPeak && !smooth;
+                // (a step: see StepRise. The planing model's, the strip ahead at the surface)
+                if (!s.Separated && PartHydrodynamics.StepRise > 0 && runStart > k + 1 && wakeFrom < 0 && steadyFade < 0.5 &&
+                    top[k + 1] <= 1e-4f)
+                {
+                    double slope = Math.Max(0, (bottom[k + 1] - bottom[runStart]) / ((runStart - k - 1) * dx));
+                    double line = bottom[k + 1] + PartHydrodynamics.WakeSlope * slope * dx;
+                    if (bottom[k] < line - Math.Max(PartHydrodynamics.StepRise * widthPeak, smoothRecede * dx))
+                        s.Separated = true;
+                }
                 sepSeen |= s.Separated;
                 if (!s.Separated)
                 {
@@ -4395,19 +4944,23 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 double vMoving = s.V - steadyFade * vSteady;
                 if (s.Separated && wakeFrom >= 0)
                 {
+                    // (a rising wake up to the level water's surface only: the hollow closed, its water level and still
+                    // again, none of it thrown up above the surface onto the hull behind)
                     float zw = wakeDepth + (wakeFrom - k) * dx * wakeSlope;
-                    s.WakeDepth = Math.Max(0, zw);
-                    // reaching below the wake: wetted again by its water, which falls at the wake's slope; as much of the
+                    float rise = zw > 0 ? wakeSlope : 0;
+                    zw = Math.Max(0, zw);
+                    s.WakeDepth = zw;
+                    // reaching below the wake: wetted again by its water, which moves at the wake's slope; as much of the
                     // section as is below the line (its wetted width that share, its added mass the square)
                     float reach = Mathf.Clamp01((bottom[k] - zw) / Math.Max(1e-3f, bottom[k] - top[k]));
-                    double vRel = s.V - U * wakeSlope;
+                    double vRel = s.V - U * rise;
                     if (reach > 0 && vRel > 0)
                     {
                         s.Separated = false;
                         double maW = ma * reach * reach;
                         s.Jump = U * (maW * vRel - maPrevWake);
                         maPrevWake = maW * vRel;
-                        double vRelS = Math.Max(0, vSteady - U * wakeSlope);
+                        double vRelS = Math.Max(0, vSteady - U * rise);
                         s.JumpSteady = U * (maW * vRelS - maPrevWakeS);
                         maPrevWakeS = maW * vRelS;
                         stiffness = Math.Max(stiffness, U * maW);
@@ -4416,6 +4969,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         double fw = 0.5 * cdIn * Taper(vRelC) * rho * s.Width * reach * dx * vRelC * vRelC;
                         stiffness += cdIn * rho * s.Width * reach * dx * vRelC;
                         s.Load = s.Crossflow = fw;
+                        double vRelCs = (1 - steadyFade) * vRelS;
+                        s.Steady = s.SteadyCross = 0.5 * cdIn * Taper(vRelCs) * rho * s.Width * reach * dx * vRelCs * vRelCs;
                         continue;
                     }
                     maPrevWake = maPrevWakeS = 0;
@@ -4434,6 +4989,9 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         stiffness += cdIn * rho * s.Width * dx * vPush;
                         s.Load = s.Crossflow = fin;
                     }
+                    double vPushS = (s.WakeDepth >= 0 ? Math.Min(1, PartHydrodynamics.WakeSteadyPush) : 1) * (1 - steadyFade) * vSteady;
+                    if (vPushS > 0)
+                        s.Steady = s.SteadyCross = 0.5 * cdIn * Taper(vPushS) * rho * s.Width * dx * vPushS * vPushS;
                     continue;
                 }
                 s.Jump = U * (maV - maPrevV);
@@ -4445,6 +5003,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 double fcf = 0.5 * cd * Taper(vMoving) * rho * s.Width * dx * vMoving * Math.Abs(vMoving);
                 stiffness += cd * rho * s.Width * dx * Math.Abs(vMoving);
                 s.Load = s.Crossflow = fcf;
+                double vMovingS = (1 - steadyFade) * vSteady;
+                s.Steady = s.SteadyCross = 0.5 * (vMovingS > 0 ? cdIn : cdOut) * Taper(vMovingS) * rho * s.Width * dx * vMovingS * Math.Abs(vMovingS);
             }
 
             if (!wakeSeen)
@@ -4473,6 +5033,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     total += (1 - steadyFade) * Math.Max(0, ss[i].JumpSteady);
                     ss[i].RunEnd = end;
                 }
+                WhiskerSpray(ss, k, end, U, rho, xHat, 1 - steadyFade, dx);
                 for (int i = k; i >= end; i--)
                 {
                     double steady = (1 - steadyFade) * Math.Max(0, ss[i].JumpSteady);
@@ -4482,8 +5043,9 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     int span = i - end + 1;
                     for (int j = i; j >= end; j--)
                     {
-                        double x0 = (double)(i - j) / span, x1 = (double)(i - j + 1) / span;
-                        ss[j].Load += jump * (PlateLoad(x1) - PlateLoad(x0)) / (Math.PI / 2);
+                        double x0 = (double)(i - j) / span, x1 = (double)(i - j + 1) / span, plate = (PlateLoad(x1) - PlateLoad(x0)) / (Math.PI / 2);
+                        ss[j].Load += jump * plate;
+                        ss[j].Steady += (1 - w) * steady * plate;
                     }
                 }
                 if (w <= 0 || total == 0)
@@ -4531,10 +5093,78 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 for (int j = k; j >= end; j--)
                 {
                     double x0 = (k - j - s0) / chord, x1 = (k - j + 1 - s0) / chord;
-                    ss[j].Load += w * total * (PlateLoad(x1) - PlateLoad(x0)) / (Math.PI / 2);
+                    double add = w * total * (PlateLoad(x1) - PlateLoad(x0)) / (Math.PI / 2);
+                    ss[j].Load += add;
+                    ss[j].Steady += add;
                 }
             }
             return stiffness;
+        }
+
+        // the whisker spray of a run from strip k (its spray root) aft to end (PartHydrodynamics.WhiskerSpray): its drag
+        // on the strip at the sheet's centroid (the triangle from the stagnation line's keel point to the chine, between
+        // it and the spray's edge: (cot a + cot 2a) / 3 of the way to where the stagnation line meets the chine), times
+        // share (the planing model's)
+        private static void WhiskerSpray(Strip[] ss, int k, int end, double U, double rho, Vector3 xHat, double share, float dx)
+        {
+            // (not a run wetted by a wake's water behind a step: its root under the forebody's spray)
+            if (PartHydrodynamics.WhiskerSpray <= 0 || share <= 0 || U <= 0 || ss[k].WakeDepth >= 0)
+                return;
+            // (b the widest wetted width with the water piled up beside it (PileUpWetting; the calm water's without it),
+            // the stagnation line meeting the chine where it first reaches near that (where the calm water's reaches 2/pi
+            // of it without the piled-up widths))
+            bool piled = false;
+            double b = 0;
+            for (int i = k; i >= end; i--)
+            {
+                piled |= ss[i].RimPlan > 0;
+                b = Math.Max(b, PiledWidth(ss[i], dx));
+            }
+            int c = end;
+            for (int i = k; i >= end; i--)
+                if (piled ? PiledWidth(ss[i], dx) >= 0.97 * b : ss[i].Width >= 2 / Math.PI * b)
+                {
+                    c = i;
+                    break;
+                }
+            // (trim and deadrise there: planform-weighted over a tenth of the run each way)
+            int half = Math.Max(1, (k - end + 1) / 10);
+            double d = 0, pw = 0, lat = 0, down = 0;
+            for (int i = Math.Min(k, c + half); i >= Math.Max(end, c - half); i--)
+            {
+                d += Vector3.Dot(xHat, ss[i].Normal) * ss[i].Planform;
+                pw += ss[i].Planform;
+                lat += ss[i].LatSum;
+                down += ss[i].DownSum;
+            }
+            if (pw <= 0 || down <= 0 || b <= 0)
+                return;
+            d /= pw;
+            double tanBeta = lat / down;
+            if (d <= 0 || d >= 1 || tanBeta < 1e-3)
+                return;
+            double tanTau = d / Math.Sqrt(1 - d * d);
+            double a = Math.Atan(Math.PI * tanTau / (2 * tanBeta));
+            if (a >= Math.PI / 4)
+                return;
+            double s2 = Math.Sin(2 * a), c2 = Math.Cos(2 * a);
+            double area = b * b * Math.Sqrt(1 + tanBeta * tanBeta) / (4 * s2);
+            double re = Math.Max(1e5, U * (b / 2) / s2 / KinematicViscosity);
+            double lg = Math.Log10(re) - 2;
+            double drag = share * PartHydrodynamics.WhiskerSpray * 0.5 * rho * U * U * (0.075 / (lg * lg)) * area * c2;
+            double ta = Math.Tan(a);
+            double frac = (1 / ta + (1 - ta * ta) / (2 * ta)) / 3 * ta;   // ((cot a + cot 2a) / 3) / cot a
+            int j = k - (int)Math.Round((k - c) * frac);
+            ss[Math.Max(end, Math.Min(k, j))].Spray += drag;
+        }
+
+        // a strip's wetted width with the water piled up beside it (PartHydrodynamics.PileUpWetting): the calm water's and
+        // the bottom above it the piled-up water wets, its planform over the strip's length (one copy of it, as friction
+        // counts the bottom)
+        private static double PiledWidth(Strip s, float dx)
+        {
+            double dup = s.Planform > 0 ? Math.Min(1, s.Width * dx / s.Planform) : 1;
+            return s.Width + dup * s.RimPlan / dx;
         }
 
         // a wet strip's section: its normal, point, wetted width, velocity into the water and added mass
@@ -4554,6 +5184,19 @@ namespace FerramAerospaceResearch.FARAeroComponents
             for (int k = 0; k < nStrips; k++)
                 if (ss[k].Planform > 0)
                     Section(ref ss[k], ka);
+        }
+
+        // a strip's limiter (Limited): its load's steady share kept, the rest (from the hull's heave and pitch) scaled by the
+        // hull's (1 unlimited); its momentum and crossflow shares each so
+        private static void Limited(in Strip s, double limiter, out double momentum, out double crossflow)
+        {
+            momentum = s.Load - s.Crossflow;
+            crossflow = s.Crossflow;
+            if (limiter >= 1)
+                return;
+            double ms = s.Steady - s.SteadyCross;
+            momentum = ms + limiter * (momentum - ms);
+            crossflow = s.SteadyCross + limiter * (crossflow - s.SteadyCross);
         }
 
         private static void ResetStrip(ref Strip s)
