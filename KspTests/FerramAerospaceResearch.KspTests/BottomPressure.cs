@@ -50,9 +50,9 @@ namespace FerramAerospaceResearch.KspTests
                     recs[p] = r = new Rec { Name = $"{p.partInfo.name}#{p.persistentId}" };
                 double ps = hd.LastStripPressure, pi = hd.LastImpactPressure;
                 scoop += hd.LastScoopForce.magnitude;
-                flood += hd.FloodVolume;
-                r.Flood = Math.Max(r.Flood, hd.FloodVolume);
-                if (hd.BottomFailed)
+                flood += hd.State.FloodVolume;
+                r.Flood = Math.Max(r.Flood, hd.State.FloodVolume);
+                if (hd.State.BottomFailed)
                 {
                     failed++;
                     if (double.IsNaN(r.FailedAt))

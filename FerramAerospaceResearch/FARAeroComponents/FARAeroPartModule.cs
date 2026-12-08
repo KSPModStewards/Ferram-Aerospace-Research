@@ -224,7 +224,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // a boat's hull or a float (FARDebugValues.hydrodynamics): its bottom holds the water's pressure as a hull plate's
         // does (PartHydrodynamics.HullPlateStrength, not a fuselage's BottomStrength). Only the bottom's strength: its
         // water and buoyancy stay a closed part's. A part its vessel floats on slowly is graded so anyway
-        // (PartHydrodynamics.FloatedOn); a float that first meets the water landing at speed needs this. Shown only as
+        // (HydroState.FloatedOn); a float that first meets the water landing at speed needs this. Shown only as
         // UpdateHullPlateToggle says: not on a wing panel (its own, FARWingAerodynamicModel.hullPlate) or a thin plate (a
         // hull plate already), and only with the model option on. Set, it holds with the toggle hidden
         [KSPField(guiName = "Water: hull plate", isPersistant = true, guiActiveEditor = false, guiActive = false),
@@ -254,14 +254,9 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     m.UpdateHullPlateToggle();
         }
 
-        // its bottom's failure as the water model left it (PartHydrodynamics.BottomFailed, OpenArea, FloodVolume): saved,
-        // so a holed, flooding part loads so; and whether its vessel has floated on it (FloatedOn), so a boat loaded
-        // planing keeps its hull's strength
-        [KSPField(isPersistant = true)]
-        public bool waterBottomFailed, waterFloatedOn;
-
-        [KSPField(isPersistant = true)]
-        public double waterOpenArea, waterFloodVolume;
+        // its water state that outlives a flight (its bottom's failure, whether its vessel floated on it): saved in its
+        // node, the water model reading and writing it directly
+        internal readonly HydroState waterState = new HydroState();
 
         private Transform partTransform;
 
@@ -1122,24 +1117,14 @@ namespace FerramAerospaceResearch.FARAeroComponents
 
         public override void OnSave(ConfigNode node)
         {
-            if (hydrodynamics != null)
-            {
-                waterBottomFailed = hydrodynamics.BottomFailed;
-                waterOpenArea = hydrodynamics.OpenArea;
-                waterFloodVolume = hydrodynamics.FloodVolume;
-                waterFloatedOn = hydrodynamics.FloatedOn;
-                // (PartModule.Save writes the fields before it calls OnSave: these again, as they are now)
-                node.SetValue(nameof(waterBottomFailed), waterBottomFailed.ToString(), true);
-                node.SetValue(nameof(waterFloatedOn), waterFloatedOn.ToString(), true);
-                node.SetValue(nameof(waterOpenArea), waterOpenArea.ToString("R", System.Globalization.CultureInfo.InvariantCulture), true);
-                node.SetValue(nameof(waterFloodVolume), waterFloodVolume.ToString("R", System.Globalization.CultureInfo.InvariantCulture), true);
-            }
+            waterState.Save(node);
             base.OnSave(node);
         }
 
         public override void OnLoad(ConfigNode node)
         {
             base.OnLoad(node);
+            waterState.Load(node);
 
             if (!FARDebugValues.allowStructuralFailures || !node.HasNode("FARPartStressTemplate"))
                 return;

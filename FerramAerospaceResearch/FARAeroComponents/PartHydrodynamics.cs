@@ -591,10 +591,11 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // the bottom pressure the hull model put on it last step (Pa, tests): the highest of its strips' (each one's load
         // over its wetted width times its length: the strip's mean) and of its faces' impact (stagnation) pressure
         public double LastStripPressure, LastImpactPressure;
-        // the bottom failing (BottomStrength): its water pressure smoothed over BottomHoldSec (Pa), whether it has failed,
-        // the water in it (m3), and the last step's drag of the water its open bottom takes in (kN)
-        public double HeldPressure, FloodVolume, OpenArea;
-        public bool BottomFailed;
+        // the bottom failing (BottomStrength): its water pressure smoothed over BottomHoldSec (Pa); whether it has failed,
+        // its open area and the water in it are State's (saved with the part)
+        public double HeldPressure;
+        // what outlives a flight (its bottom's failure, FloatedOn): its FARAeroPartModule's, read and written here directly
+        internal readonly HydroState State;
         // (where its bottom is open: the torn area's centroid, part space; HoleSet false: none yet, its wet centroid)
         internal Vector3 HoleAt;
         internal bool HoleSet;
@@ -629,14 +630,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     wingModel = w;
                 else if (m is FARAeroPartModule a)
                     aeroModule = a;
-            // (its bottom as saved: failed, open, the water in it)
-            if (aeroModule != null)
-            {
-                BottomFailed = aeroModule.waterBottomFailed;
-                OpenArea = aeroModule.waterOpenArea;
-                FloodVolume = aeroModule.waterFloodVolume;
-                FloatedOn = aeroModule.waterFloatedOn;
-            }
+            // (its bottom as saved: failed, open, the water in it; whether it was floated on)
+            State = aeroModule != null ? aeroModule.waterState : new HydroState();
         }
 
         private readonly FARAeroPartModule aeroModule;
@@ -645,16 +640,15 @@ namespace FerramAerospaceResearch.FARAeroComponents
         /// Its bottom a hull's (HullPlateStrength, not BottomStrength): a hull plate, a part marked a boat's hull
         /// (FARAeroPartModule.hullPlate), or a part its vessel has floated on (FloatedOn)
         /// </summary>
-        internal bool HullGrade => IsHullPlate || FloatedOn || aeroModule != null && aeroModule.hullPlate && FARDebugValues.hydrodynamics;
+        internal bool HullGrade => IsHullPlate || State.FloatedOn || aeroModule != null && aeroModule.hullPlate && FARDebugValues.hydrodynamics;
 
         // a part wet while its vessel moved slower than FloatedOnSpeed (m/s) is one it floats on, a boat's hull or a float,
-        // built for the water (HullGrade) from then on, and saved so (FARAeroPartModule.waterFloatedOn): a planing
+        // built for the water (HullGrade) from then on, and saved so (State.FloatedOn): a planing
         // bottom's strip at its spray root reads ~q, past a fuselage's BottomStrength above ~14 m/s, and TN 470's 11-A
         // models and a C172's floats holed themselves in their runs. A ditching plane's fuselage meets the water at speed,
         // and so does a float that first meets it landing (a floatplane off a runway): nothing tells the two apart, so
         // such a float is marked a hull in the editor (FARAeroPartModule.hullPlate, "Water: hull plate")
         public static double FloatedOnSpeed = 3;
-        internal bool FloatedOn;
 
         // FAR's meshes as last taken (part space, before simplifying), and whether these are the same (1 mm)
         private Vector3[] rawVerts;
@@ -2414,8 +2408,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 DecayHeldPressure();
                 return false;
             }
-            if (!FloatedOn && vessel.srfSpeed < FloatedOnSpeed)
-                FloatedOn = true;
+            if (!State.FloatedOn && vessel.srfSpeed < FloatedOnSpeed)
+                State.FloatedOn = true;
             CelestialBody body = vessel.mainBody;
             return body != null && body.ocean && EnsureMesh();
         }
@@ -4197,28 +4191,28 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         : momentumOf[pi].magnitude / Math.Max(wettedOf[pi], PartHydrodynamics.BottomAreaShare * wettedTotal);
                     hd.HeldPressure += (pNow - hd.HeldPressure) * Math.Min(1, TimeWarp.fixedDeltaTime / Math.Max(1e-3, PartHydrodynamics.BottomHoldSec));
                     if (hd.HeldPressure > strength)
-                        hd.BottomFailed = true;
+                        hd.State.BottomFailed = true;
                 }
                 else
                     hd.DecayHeldPressure();
                 // (failed: torn where its strips are past its strength, the hole the most of that at once, its place the
                 // area's centroid as it grew)
-                if (hd.BottomFailed && overPlanOf[pi] > 0)
+                if (hd.State.BottomFailed && overPlanOf[pi] > 0)
                 {
                     double open = PartHydrodynamics.BottomOpenShare * overPlanOf[pi];
-                    if (open > hd.OpenArea)
+                    if (open > hd.State.OpenArea)
                     {
                         Vector3 here = hd.part.partTransform.InverseTransformPoint(overAtOf[pi] / (float)overPlanOf[pi]);
-                        hd.HoleAt = hd.HoleSet ? Vector3.Lerp(hd.HoleAt, here, (float)((open - hd.OpenArea) / open)) : here;
+                        hd.HoleAt = hd.HoleSet ? Vector3.Lerp(hd.HoleAt, here, (float)((open - hd.State.OpenArea) / open)) : here;
                         hd.HoleSet = true;
-                        hd.OpenArea = open;
+                        hd.State.OpenArea = open;
                     }
                 }
                 Vector3 ls = hd.part.partTransform.lossyScale;
                 double room = PartHydrodynamics.FloodMax * hd.MeshVolume * Math.Abs(ls.x * ls.y * ls.z);
-                if (hd.BottomFailed)
+                if (hd.State.BottomFailed)
                 {
-                    double inArea = Math.Min(hd.OpenArea, PartHydrodynamics.BottomOpenShare * wetPlanOf[pi]);
+                    double inArea = Math.Min(hd.State.OpenArea, PartHydrodynamics.BottomOpenShare * wetPlanOf[pi]);
                     if (inArea > 0 && U > 0)
                     {
                         double inflow = inArea * U;   // m3/s
@@ -4227,7 +4221,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                                      : wetPlanOf[pi] > 0 ? wetAtOf[pi] / (float)wetPlanOf[pi] : comOf[pi];
                         hd.part.AddForceAtPosition((Vector3d)scoop, (Vector3d)at);
                         torqueOf[pi] += Vector3.Cross(at - comOf[pi], scoop * 1000);
-                        hd.FloodVolume = Math.Min(room, hd.FloodVolume + inflow * TimeWarp.fixedDeltaTime);
+                        hd.State.FloodVolume = Math.Min(room, hd.State.FloodVolume + inflow * TimeWarp.fixedDeltaTime);
                     }
                 }
                 // an engine's intake (IntakeOpenShare): open from its first touch, as much of it in the water as the part
@@ -4242,12 +4236,12 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         hd.part.AddForceAtPosition((Vector3d)intake, (Vector3d)inAt);
                         torqueOf[pi] += Vector3.Cross(inAt - comOf[pi], intake * 1000);
                         scoop += intake;
-                        hd.FloodVolume = Math.Min(room, hd.FloodVolume + inflow * TimeWarp.fixedDeltaTime);
+                        hd.State.FloodVolume = Math.Min(room, hd.State.FloodVolume + inflow * TimeWarp.fixedDeltaTime);
                     }
                 }
-                if (hd.FloodVolume > 0 && room > 0)
+                if (hd.State.FloodVolume > 0 && room > 0)
                 {
-                    float lost = (float)Math.Min(1, hd.FloodVolume / (room / Math.Max(1e-6, PartHydrodynamics.FloodMax)));
+                    float lost = (float)Math.Min(1, hd.State.FloodVolume / (room / Math.Max(1e-6, PartHydrodynamics.FloodMax)));
                     if (hd.OwnsBuoyancy)
                     {
                         hd.part.AddForce((Vector3d)(-hydrostatic * lost));
