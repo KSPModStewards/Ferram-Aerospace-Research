@@ -489,6 +489,35 @@ namespace FerramAerospaceResearch.FARAeroComponents
         public static double HullPlateThinShare = 0.1;
         private bool thinPlate;
 
+        // the thin plate test on a part's FAR meshes as gathered (part space, before simplifying): in flight on the
+        // meshes BuildMesh takes, in the editor on the same meshes gathered alike (IsThinPlate: FARAeroPartModule's hull
+        // plate toggle hidden on a thin plate, a hull plate already)
+        private static bool ThinPlate(List<Vector3> partVerts)
+        {
+            if (partVerts.Count == 0)
+                return false;
+            var b = new Bounds(partVerts[0], Vector3.zero);
+            foreach (Vector3 w in partVerts)
+                b.Encapsulate(w);
+            Vector3 e = b.size;
+            float big = Mathf.Max(e.x, Mathf.Max(e.y, e.z)), thin = Mathf.Min(e.x, Mathf.Min(e.y, e.z));
+            return big > 0 && thin < HullPlateThinShare * big;
+        }
+
+        /// <summary>Whether a part's FAR meshes as they are now are a thin plate's, as the water model in flight finds
+        /// it (false with none yet). Any scene: the editor's hull plate toggle asks it.</summary>
+        internal static bool IsThinPlate(Part part)
+        {
+            GeometryPartModule g = part.GetComponent<GeometryPartModule>();
+            List<GeometryMesh> meshes = g != null ? g.meshDataList : null;
+            if (meshes == null || meshes.Count == 0)
+                return false;
+            var verts = new List<Vector3>();
+            var t = new List<int>();
+            FarMeshes(meshes, (name, mv, mt, toPart) => AddMesh(mv, mt, toPart, verts, t), new System.Text.StringBuilder());
+            return ThinPlate(verts);
+        }
+
         // an air-breathing engine's intake (0: none): IntakeOpenShare of its nacelle's frontal area (the mesh's two
         // extents across its thrust axis, the smaller its diameter) is open to the water at its front, failed bottom or
         // not: the water it meets is brought to the engine's speed, its drag rho U^2 over that area, and fills it. A big
@@ -704,7 +733,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
             public int CapStart;
             public double CapArea, Volume, OpenShare;
             public Bounds Bounds;
-            public bool Closes;
+            public bool Closes, ThinPlate;
             public Vector3 Leak;
             public string Log;
             // made ahead too (Prewarm): its own BVH and its dry candidates with their rays' reaches (null: not)
@@ -738,7 +767,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
             List<Vector3> verts = c.Verts;
             List<int> t = c.Tris;
             System.Text.StringBuilder log = c.Log;
-            var b = new MeshBuild { Source = c.Source, Poses = c.Poses, Shown = c.Shown, RawVerts = verts.ToArray(), RawTris = t.ToArray() };
+            var b = new MeshBuild { Source = c.Source, Poses = c.Poses, Shown = c.Shown, RawVerts = verts.ToArray(), RawTris = t.ToArray(),
+                                    ThinPlate = ThinPlate(verts) };
             int unsimplified = t.Count / 3;
             if (MeshSimplifyTolerance > 0 && unsimplified >= MeshSimplifyMinTriangles && verts.Count > 0)
             {
@@ -831,11 +861,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
             CapArea = b.CapArea;
             MeshVolume = b.Volume;
             localBounds = b.Bounds;
-            {
-                Vector3 e = b.Bounds.size;
-                float big = Mathf.Max(e.x, Mathf.Max(e.y, e.z)), thin = Mathf.Min(e.x, Mathf.Min(e.y, e.z));
-                thinPlate = big > 0 && thin < HullPlateThinShare * big;
-            }
+            thinPlate = b.ThinPlate;
             meshCloses = b.Closes;
             leakArea = b.Leak;
             OpenShare = b.OpenShare;

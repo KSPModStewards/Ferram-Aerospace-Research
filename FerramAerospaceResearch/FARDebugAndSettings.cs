@@ -325,6 +325,13 @@ namespace FerramAerospaceResearch
             if (Math.Abs(hole - FARDebugValues.bottomHoleShare) > 1e-9)
                 FARDebugValues.bottomHoleShare = hole;
 
+            bool plateToggle = OptionToggle(FARDebugValues.showHullPlateToggle,
+                                            "Show hull plate toggle",
+                                            "Parts in the editor show a \"Water: hull plate\" toggle (with hydrodynamics on): a boat's hull or a float marked so holds the water's pressure on its bottom as a hull plate does, not as a fuselage. Not on wings (their own toggle) or thin plates (hull plates already).",
+                                            "No hull plate toggle in the editor. Parts already marked stay marked.");
+            if (plateToggle != FARDebugValues.showHullPlateToggle)
+                FARDebugValues.showHullPlateToggle = plateToggle;
+
             if (GUILayout.Button("Close"))
                 modelOptions = false;
             GUI.DragWindow();
@@ -751,6 +758,11 @@ namespace FerramAerospaceResearch
             else
                 FARDebugValues.bottomHoleShare = PartHydrodynamics.BottomOpenShareDefault;
 
+            if (node.HasValue("showHullPlateToggle") && bool.TryParse(node.GetValue("showHullPlateToggle"), out tmp))
+                FARDebugValues.showHullPlateToggle = tmp;
+            else
+                FARDebugValues.showHullPlateToggle = false;
+
             if (node.HasValue("debugTools") && bool.TryParse(node.GetValue("debugTools"), out tmp))
                 FARDebugValues.DebugTools = tmp;
             else
@@ -784,6 +796,7 @@ namespace FerramAerospaceResearch
             node.AddValue("propwash", FARDebugValues.propwash);
             node.AddValue("bottomHoleShare",
                           FARDebugValues.bottomHoleShare.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+            node.AddValue("showHullPlateToggle", FARDebugValues.showHullPlateToggle);
             node.AddValue("debugTools", FARDebugValues.DebugTools);
 
             FARActionGroupConfiguration.SaveConfiguration();
@@ -856,11 +869,28 @@ namespace FerramAerospaceResearch
                     return;
                 hydrodynamicsOn = value;
                 FARWingInteraction.InvalidateWingGroups();
+                FARAeroPartModule.UpdateHullPlateToggles();
                 OnModelChanged();
             }
         }
 
         private static bool hydrodynamicsOn = true;
+
+        // the editor's "Water: hull plate" toggle shown (FARAeroPartModule.UpdateHullPlateToggle); off by default. Set in
+        // the model options window, kept per save
+        public static bool showHullPlateToggle
+        {
+            get => showHullPlateToggleOn;
+            set
+            {
+                if (value == showHullPlateToggleOn)
+                    return;
+                showHullPlateToggleOn = value;
+                FARAeroPartModule.UpdateHullPlateToggles();
+            }
+        }
+
+        private static bool showHullPlateToggleOn;
 
         private static bool debugTools;
 

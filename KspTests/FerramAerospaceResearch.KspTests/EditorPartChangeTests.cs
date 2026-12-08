@@ -536,6 +536,56 @@ namespace FerramAerospaceResearch.KspTests
         }
 
         /// <summary>
+        /// The "Water: hull plate" toggle (FARAeroPartModule.hullPlate) on the C172 floatplane in the hangar: hidden on
+        /// every part with the model option off (its default). On, shown on every part but the FAR wings and the thin
+        /// plates (PartHydrodynamics.IsThinPlate, the water model's own test in flight): its thin procedural struts
+        /// hidden, its two floats (marked hulls) shown. Hydrodynamics off, or the option off again: hidden, the floats
+        /// still marked.
+        /// </summary>
+        [UITest(Kind = "Check", Mods = TestWarp.WaterMods, StartsAt = StartState.Sph, Craft = "Cessna 172M Floatplane Hinged",
+                CraftDir = "SPH", TimeoutSec = 900)]
+        public static IEnumerator Editor_HullPlateToggle(TestContext ctx)
+        {
+            yield return Far.WaitForEditorVoxels();
+            yield return Far.Settled("the C172 floatplane");
+            List<Part> parts = EditorLogic.fetch.ship.parts;
+            FARAeroPartModule Aero(Part p) => p.FindModuleImplementing<FARAeroPartModule>();
+            bool Shown(Part p) => Aero(p) != null && Aero(p).Fields[nameof(FARAeroPartModule.hullPlate)].guiActiveEditor;
+            string Names(IEnumerable<Part> ps) => string.Join(", ", ps.Select(p => p.partInfo.name));
+            bool hydroWas = FARDebugValues.hydrodynamics, optionWas = FARDebugValues.showHullPlateToggle;
+            try
+            {
+                FARDebugValues.hydrodynamics = true;
+                FARDebugValues.showHullPlateToggle = false;
+                Assert.True(!parts.Any(Shown), $"no toggle with the option off: shown on {Names(parts.Where(Shown))}");
+
+                FARDebugValues.showHullPlateToggle = true;
+                List<Part> wings = parts.Where(p => p.FindModuleImplementing<FARWingAerodynamicModel>() != null).ToList();
+                List<Part> thin = parts.Where(p => !wings.Contains(p) && PartHydrodynamics.IsThinPlate(p)).ToList();   // (its wing panels thin too)
+                List<Part> floats = parts.Where(p => Aero(p) != null && Aero(p).hullPlate).ToList();
+                ctx.Record("parts", $"{parts.Count}: {wings.Count} wings, {thin.Count} thin plates not wings ({Names(thin)}), " +
+                                    $"{floats.Count} marked hulls ({Names(floats)}); shown on {Names(parts.Where(Shown))}");
+                Assert.True(thin.Count >= 2 && thin.All(p => p.partInfo.name == "proceduralStructural"),
+                            $"the struts thin plates: {Names(thin)}");
+                Assert.True(floats.Count == 2 && !floats.Any(thin.Contains), $"the two floats marked, not thin: {Names(floats)}");
+                List<Part> wrong = parts.Where(p => Aero(p) != null && Shown(p) != !(wings.Contains(p) || thin.Contains(p))).ToList();
+                Assert.True(wrong.Count == 0, $"shown on all but the wings and thin plates; wrong on {Names(wrong)}");
+
+                FARDebugValues.hydrodynamics = false;
+                Assert.True(!parts.Any(Shown), $"no toggle with hydrodynamics off: shown on {Names(parts.Where(Shown))}");
+                FARDebugValues.hydrodynamics = true;
+                Assert.True(floats.All(Shown), "the floats' toggle back with hydrodynamics");
+                FARDebugValues.showHullPlateToggle = false;
+                Assert.True(!parts.Any(Shown) && floats.All(p => Aero(p).hullPlate), "hidden with the option off again, the floats still marked");
+            }
+            finally
+            {
+                FARDebugValues.hydrodynamics = hydroWas;
+                FARDebugValues.showHullPlateToggle = optionWas;
+            }
+        }
+
+        /// <summary>
         /// Intake configs no stock intake has, as a mod's would set them, on the Mallard's nacelles (their adjusters made
         /// again for each): an occludeNode (top, where the circular intake sits) makes the intake covered, so it ducts
         /// nothing and its own node is no threshold, and with both covered the model is the one without the nacelles'

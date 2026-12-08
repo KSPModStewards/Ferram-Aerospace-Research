@@ -224,11 +224,35 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // a boat's hull or a float (FARDebugValues.hydrodynamics): its bottom holds the water's pressure as a hull plate's
         // does (PartHydrodynamics.HullPlateStrength, not a fuselage's BottomStrength). Only the bottom's strength: its
         // water and buoyancy stay a closed part's. A part its vessel floats on slowly is graded so anyway
-        // (PartHydrodynamics.FloatedOn); a float that first meets the water landing at speed needs this. A wing panel
-        // has its own (FARWingAerodynamicModel.hullPlate), so this one is hidden there
-        [KSPField(guiName = "Water: hull plate", isPersistant = true, guiActiveEditor = true, guiActive = false),
+        // (PartHydrodynamics.FloatedOn); a float that first meets the water landing at speed needs this. Shown only as
+        // UpdateHullPlateToggle says: not on a wing panel (its own, FARWingAerodynamicModel.hullPlate) or a thin plate (a
+        // hull plate already), and only with the model option on. Set, it holds with the toggle hidden
+        [KSPField(guiName = "Water: hull plate", isPersistant = true, guiActiveEditor = false, guiActive = false),
          UI_Toggle(scene = UI_Scene.Editor)]
         public bool hullPlate;
+
+        /// <summary>The hull plate toggle shown or hidden: in the editor, with hydrodynamics and the model option
+        /// (FARDebugValues.showHullPlateToggle) on, on a part that is neither a FAR wing nor a thin plate
+        /// (PartHydrodynamics.IsThinPlate, the test the water model makes in flight, on its FAR meshes as they are
+        /// now).</summary>
+        internal void UpdateHullPlateToggle()
+        {
+            Fields[nameof(hullPlate)].guiActiveEditor = HighLogic.LoadedSceneIsEditor && FARDebugValues.hydrodynamics &&
+                                                        FARDebugValues.showHullPlateToggle &&
+                                                        part.FindModuleImplementingFast<FARWingAerodynamicModel>() == null &&
+                                                        part.FindModuleImplementingFast<FARControllableSurface>() == null &&
+                                                        !PartHydrodynamics.IsThinPlate(part);
+        }
+
+        /// <summary>UpdateHullPlateToggle on each part of the editor's ship (a model option changed).</summary>
+        internal static void UpdateHullPlateToggles()
+        {
+            if (!HighLogic.LoadedSceneIsEditor || EditorLogic.fetch == null || EditorLogic.fetch.ship == null)
+                return;
+            foreach (Part p in EditorLogic.fetch.ship.parts)
+                if (p != null && p.FindModuleImplementing<FARAeroPartModule>() is FARAeroPartModule m)
+                    m.UpdateHullPlateToggle();
+        }
 
         // its bottom's failure as the water model left it (PartHydrodynamics.BottomFailed, OpenArea, FloodVolume): saved,
         // so a holed, flooding part loads so; and whether its vessel has floated on it (FloatedOn), so a boat loaded
@@ -453,7 +477,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 LegacyWingModel = pm2;
             else
                 LegacyWingModel = null;
-            Fields[nameof(hullPlate)].guiActiveEditor = LegacyWingModel == null;
+            UpdateHullPlateToggle();
 
             // For handling airbrakes aero visualization
             stockAeroSurfaceModule = part.FindModuleImplementingFast<ModuleAeroSurface>();
