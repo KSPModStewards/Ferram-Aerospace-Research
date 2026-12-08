@@ -107,7 +107,12 @@
                     {
                         "search": "v$(VersionRegex)",
                         "replace": "v$(VersionString)"
-                    },
+                    }
+                ]
+            },
+            {
+                "pattern": "$(ModDirRelative)/CHANGELOG.md",
+                "substitutions": [
                     {
                         "search": "-+master branch-+",
                         "replace": "$(VersionMajor).$(VersionMinor).$(VersionBuild).$(VersionRevision)V \"$(VersionName)\"------------------------------------"
