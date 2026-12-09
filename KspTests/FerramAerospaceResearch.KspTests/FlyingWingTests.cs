@@ -48,7 +48,7 @@ namespace FerramAerospaceResearch.KspTests
         /// <summary>The craft in the SPH with the whole-wing aspect ratio on, FAR's sim settled; every wing recorded.</summary>
         private static IEnumerator Load(TestContext ctx, B2 into)
         {
-            FARDebugValues.wholeWingAspectRatio = true;
+            Far.SetModelOption(nameof(FARDebugValues.wholeWingAspectRatio), true);
             FARWingInteraction.InvalidateWingGroups();
             yield return Wait.Until(() => Far.EditorReady && EditorLogic.fetch.ship.parts.Count > 30 && Far.Instant(2, 0.3).Cl > 0.01,
                                     120, "FAR's editor sim on the B-2", shot: false);
@@ -100,10 +100,10 @@ namespace FerramAerospaceResearch.KspTests
             yield return Far.Settled("the B-2, its wing groups found again");
         }
 
-        // the option as it was, and FAR's own groups again: none a test built (BuiltFromEachPanel) stays in use
-        private static void Restore(bool whole)
+        // the options as they were, and FAR's own groups again: none a test built (BuiltFromEachPanel) stays in use
+        private static void Restore(ConfigNode options)
         {
-            FARDebugValues.wholeWingAspectRatio = whole;
+            ModelOptions.Restore(options);
             FARWingInteraction.InvalidateWingGroups();
         }
 
@@ -120,7 +120,7 @@ namespace FerramAerospaceResearch.KspTests
         [UITest(Kind = "Check", StartsAt = StartState.Sph, Craft = "B-2 Spirit FAR", CraftDir = "SPH", TimeoutSec = 600)]
         public static IEnumerator Editor_FlyingWingIsOneWing(TestContext ctx)
         {
-            bool whole = FARDebugValues.wholeWingAspectRatio;
+            ConfigNode options = Far.ModelOptionsNow();
             try
             {
                 var b2 = new B2();
@@ -163,7 +163,7 @@ namespace FerramAerospaceResearch.KspTests
             }
             finally
             {
-                Restore(whole);
+                Restore(options);
             }
         }
 
@@ -177,7 +177,7 @@ namespace FerramAerospaceResearch.KspTests
         [UITest(Kind = "Check", StartsAt = StartState.Sph, Craft = "B-2 Spirit Fuselage", CraftDir = "SPH", TimeoutSec = 600)]
         public static IEnumerator Editor_WingsThroughAFuselageAreTwo(TestContext ctx)
         {
-            bool whole = FARDebugValues.wholeWingAspectRatio;
+            ConfigNode options = Far.ModelOptionsNow();
             try
             {
                 var b2 = new B2();
@@ -225,7 +225,7 @@ namespace FerramAerospaceResearch.KspTests
             }
             finally
             {
-                Restore(whole);
+                Restore(options);
             }
         }
 
@@ -240,7 +240,7 @@ namespace FerramAerospaceResearch.KspTests
         [UITest(Kind = "Check", StartsAt = StartState.Sph, Craft = "B-2 Spirit Belly", CraftDir = "SPH", TimeoutSec = 600)]
         public static IEnumerator Editor_BellyPanelsCarryTheWingAcrossTheFuselage(TestContext ctx)
         {
-            bool whole = FARDebugValues.wholeWingAspectRatio;
+            ConfigNode options = Far.ModelOptionsNow();
             try
             {
                 var b2 = new B2();
@@ -279,7 +279,7 @@ namespace FerramAerospaceResearch.KspTests
             }
             finally
             {
-                Restore(whole);
+                Restore(options);
             }
         }
     }

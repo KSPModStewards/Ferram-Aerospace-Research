@@ -394,17 +394,48 @@ namespace FerramAerospaceResearch
                     g.Load(ReadBool(node, g.SaveKey, true));
         }
 
-        /// <summary>Each option's own setting, and the groups' switches</summary>
+        /// <summary>
+        ///     As Load, then as if each option the node changed had been switched in the window: its Changed method (once
+        ///     per method), then FARDebugValues.ModelChanged
+        /// </summary>
+        public static void Restore(ConfigNode node)
+        {
+            var before = All.Select(o => o.IsNumber ? (object)o.Number : o.Value).ToList();
+            Load(node);
+            var called = new HashSet<string>();
+            bool any = false;
+            for (int i = 0; i < all.Count; i++)
+            {
+                ModelOption o = all[i];
+                if (Equals(before[i], o.IsNumber ? (object)o.Number : o.Value))
+                    continue;
+                any = true;
+                o.CallChanged(called);
+            }
+
+            if (any)
+                FARDebugValues.OnModelChanged();
+        }
+
+        /// <summary>Each option's own setting, and the groups' switches (a key the node already has is left as it is)</summary>
         public static void Save(ConfigNode node)
         {
             foreach (ModelOption o in All)
-                if (o.IsNumber)
-                    node.AddValue(o.Name, o.Number.ToString("R", CultureInfo.InvariantCulture));
-                else
-                    node.AddValue(o.Name, o.Chosen);
+                if (Free(node, o.Name))
+                    node.AddValue(o.Name,
+                                  o.IsNumber ? o.Number.ToString("R", CultureInfo.InvariantCulture) : o.Chosen.ToString());
             foreach (ModelOptionGroup g in Groups)
-                if (g.Info.Switch)
+                if (g.Info.Switch && Free(node, g.SaveKey))
                     node.AddValue(g.SaveKey, g.On);
+        }
+
+        // a key not yet in the node: another setting (FARSettingsScenarioModule's, LoadConfigs') would be read in its place
+        private static bool Free(ConfigNode node, string key)
+        {
+            if (!node.HasValue(key))
+                return true;
+            FARLogger.Error($"Model option {key}: the save already has a value under that name; the option is not saved");
+            return false;
         }
 
         /// <summary>The window's toggles, group by group</summary>
@@ -428,18 +459,26 @@ namespace FerramAerospaceResearch
                 {
                     ModelOptionAttribute a = o.Attribute;
                     GUILayout.Label(string.Format(o.Title, o.Number));
-                    double x = GUILayout.HorizontalSlider((float)o.Number, (float)a.Min, (float)a.Max);
-                    if (a.Step > 0)
-                        x = a.Min + Math.Round((x - a.Min) / a.Step) * a.Step;
-                    GUILayout.Label(x > a.Min ? a.WhenOn : a.WhenOff);
-                    if (Math.Abs(x - o.Number) > 1e-9)
+                    // the slider works in floats: only a value it moved to is set (the double it was given does not come
+                    // back from it exactly, and would otherwise be set to its float on every draw)
+                    float shown = (float)o.Number;
+                    float moved = GUILayout.HorizontalSlider(shown, (float)a.Min, (float)a.Max);
+                    if (moved != shown)
+                    {
+                        double x = moved;
+                        if (a.Step > 0)
+                            x = a.Min + Math.Round((x - a.Min) / a.Step) * a.Step;
                         o.SetNumber(x);
+                    }
+
+                    GUILayout.Label(o.Number > a.Min ? a.WhenOn : a.WhenOff);
                     continue;
                 }
 
-                bool v = GUILayout.Toggle(o.Chosen, o.Title);
+                // the value the model uses: while a switched group is off, off (each one's own setting is kept, not shown)
+                bool v = GUILayout.Toggle(o.Value, o.Title);
                 GUILayout.Label(v ? o.Attribute.WhenOn : o.Attribute.WhenOff);
-                if (v != o.Chosen)
+                if (v != o.Value)
                     o.Switch(v);
             }
 
@@ -464,9 +503,10 @@ namespace FerramAerospaceResearch
                 GUILayout.Label(info.Title, GroupTitleStyle);
             }
 
-            string note = group.On || string.IsNullOrEmpty(info.NoteOff) ? info.Note : info.NoteOff;
-            if (!string.IsNullOrEmpty(note))
-                GUILayout.Label(note);
+            // a label whenever the group has a note in either state, so a switch flipped mid-frame keeps the controls'
+            // count (IMGUI's layout and repaint passes must draw the same)
+            if (!string.IsNullOrEmpty(info.Note) || info.Switch && !string.IsNullOrEmpty(info.NoteOff))
+                GUILayout.Label((group.On || string.IsNullOrEmpty(info.NoteOff) ? info.Note : info.NoteOff) ?? "");
             GUI.enabled = guiEnabled && group.On;
         }
 
@@ -516,52 +556,90 @@ namespace FerramAerospaceResearch
                 types = e.Types.Where(t => t != null).ToArray();
             }
 
-            const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic |
-                                       BindingFlags.DeclaredOnly;
+            // instance members too: an option declared on one is an error, not silently missing
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public |
+                                       BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
             var byType = new Dictionary<Type, ModelOptionGroup>();
             var found = new List<ModelOption>();
+            var names = new HashSet<string>();
             foreach (Type t in types)
             foreach (MemberInfo m in t.GetFields(flags).Cast<MemberInfo>().Concat(t.GetProperties(flags)))
             {
                 if (!(m.GetCustomAttributes(typeof(ModelOptionAttribute), false).FirstOrDefault() is ModelOptionAttribute a))
                     continue;
-                Type mt = m is FieldInfo f ? f.FieldType : ((PropertyInfo)m).PropertyType;
-                if (mt != typeof(bool) && mt != typeof(double))
-                    throw new ArgumentException($"Model option {t.Name}.{m.Name} is neither a bool nor a double");
-                ModelOptionGroup group = null;
-                if (a.Group != null && !byType.TryGetValue(a.Group, out group))
+                // a bad declaration is logged and left out: an exception here would stop the save's settings loading
+                try
                 {
-                    var info = a.Group.GetCustomAttributes(typeof(ModelOptionGroupAttribute), false).FirstOrDefault() as
-                                   ModelOptionGroupAttribute ??
-                               throw new ArgumentException($"Model option {m.Name}: its group {a.Group.Name} is not marked ModelOptionGroup");
-                    byType[a.Group] = group = new ModelOptionGroup(a.Group, info);
+                    ModelOption option = Make(t, m, a, byType);
+                    if (!names.Add(option.Name))
+                        throw new ArgumentException($"another model option is named {option.Name}: they would share a save key");
+                    option.GroupState?.Options.Add(option);
+                    found.Add(option);
                 }
-
-                if (mt == typeof(double) && group != null && group.Info.Switch)
-                    throw new ArgumentException($"Model option {m.Name}: a double can't be in a switched group");
-                var option = new ModelOption(m, a, group);
-                group?.Options.Add(option);
-                found.Add(option);
+                catch (Exception e)
+                {
+                    FARLogger.Error($"Model option {t.Name}.{m.Name} left out: {e.Message}");
+                }
             }
 
             // the groups by their Order and class name, then the ungrouped
-            all = found.OrderBy(o => o.Group == null)
-                       .ThenBy(o => o.GroupInfo?.Order ?? 0)
-                       .ThenBy(o => o.Group?.FullName ?? "", StringComparer.Ordinal)
-                       .ThenBy(o => o.Attribute.Order)
-                       .ThenBy(o => o.Name, StringComparer.Ordinal)
-                       .ToList();
-            groups = all.Select(o => o.GroupState).Where(g => g != null).Distinct().ToList();
-            foreach (ModelOptionGroup g in groups)
-                g.Options.Sort((x, y) => all.IndexOf(x).CompareTo(all.IndexOf(y)));
+            List<ModelOption> ordered = found.OrderBy(o => o.Group == null)
+                                             .ThenBy(o => o.GroupInfo?.Order ?? 0)
+                                             .ThenBy(o => o.Group?.FullName ?? "", StringComparer.Ordinal)
+                                             .ThenBy(o => o.Attribute.Order)
+                                             .ThenBy(o => o.Name, StringComparer.Ordinal)
+                                             .ToList();
+            List<ModelOptionGroup> used = ordered.Select(o => o.GroupState).Where(g => g != null).Distinct().ToList();
+            foreach (ModelOptionGroup g in used)
+            {
+                g.Options.Sort((x, y) => ordered.IndexOf(x).CompareTo(ordered.IndexOf(y)));
+                if (g.Info.Switch && !names.Add(g.SaveKey))
+                    FARLogger.Error($"Model option group {g.Type.Name}: its save key {g.SaveKey} is an option's name; the group's switch is not saved");
+            }
 
-            var names = new HashSet<string>();
-            foreach (ModelOption o in all)
-                if (!names.Add(o.Name))
-                    throw new ArgumentException($"Two model options are named {o.Name}: they would share a save key");
-            foreach (ModelOptionGroup g in groups.Where(g => g.Info.Switch))
-                if (!names.Add(g.SaveKey))
-                    throw new ArgumentException($"Model option group {g.Type.Name}'s save key {g.SaveKey} is taken");
+            groups = used;
+            all = ordered;
+        }
+
+        private static ModelOption Make(Type t, MemberInfo m, ModelOptionAttribute a, Dictionary<Type, ModelOptionGroup> byType)
+        {
+            Type mt;
+            switch (m)
+            {
+                case FieldInfo f:
+                    if (!f.IsStatic)
+                        throw new ArgumentException("it is not static");
+                    if (f.IsLiteral || f.IsInitOnly)
+                        throw new ArgumentException("it is const or readonly");
+                    mt = f.FieldType;
+                    break;
+                case PropertyInfo p:
+                    MethodInfo getter = p.GetGetMethod(true), setter = p.GetSetMethod(true);
+                    if (getter == null || setter == null)
+                        throw new ArgumentException("it needs a getter and a setter");
+                    if (!getter.IsStatic)
+                        throw new ArgumentException("it is not static");
+                    mt = p.PropertyType;
+                    break;
+                default:
+                    throw new ArgumentException("not a field or property");
+            }
+
+            if (mt != typeof(bool) && mt != typeof(double))
+                throw new ArgumentException("it is neither a bool nor a double");
+
+            ModelOptionGroup group = null;
+            if (a.Group != null && !byType.TryGetValue(a.Group, out group))
+            {
+                var info = a.Group.GetCustomAttributes(typeof(ModelOptionGroupAttribute), false).FirstOrDefault() as
+                               ModelOptionGroupAttribute ??
+                           throw new ArgumentException($"its group {a.Group.Name} is not marked ModelOptionGroup");
+                byType[a.Group] = group = new ModelOptionGroup(a.Group, info);
+            }
+
+            if (mt == typeof(double) && group != null && group.Info.Switch)
+                throw new ArgumentException("a double can't be in a switched group");
+            return new ModelOption(m, a, group);
         }
     }
 }

@@ -57,6 +57,10 @@ namespace FerramAerospaceResearch.KspTests
             bool failures = FARDebugValues.allowStructuralFailures;
             bool explosions = FARDebugValues.aeroFailureExplosions;
             bool arrows = FARDebugValues.showMomentArrows;
+            // the options as they are, put back at the end; the Recommended group on, so the window's whole-wing toggle
+            // is live
+            ConfigNode options = Far.ModelOptionsNow();
+            ModelOptions.GetGroup(typeof(RecommendedOptions))?.Switch(true);
             bool whole = FARDebugValues.wholeWingAspectRatio;
             Color cl = FARConfig.GUIColors.ClColor, cd = FARConfig.GUIColors.CdColor;
             bool modelWindowAtStart = ModelOptionsOpen;
@@ -125,12 +129,7 @@ namespace FerramAerospaceResearch.KspTests
                 FARDebugValues.showMomentArrows = arrows;
                 FARConfig.GUIColors.ClColor = cl;
                 FARConfig.GUIColors.CdColor = cd;
-                if (FARDebugValues.wholeWingAspectRatio != whole)
-                {
-                    FARDebugValues.wholeWingAspectRatio = whole;
-                    FARWingInteraction.InvalidateWingGroups();
-                    FARDebugValues.OnModelChanged();
-                }
+                ModelOptions.Restore(options);
             }
         }
 
@@ -165,6 +164,20 @@ namespace FerramAerospaceResearch.KspTests
                 if (!ModelOptionsOpen)
                     FARDebugAndSettings.ToggleModelOptions();
                 yield return Imgui.WaitWindow(ModelWindow);
+
+                ctx.Step("Drawing the window changes nothing; the window fits its options, up to 70 % of the screen");
+                string drawn = ModelOptionsText();
+                int drawnChanges = modelChanges;
+                yield return Wait.Frames(10);
+                Assert.Equal(drawn, ModelOptionsText(), "the options after 10 frames of the window drawn");
+                Assert.Equal(drawnChanges, modelChanges, "no model change announced by drawing the window");
+                float content = (float)GetStatic(typeof(FARDebugAndSettings), "modelContentHeight");
+                Rect win = (Rect)GetStatic(typeof(FARDebugAndSettings), "modelWinPos");
+                ctx.Record("window", $"content {content:F0} px, window {win.height:F0} px, screen {Screen.height}");
+                Assert.True(content > 0, "the options' height measured");
+                Assert.True(win.height <= Math.Min(content, Screen.height * 0.7f) + 120,
+                            $"the window fits its options ({win.height:F0} px for {content:F0} px of options, screen {Screen.height})");
+
                 foreach (ModelOption o in options)
                 {
                     if (o.GroupInfo != null)
@@ -244,6 +257,10 @@ namespace FerramAerospaceResearch.KspTests
                     Assert.True(modelChanges > before, $"{g.Info.Title}'s switch announced");
                     if (!string.IsNullOrEmpty(g.Info.NoteOff))
                         yield return Imgui.WaitVisible(g.Info.NoteOff, ModelWindow, 5);
+                    // an option set on of its own shows the value in use, off
+                    ModelOption shownOff = g.Options.FirstOrDefault(o => own[o.Name]);
+                    if (shownOff != null)
+                        yield return Imgui.WaitVisible(shownOff.Attribute.WhenOff, ModelWindow, 5);
                     foreach (ModelOption o in g.Options)
                     {
                         Assert.False(o.Value, $"{o.Name} off with its group");
@@ -274,13 +291,15 @@ namespace FerramAerospaceResearch.KspTests
             finally
             {
                 FARDebugValues.ModelChanged -= onModelChanged;
-                ModelOptions.Load(start);
-                FARWingInteraction.InvalidateWingGroups();
-                FARDebugValues.OnModelChanged();
+                ModelOptions.Restore(start);
                 if (ModelOptionsOpen != modelWindowAtStart)
                     FARDebugAndSettings.ToggleModelOptions();
             }
         }
+
+        // every model option's value, to compare
+        private static string ModelOptionsText() =>
+            string.Join(", ", ModelOptions.All.Select(o => o.IsNumber ? $"{o.Name}={o.Number:R}" : $"{o.Name}={o.Value}"));
 
         // ------------------------------------------------------------------------------------------ Aerodynamic Failure tab
 
