@@ -223,6 +223,7 @@ namespace FerramAerospaceResearch.Changelog
                                                   false,
                                                   HighLogic.UISkin);
             dialog.StartCoroutine(ScrollToTop(dialog));
+            dialog.gameObject.AddComponent<MainMenuLock>();
         }
 
         // a new scroll list opens part way down its content
@@ -237,6 +238,28 @@ namespace FerramAerospaceResearch.Changelog
                 Canvas.ForceUpdateCanvases();
                 foreach (ScrollRect scrollRect in popup.GetComponentsInChildren<ScrollRect>())
                     scrollRect.verticalNormalizedPosition = 1;
+            }
+        }
+
+        /// <summary>
+        /// The main menu's buttons while the popup is open, as for stock's dialogs there: they take clicks through it
+        /// (OnMouseDown, not the UI's events), such as the click that brings the game back after "Full changelog"
+        /// opened the browser, which landed on Credits. Released with the popup, closed or gone with the scene.
+        /// </summary>
+        private class MainMenuLock : MonoBehaviour
+        {
+            // one per popup: a replaced popup is destroyed after the next one locks
+            private string lockId;
+
+            private void Awake()
+            {
+                lockId = "FARChangelog" + GetInstanceID();
+                InputLockManager.SetControlLock(ControlTypes.MAIN_MENU, lockId);
+            }
+
+            private void OnDestroy()
+            {
+                InputLockManager.RemoveControlLock(lockId);
             }
         }
     }
