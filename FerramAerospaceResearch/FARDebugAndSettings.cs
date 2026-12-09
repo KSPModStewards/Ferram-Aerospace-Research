@@ -981,6 +981,14 @@ namespace FerramAerospaceResearch
                 GUILayout.Toggle(FARDebugValues.DebugTools,
                                  "Show Debug and Experimental Tools (Exposure Debug, Flight Assistance)",
                                  thisStyle);
+            Changelog.ChangelogState.ShowOnUpdate =
+                GUILayout.Toggle(Changelog.ChangelogState.ShowOnUpdate, "Show Changes After FAR Updates", thisStyle);
+            if (GUILayout.Button("What's New in " + Version.ShortString))
+            {
+                // this window draws over the popup's UI
+                ForceCloseDebugWindow();
+                Changelog.ChangelogPopup.ShowCurrent();
+            }
             if (ToolbarManager.ToolbarAvailable)
             {
                 bool tmp = FARDebugValues.useBlizzyToolbar;
