@@ -181,14 +181,11 @@ namespace FerramAerospaceResearch.KspTests
         public static IEnumerator Perf_Concorde_Options(TestContext ctx) =>
             Options(ctx, RealAircraftData.Concorde, new[] { (0.9, 9000.0, 4.0), (2.0, 16000.0, 4.0) });
 
-        // the options Recommended turns on and upstream leaves off (FARDebugValues fields)
+        // the options Recommended turns on and upstream leaves off (FARDebugValues fields): its group but the whole-wing
+        // aspect ratio, upstream's own
         private static readonly string[] OptionFields =
-        {
-            "datcomAerodynamicCenter", "wingDownwash", "supersonicWingBody", "supersonicBodyLift", "planformEdge", "flatBodyWing",
-            "newtonianDetachedWing", "supersonicPlateDrag", "wettedFriction", "wingWaveDrag", "supersonicWingLift", "modelFixes",
-            "linearFlapLift", "newtonianBodyCrossflow", "slenderBodyLift", "subsonicBaseDrag", "crossflowFiniteLength",
-            "crossflowFaceNormal", "rocketBellPlume", "airBreathingFlow", "bodySonicPressure", "transonicRise",
-        };
+            ModelOptions.GetGroup(typeof(RecommendedOptions)).Options.Select(o => o.Name)
+                        .Where(n => n != nameof(FARDebugValues.wholeWingAspectRatio)).ToArray();
 
         /// <summary>
         /// Each option's cost: at each condition, each option on (as the run's params have it) then off, the craft voxelized

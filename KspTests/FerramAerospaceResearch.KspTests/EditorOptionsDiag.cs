@@ -65,9 +65,8 @@ namespace FerramAerospaceResearch.KspTests
             }
         }
 
-        private static bool Model(string name) =>
-            name != "allowStructuralFailures" && name != "showMomentArrows" && name != "useBlizzyToolbar" &&
-            name != "aeroFailureExplosions";
+        // a model option's field (ModelOptions), not one of the debug window's settings
+        private static bool Model(string name) => ModelOptions.Get(name) != null;
 
         private static void Record(TestContext ctx, string what)
         {

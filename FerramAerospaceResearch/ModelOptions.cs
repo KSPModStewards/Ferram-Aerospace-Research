@@ -1,0 +1,567 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Reflection;
+using UnityEngine;
+
+namespace FerramAerospaceResearch
+{
+    /// <summary>
+    ///     A model option: a static bool or double field or property that the model options window shows (a toggle, or
+    ///     for a double a slider), the save keeps (under the member's name) and a save without it starts at the member's
+    ///     initial value. Declared once, on the member, in any file of FAR's: the window, the save and the load find it
+    ///     (ModelOptions), so an option added in one place touches no list shared with other options.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
+    public sealed class ModelOptionAttribute : Attribute
+    {
+        public ModelOptionAttribute(string title, string whenOn, string whenOff)
+        {
+            Title = title;
+            WhenOn = whenOn;
+            WhenOff = whenOff;
+        }
+
+        /// <summary>The toggle's text; for a double the slider's label, a format with its value as {0}</summary>
+        public string Title { get; }
+
+        /// <summary>What the model does with the option on (a double: above Min), shown under the toggle</summary>
+        public string WhenOn { get; }
+
+        /// <summary>What it does with the option off (a double: at Min), shown under the toggle</summary>
+        public string WhenOff { get; }
+
+        /// <summary>A double's range (a save's value is held to it)</summary>
+        public double Min { get; set; }
+
+        public double Max { get; set; } = 1;
+
+        /// <summary>A double's step on the slider; 0: none</summary>
+        public double Step { get; set; }
+
+        /// <summary>The group it is drawn in: a class marked ModelOptionGroup; none: drawn after the groups</summary>
+        public Type Group { get; set; }
+
+        /// <summary>Its place in its group, low first (then by name)</summary>
+        public int Order { get; set; }
+
+        /// <summary>
+        ///     A static method without parameters called after the option is switched in the window, before
+        ///     FARDebugValues.ModelChanged: a method of ChangedIn, else of the declaring type
+        /// </summary>
+        public string Changed { get; set; }
+
+        public Type ChangedIn { get; set; }
+
+        /// <summary>
+        ///     A static field, property or parameterless method of DefaultIn, else of the declaring type, giving the
+        ///     option's default (a setting read at load); none: the member's initial value
+        /// </summary>
+        public string Default { get; set; }
+
+        public Type DefaultIn { get; set; }
+    }
+
+    /// <summary>
+    ///     A group of model options in the window, on the (empty) class its options name as their Group: its title and a
+    ///     note under it, in order (low first, then by the class's name). Declared once, in any file
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Class)]
+    public sealed class ModelOptionGroupAttribute : Attribute
+    {
+        public ModelOptionGroupAttribute(string title)
+        {
+            Title = title;
+        }
+
+        public string Title { get; }
+
+        /// <summary>The note under the title (with Switch: while the group is on)</summary>
+        public string Note { get; set; }
+
+        public int Order { get; set; }
+
+        /// <summary>
+        ///     The title a toggle for the whole group: off, every option in it off (the old model), each one's own setting
+        ///     kept for when the group is on again. Saved under SaveKey, the options' own settings beside it
+        /// </summary>
+        public bool Switch { get; set; }
+
+        /// <summary>With Switch: the note while the group is off</summary>
+        public string NoteOff { get; set; }
+
+        /// <summary>With Switch: the save's key for the group's switch; none: the class's name</summary>
+        public string SaveKey { get; set; }
+    }
+
+    /// <summary>
+    ///     The model options checked against flight and wind-tunnel data on real craft: on by default, switched off
+    ///     together by the group's toggle
+    /// </summary>
+    [ModelOptionGroup("Recommended",
+                      Note = "Checked against flight and wind-tunnel data on real craft; on by default.",
+                      NoteOff = "All off: the old model throughout. Each option's own setting is kept for when the " +
+                                "group is turned on again.",
+                      Switch = true,
+                      SaveKey = "recommendedOptions")]
+    public sealed class RecommendedOptions
+    {
+    }
+
+    /// <summary>A group of model options (ModelOptionGroupAttribute), its options and, with Switch, whether it is on</summary>
+    public sealed class ModelOptionGroup
+    {
+        internal ModelOptionGroup(Type type, ModelOptionGroupAttribute info)
+        {
+            Type = type;
+            Info = info;
+        }
+
+        public Type Type { get; }
+        public ModelOptionGroupAttribute Info { get; }
+        public List<ModelOption> Options { get; } = new List<ModelOption>();
+
+        public string SaveKey => string.IsNullOrEmpty(Info.SaveKey) ? Type.Name : Info.SaveKey;
+
+        /// <summary>The group on (always, unless it has Switch)</summary>
+        public bool On { get; private set; } = true;
+
+        /// <summary>Switched as from the window: every changed option's Changed method, then FARDebugValues.ModelChanged</summary>
+        public void Switch(bool on)
+        {
+            if (!Info.Switch || on == On)
+                return;
+            var before = Options.Select(o => o.Value).ToList();
+            Load(on);
+            var called = new HashSet<string>();
+            for (int i = 0; i < Options.Count; i++)
+                if (Options[i].Value != before[i])
+                    Options[i].CallChanged(called);
+            FARDebugValues.OnModelChanged();
+        }
+
+        /// <summary>Switched as from a save: nothing else told</summary>
+        public void Load(bool on)
+        {
+            if (!Info.Switch || on == On)
+                return;
+            On = on;
+            foreach (ModelOption o in Options)
+                o.GroupSwitched(on);
+        }
+
+        internal void Reset()
+        {
+            On = true;
+        }
+    }
+
+    /// <summary>One model option (ModelOptionAttribute) and its member</summary>
+    public sealed class ModelOption
+    {
+        private readonly Func<object> get;
+        private readonly Action<object> set;
+        private readonly Func<object> defaultValue;
+        private readonly MethodInfo changed;
+
+        // its own setting while its group is switched off (its value false then)
+        private bool kept;
+
+        internal ModelOption(MemberInfo member, ModelOptionAttribute a, ModelOptionGroup group)
+        {
+            Member = member;
+            Attribute = a;
+            GroupState = group;
+            Type type = member.DeclaringType;
+            switch (member)
+            {
+                case FieldInfo f:
+                    IsNumber = f.FieldType == typeof(double);
+                    get = () => f.GetValue(null);
+                    set = v => f.SetValue(null, v);
+                    break;
+                case PropertyInfo p:
+                    IsNumber = p.PropertyType == typeof(double);
+                    get = () => p.GetValue(null, null);
+                    set = v => p.SetValue(null, v, null);
+                    break;
+            }
+
+            object initial = get();
+            defaultValue = string.IsNullOrEmpty(a.Default)
+                               ? () => initial
+                               : ValueGetter(a.DefaultIn ?? type, a.Default, IsNumber ? typeof(double) : typeof(bool), member);
+
+            if (!string.IsNullOrEmpty(a.Changed))
+            {
+                Type changedIn = a.ChangedIn ?? type;
+                changed = changedIn.GetMethod(a.Changed,
+                                              BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic,
+                                              null,
+                                              Type.EmptyTypes,
+                                              null) ??
+                          throw new ArgumentException($"Model option {Name}: no static {changedIn.Name}.{a.Changed}()");
+            }
+        }
+
+        public MemberInfo Member { get; }
+        public ModelOptionAttribute Attribute { get; }
+
+        /// <summary>The key it is saved under: the member's name</summary>
+        public string Name => Member.Name;
+
+        public string Title => Attribute.Title;
+
+        /// <summary>Its group's class; null: none</summary>
+        public Type Group => Attribute.Group;
+
+        /// <summary>Its group; null: none</summary>
+        public ModelOptionGroup GroupState { get; }
+
+        /// <summary>Its group's title, note and order; null: none</summary>
+        public ModelOptionGroupAttribute GroupInfo => GroupState?.Info;
+
+        /// <summary>A double, a slider; else a bool, a toggle</summary>
+        public bool IsNumber { get; }
+
+        /// <summary>The value the model uses (a bool option's)</summary>
+        public bool Value
+        {
+            get { return (bool)get(); }
+        }
+
+        /// <summary>Its own setting: its value, or while its group is switched off the setting kept for it</summary>
+        public bool Chosen
+        {
+            get { return GroupState == null || GroupState.On ? (bool)get() : kept; }
+        }
+
+        public bool Default
+        {
+            get { return (bool)defaultValue(); }
+        }
+
+        /// <summary>A double option's value</summary>
+        public double Number
+        {
+            get { return (double)get(); }
+        }
+
+        public double DefaultNumber
+        {
+            get { return (double)defaultValue(); }
+        }
+
+        /// <summary>A double option set as from the window (held to its range): as Switch</summary>
+        public void SetNumber(double value)
+        {
+            value = Clamp(value);
+            if (value == Number)
+                return;
+            set(value);
+            CallChanged(null);
+            FARDebugValues.OnModelChanged();
+        }
+
+        /// <summary>A double option from a save (held to its range): nothing else told</summary>
+        public void LoadNumber(double value)
+        {
+            set(Clamp(value));
+        }
+
+        private double Clamp(double v)
+        {
+            return Math.Max(Attribute.Min, Math.Min(Attribute.Max, v));
+        }
+
+        /// <summary>
+        ///     Set as from the window: its Changed method called, then FARDebugValues.ModelChanged. While its group is off
+        ///     only its own setting changes (the model's value stays off)
+        /// </summary>
+        public void Switch(bool value)
+        {
+            if (GroupState != null && !GroupState.On)
+            {
+                kept = value;
+                return;
+            }
+
+            if (value == (bool)get())
+                return;
+            set(value);
+            CallChanged(null);
+            FARDebugValues.OnModelChanged();
+        }
+
+        /// <summary>Its own setting from a save (its group's switch is loaded after): nothing else told</summary>
+        public void Load(bool value)
+        {
+            set(value);
+        }
+
+        internal void GroupSwitched(bool on)
+        {
+            if (on)
+            {
+                set(kept);
+                return;
+            }
+
+            kept = (bool)get();
+            set(false);
+        }
+
+        // its Changed method, once per method in a group's switch
+        internal void CallChanged(HashSet<string> called)
+        {
+            if (changed == null)
+                return;
+            if (called != null && !called.Add(changed.DeclaringType?.FullName + "." + changed.Name))
+                return;
+            changed.Invoke(null, null);
+        }
+
+        private static Func<object> ValueGetter(Type type, string name, Type valueType, MemberInfo option)
+        {
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+            FieldInfo f = type.GetField(name, flags);
+            if (f != null && f.FieldType == valueType)
+                return () => f.GetValue(null);
+            PropertyInfo p = type.GetProperty(name, flags);
+            if (p != null && p.PropertyType == valueType)
+                return () => p.GetValue(null, null);
+            MethodInfo m = type.GetMethod(name, flags, null, Type.EmptyTypes, null);
+            if (m != null && m.ReturnType == valueType)
+                return () => m.Invoke(null, null);
+            throw new ArgumentException($"Model option {option.Name}: no static {valueType.Name} {type.Name}.{name}");
+        }
+    }
+
+    /// <summary>
+    ///     Every model option of FAR's (ModelOptionAttribute), found once on first use, with their initial values taken
+    ///     then as their defaults; the window's toggles and the save's values made from them
+    /// </summary>
+    public static class ModelOptions
+    {
+        private static List<ModelOption> all;
+        private static List<ModelOptionGroup> groups;
+
+        /// <summary>The options in the window's order: by group, then ungrouped, each by Order then name</summary>
+        public static IReadOnlyList<ModelOption> All
+        {
+            get
+            {
+                if (all == null)
+                    Find();
+                return all;
+            }
+        }
+
+        /// <summary>The groups that have options, in the window's order</summary>
+        public static IReadOnlyList<ModelOptionGroup> Groups
+        {
+            get
+            {
+                if (all == null)
+                    Find();
+                return groups;
+            }
+        }
+
+        public static ModelOption Get(string name)
+        {
+            return All.FirstOrDefault(o => o.Name == name);
+        }
+
+        public static ModelOptionGroup GetGroup(Type type)
+        {
+            return Groups.FirstOrDefault(g => g.Type == type);
+        }
+
+        /// <summary>Each option's own setting from the node, those it lacks at their defaults; then the groups' switches</summary>
+        public static void Load(ConfigNode node)
+        {
+            foreach (ModelOptionGroup g in Groups)
+                g.Reset();
+            foreach (ModelOption o in All)
+                if (o.IsNumber)
+                    o.LoadNumber(ReadDouble(node, o.Name, o.DefaultNumber));
+                else
+                    o.Load(ReadBool(node, o.Name, o.Default));
+            foreach (ModelOptionGroup g in Groups)
+                if (g.Info.Switch)
+                    g.Load(ReadBool(node, g.SaveKey, true));
+        }
+
+        /// <summary>Each option's own setting, and the groups' switches</summary>
+        public static void Save(ConfigNode node)
+        {
+            foreach (ModelOption o in All)
+                if (o.IsNumber)
+                    node.AddValue(o.Name, o.Number.ToString("R", CultureInfo.InvariantCulture));
+                else
+                    node.AddValue(o.Name, o.Chosen);
+            foreach (ModelOptionGroup g in Groups)
+                if (g.Info.Switch)
+                    node.AddValue(g.SaveKey, g.On);
+        }
+
+        /// <summary>The window's toggles, group by group</summary>
+        public static void Draw()
+        {
+            bool open = false;
+            bool guiEnabled = GUI.enabled;
+            ModelOptionGroup group = null;
+            foreach (ModelOption o in All)
+            {
+                if (!open || o.GroupState != group)
+                {
+                    if (open)
+                        EndGroup(guiEnabled);
+                    open = true;
+                    group = o.GroupState;
+                    BeginGroup(group, guiEnabled);
+                }
+
+                if (o.IsNumber)
+                {
+                    ModelOptionAttribute a = o.Attribute;
+                    GUILayout.Label(string.Format(o.Title, o.Number));
+                    double x = GUILayout.HorizontalSlider((float)o.Number, (float)a.Min, (float)a.Max);
+                    if (a.Step > 0)
+                        x = a.Min + Math.Round((x - a.Min) / a.Step) * a.Step;
+                    GUILayout.Label(x > a.Min ? a.WhenOn : a.WhenOff);
+                    if (Math.Abs(x - o.Number) > 1e-9)
+                        o.SetNumber(x);
+                    continue;
+                }
+
+                bool v = GUILayout.Toggle(o.Chosen, o.Title);
+                GUILayout.Label(v ? o.Attribute.WhenOn : o.Attribute.WhenOff);
+                if (v != o.Chosen)
+                    o.Switch(v);
+            }
+
+            if (open)
+                EndGroup(guiEnabled);
+        }
+
+        private static void BeginGroup(ModelOptionGroup group, bool guiEnabled)
+        {
+            GUILayout.BeginVertical(GUI.skin.box);
+            if (group == null)
+                return;
+            ModelOptionGroupAttribute info = group.Info;
+            if (info.Switch)
+            {
+                bool on = GUILayout.Toggle(group.On, info.Title, GroupToggleStyle);
+                if (on != group.On)
+                    group.Switch(on);
+            }
+            else
+            {
+                GUILayout.Label(info.Title, GroupTitleStyle);
+            }
+
+            string note = group.On || string.IsNullOrEmpty(info.NoteOff) ? info.Note : info.NoteOff;
+            if (!string.IsNullOrEmpty(note))
+                GUILayout.Label(note);
+            GUI.enabled = guiEnabled && group.On;
+        }
+
+        private static void EndGroup(bool guiEnabled)
+        {
+            GUI.enabled = guiEnabled;
+            GUILayout.EndVertical();
+        }
+
+        private static bool ReadBool(ConfigNode node, string key, bool fallback)
+        {
+            return node != null && node.HasValue(key) && bool.TryParse(node.GetValue(key), out bool v) ? v : fallback;
+        }
+
+        private static double ReadDouble(ConfigNode node, string key, double fallback)
+        {
+            return node != null &&
+                   node.HasValue(key) &&
+                   double.TryParse(node.GetValue(key), NumberStyles.Float, CultureInfo.InvariantCulture, out double v)
+                       ? v
+                       : fallback;
+        }
+
+        private static GUIStyle groupTitleStyle;
+        private static GUIStyle groupToggleStyle;
+
+        private static GUIStyle GroupTitleStyle
+        {
+            get { return groupTitleStyle ??= new GUIStyle(GUI.skin.label) {fontStyle = FontStyle.Bold}; }
+        }
+
+        private static GUIStyle GroupToggleStyle
+        {
+            get { return groupToggleStyle ??= new GUIStyle(GUI.skin.toggle) {fontStyle = FontStyle.Bold}; }
+        }
+
+        private static void Find()
+        {
+            Assembly asm = typeof(ModelOptions).Assembly;
+            Type[] types;
+            try
+            {
+                types = asm.GetTypes();
+            }
+            catch (ReflectionTypeLoadException e)
+            {
+                types = e.Types.Where(t => t != null).ToArray();
+            }
+
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic |
+                                       BindingFlags.DeclaredOnly;
+            var byType = new Dictionary<Type, ModelOptionGroup>();
+            var found = new List<ModelOption>();
+            foreach (Type t in types)
+            foreach (MemberInfo m in t.GetFields(flags).Cast<MemberInfo>().Concat(t.GetProperties(flags)))
+            {
+                if (!(m.GetCustomAttributes(typeof(ModelOptionAttribute), false).FirstOrDefault() is ModelOptionAttribute a))
+                    continue;
+                Type mt = m is FieldInfo f ? f.FieldType : ((PropertyInfo)m).PropertyType;
+                if (mt != typeof(bool) && mt != typeof(double))
+                    throw new ArgumentException($"Model option {t.Name}.{m.Name} is neither a bool nor a double");
+                ModelOptionGroup group = null;
+                if (a.Group != null && !byType.TryGetValue(a.Group, out group))
+                {
+                    var info = a.Group.GetCustomAttributes(typeof(ModelOptionGroupAttribute), false).FirstOrDefault() as
+                                   ModelOptionGroupAttribute ??
+                               throw new ArgumentException($"Model option {m.Name}: its group {a.Group.Name} is not marked ModelOptionGroup");
+                    byType[a.Group] = group = new ModelOptionGroup(a.Group, info);
+                }
+
+                if (mt == typeof(double) && group != null && group.Info.Switch)
+                    throw new ArgumentException($"Model option {m.Name}: a double can't be in a switched group");
+                var option = new ModelOption(m, a, group);
+                group?.Options.Add(option);
+                found.Add(option);
+            }
+
+            // the groups by their Order and class name, then the ungrouped
+            all = found.OrderBy(o => o.Group == null)
+                       .ThenBy(o => o.GroupInfo?.Order ?? 0)
+                       .ThenBy(o => o.Group?.FullName ?? "", StringComparer.Ordinal)
+                       .ThenBy(o => o.Attribute.Order)
+                       .ThenBy(o => o.Name, StringComparer.Ordinal)
+                       .ToList();
+            groups = all.Select(o => o.GroupState).Where(g => g != null).Distinct().ToList();
+            foreach (ModelOptionGroup g in groups)
+                g.Options.Sort((x, y) => all.IndexOf(x).CompareTo(all.IndexOf(y)));
+
+            var names = new HashSet<string>();
+            foreach (ModelOption o in all)
+                if (!names.Add(o.Name))
+                    throw new ArgumentException($"Two model options are named {o.Name}: they would share a save key");
+            foreach (ModelOptionGroup g in groups.Where(g => g.Info.Switch))
+                if (!names.Add(g.SaveKey))
+                    throw new ArgumentException($"Model option group {g.Type.Name}'s save key {g.SaveKey} is taken");
+        }
+    }
+}
