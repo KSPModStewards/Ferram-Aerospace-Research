@@ -138,6 +138,8 @@ namespace FerramAerospaceResearch.KspTests
         /// Every model option (ModelOptionAttribute, wherever declared) is in the model options window under its group's
         /// title and note, its toggle switching it and announcing the change; the save has each under its member's name; a save with each flipped
         /// loads them flipped, and one without them loads their defaults (their initial values unless they name one).
+        /// A switched group's toggle turns its options off and back to their own settings, kept meanwhile and saved
+        /// with the switch.
         /// </summary>
         [UITest(Kind = "Check", StartsAt = StartState.SpaceCenter, TimeoutSec = 600)]
         public static IEnumerator Settings_EveryModelOptionInTheWindowAndTheSave(TestContext ctx)
@@ -153,6 +155,10 @@ namespace FerramAerospaceResearch.KspTests
             FARDebugValues.ModelChanged += onModelChanged;
             try
             {
+                // the switched groups on, so each option's toggle sets the model's value
+                foreach (ModelOptionGroup g in ModelOptions.Groups)
+                    g.Load(true);
+
                 ctx.Step("Each option's toggle in the model options window, flipped and back");
                 if (!ModelOptionsOpen)
                     FARDebugAndSettings.ToggleModelOptions();
@@ -193,6 +199,51 @@ namespace FerramAerospaceResearch.KspTests
                 ModelOptions.Load(new ConfigNode("SCENARIO"));
                 foreach (ModelOption o in options)
                     Assert.Equal(o.Default, o.Value, $"{o.Name} at its default from a save without it");
+
+                foreach (ModelOptionGroup g in ModelOptions.Groups.Where(g => g.Info.Switch))
+                {
+                    ctx.Step($"The {g.Info.Title} group switched off and on, in the window and through the save");
+                    Assert.True(g.On, $"{g.Info.Title} on from a save without its switch");
+                    // its options' own settings, alternating, so both kinds are kept
+                    var own = new Dictionary<string, bool>();
+                    for (int i = 0; i < g.Options.Count; i++)
+                    {
+                        g.Options[i].Load(i % 2 == 0);
+                        own[g.Options[i].Name] = i % 2 == 0;
+                    }
+
+                    int before = modelChanges;
+                    yield return Imgui.Toggle(g.Info.Title, false, ModelWindow);
+                    Assert.False(g.On, $"{g.Info.Title} off by its toggle");
+                    Assert.True(modelChanges > before, $"{g.Info.Title}'s switch announced");
+                    if (!string.IsNullOrEmpty(g.Info.NoteOff))
+                        yield return Imgui.WaitVisible(g.Info.NoteOff, ModelWindow, 5);
+                    foreach (ModelOption o in g.Options)
+                    {
+                        Assert.False(o.Value, $"{o.Name} off with its group");
+                        Assert.Equal(own[o.Name], o.Chosen, $"{o.Name}'s own setting kept while its group is off");
+                    }
+
+                    var off = new ConfigNode("SCENARIO");
+                    ModelOptions.Save(off);
+                    Assert.Equal("False", off.GetValue(g.SaveKey), $"{g.Info.Title}'s switch in the save ({g.SaveKey})");
+                    foreach (ModelOption o in g.Options)
+                        Assert.Equal(own[o.Name], bool.Parse(off.GetValue(o.Name)), $"{o.Name}'s own setting in the save");
+
+                    ModelOptions.Load(new ConfigNode("SCENARIO"));
+                    ModelOptions.Load(off);
+                    Assert.False(g.On, $"{g.Info.Title} off after loading the save");
+                    foreach (ModelOption o in g.Options)
+                    {
+                        Assert.False(o.Value, $"{o.Name} off after loading the save");
+                        Assert.Equal(own[o.Name], o.Chosen, $"{o.Name}'s own setting after loading the save");
+                    }
+
+                    yield return Imgui.Toggle(g.Info.Title, true, ModelWindow);
+                    Assert.True(g.On, $"{g.Info.Title} on again by its toggle");
+                    foreach (ModelOption o in g.Options)
+                        Assert.Equal(own[o.Name], o.Value, $"{o.Name} back to its own setting");
+                }
             }
             finally
             {

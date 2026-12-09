@@ -727,6 +727,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Whole-wing aspect ratio",
                      "Each wing panel takes the aspect ratio of the whole wing it is part of.",
                      "Each wing panel keeps its own aspect ratio (old behavior).",
+                     Group = typeof(RecommendedOptions), Order = 10,
                      ChangedIn = typeof(FARWingInteraction), Changed = nameof(FARWingInteraction.InvalidateWingGroups))]
         public static bool wholeWingAspectRatio = true;
 
