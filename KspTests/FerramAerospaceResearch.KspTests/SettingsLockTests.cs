@@ -77,6 +77,8 @@ namespace FerramAerospaceResearch.KspTests
                     FARDebugAndSettings.ToggleModelOptions();
                 yield return Imgui.WaitWindow(ModelWindow);
                 Assert.False(Locked(ModelLock), "not locked with the mouse away");
+                // the window fits its options from its second frame (the first, before they are measured, is taller)
+                yield return Wait.Frames(3);
                 Rect model = (Rect)GetStatic(typeof(FARDebugAndSettings), "modelWinPos");
                 yield return Imgui.Hover(model.center);
                 yield return Wait.Until(() => Locked(ModelLock), 10, "the Space Center locked under the model options", shot: false);
@@ -143,6 +145,7 @@ namespace FerramAerospaceResearch.KspTests
         [UITest(Kind = "Check", StartsAt = StartState.Sph, Craft = Far.Plane, TimeoutSec = 600)]
         public static IEnumerator Settings_ModelOptionsLockTheEditorAndRecomputeComponents(TestContext ctx)
         {
+            ConfigNode options = Far.ModelOptionsNow();
             bool whole = FARDebugValues.wholeWingAspectRatio;
             try
             {
@@ -153,9 +156,8 @@ namespace FerramAerospaceResearch.KspTests
                 yield return Wait.Until(() => !Get<bool>(comp, "dirty"), 15, "the Components tab computed", shot: false);
                 if (!whole)
                 {
-                    FARDebugValues.wholeWingAspectRatio = true;
-                    ferram4.FARWingInteraction.InvalidateWingGroups();
-                    FARDebugValues.OnModelChanged();
+                    // (off on its own or with the Recommended group): on, its group on
+                    Far.SetModelOption(nameof(FARDebugValues.wholeWingAspectRatio), true);
                     yield return Far.Revoxelize("whole-wing aspect ratio on");
                 }
 
@@ -163,6 +165,8 @@ namespace FerramAerospaceResearch.KspTests
                 if (!ModelOptionsOpen)
                     FARDebugAndSettings.ToggleModelOptions();
                 yield return Imgui.WaitWindow(ModelWindow);
+                // the window fits its options from its second frame (the first, before they are measured, is taller)
+                yield return Wait.Frames(3);
                 Rect model = (Rect)GetStatic(typeof(FARDebugAndSettings), "modelWinPos");
                 yield return Imgui.Hover(model.center);
                 yield return Wait.Until(() => Locked(ModelLock), 10, "the editor locked under the model options", shot: false);
@@ -188,12 +192,7 @@ namespace FerramAerospaceResearch.KspTests
                 Imgui.ReleasePointer();
                 if (ModelOptionsOpen)
                     FARDebugAndSettings.ToggleModelOptions();
-                if (FARDebugValues.wholeWingAspectRatio != whole)
-                {
-                    FARDebugValues.wholeWingAspectRatio = whole;
-                    ferram4.FARWingInteraction.InvalidateWingGroups();
-                    FARDebugValues.OnModelChanged();
-                }
+                ModelOptions.Restore(options);
 
                 EditorWindow.CloseWindow();
             }
