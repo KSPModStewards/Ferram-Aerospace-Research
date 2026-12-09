@@ -75,6 +75,7 @@ namespace FerramAerospaceResearch
         private static Rect modelWinPos = new Rect(80, 120, 520, 100);
         private static Vector2 modelScroll;
         private static GUIStyle groupTitleStyle;
+        private static GUIStyle groupToggleStyle;
 
         private static readonly string[] MenuTab_str =
         {
@@ -280,8 +281,15 @@ namespace FerramAerospaceResearch
             modelScroll = GUILayout.BeginScrollView(modelScroll, GUILayout.Height(Screen.height * 0.7f));
 
             GUILayout.BeginVertical(GUI.skin.box);
-            GUILayout.Label("Recommended", GroupTitleStyle);
-            GUILayout.Label("Checked against flight and wind-tunnel data on real craft; on by default.");
+            bool groupOn = GUILayout.Toggle(FARDebugValues.RecommendedOn, "Recommended", GroupToggleStyle);
+            if (groupOn != FARDebugValues.RecommendedOn)
+                FARDebugValues.SetRecommended(groupOn);
+            GUILayout.Label(groupOn
+                                ? "Checked against flight and wind-tunnel data on real craft; on by default."
+                                : "All off: the old model throughout. Each option's own setting is kept for when the " +
+                                  "group is turned on again.");
+            bool guiEnabled = GUI.enabled;
+            GUI.enabled = guiEnabled && groupOn;
 
             bool whole = OptionToggle(FARDebugValues.wholeWingAspectRatio,
                                       "Whole-wing aspect ratio",
@@ -536,6 +544,7 @@ namespace FerramAerospaceResearch
                 FARDebugValues.OnModelChanged();
             }
 
+            GUI.enabled = guiEnabled;
             GUILayout.EndVertical();
 
             GUILayout.BeginVertical(GUI.skin.box);
@@ -675,6 +684,9 @@ namespace FerramAerospaceResearch
 
         private static GUIStyle GroupTitleStyle =>
             groupTitleStyle ??= new GUIStyle(GUI.skin.label) {fontStyle = FontStyle.Bold};
+
+        private static GUIStyle GroupToggleStyle =>
+            groupToggleStyle ??= new GUIStyle(GUI.skin.toggle) {fontStyle = FontStyle.Bold};
 
         // a model option's toggle and what its current setting does
         private static bool OptionToggle(bool value, string title, string whenOn, string whenOff)
@@ -1103,6 +1115,8 @@ namespace FerramAerospaceResearch
             else
                 FARDebugValues.linearFlapLift = true;
 
+            FARDebugValues.LoadRecommended(ReadBool(node, "recommendedOptions", true));
+
             if (node.HasValue("debugTools") && bool.TryParse(node.GetValue("debugTools"), out tmp))
                 FARDebugValues.DebugTools = tmp;
             else
@@ -1135,40 +1149,41 @@ namespace FerramAerospaceResearch
             node.AddValue("showMomentArrows", FARDebugValues.showMomentArrows);
             node.AddValue("useBlizzyToolbar", FARDebugValues.useBlizzyToolbar & ToolbarManager.ToolbarAvailable);
             node.AddValue("aeroFailureExplosions", FARDebugValues.aeroFailureExplosions);
-            node.AddValue("wholeWingAspectRatio", FARDebugValues.wholeWingAspectRatio);
-            node.AddValue("newtonianBodyCrossflow", FARDebugValues.newtonianBodyCrossflow);
-            node.AddValue("datcomAerodynamicCenter", FARDebugValues.datcomAerodynamicCenter);
-            node.AddValue("wingDownwash", FARDebugValues.wingDownwash);
+            node.AddValue("wholeWingAspectRatio", FARDebugValues.Chosen(nameof(FARDebugValues.wholeWingAspectRatio)));
+            node.AddValue("newtonianBodyCrossflow", FARDebugValues.Chosen(nameof(FARDebugValues.newtonianBodyCrossflow)));
+            node.AddValue("datcomAerodynamicCenter", FARDebugValues.Chosen(nameof(FARDebugValues.datcomAerodynamicCenter)));
+            node.AddValue("wingDownwash", FARDebugValues.Chosen(nameof(FARDebugValues.wingDownwash)));
             node.AddValue("combinedChordCenter", FARDebugValues.combinedChordCenter);
-            node.AddValue("slenderBodyLift", FARDebugValues.slenderBodyLift);
+            node.AddValue("slenderBodyLift", FARDebugValues.Chosen(nameof(FARDebugValues.slenderBodyLift)));
             node.AddValue("supersonicBodyStrip", FARDebugValues.supersonicBodyStrip);
-            node.AddValue("supersonicWingBody", FARDebugValues.supersonicWingBody);
-            node.AddValue("supersonicBodyLift", FARDebugValues.supersonicBodyLift);
-            node.AddValue("planformEdge", FARDebugValues.planformEdge);
-            node.AddValue("flatBodyWing", FARDebugValues.flatBodyWing);
+            node.AddValue("supersonicWingBody", FARDebugValues.Chosen(nameof(FARDebugValues.supersonicWingBody)));
+            node.AddValue("supersonicBodyLift", FARDebugValues.Chosen(nameof(FARDebugValues.supersonicBodyLift)));
+            node.AddValue("planformEdge", FARDebugValues.Chosen(nameof(FARDebugValues.planformEdge)));
+            node.AddValue("flatBodyWing", FARDebugValues.Chosen(nameof(FARDebugValues.flatBodyWing)));
             node.AddValue("rigidVoxelPose", FARDebugValues.rigidVoxelPose);
             node.AddValue("intakeBodyLift", FARDebugValues.intakeBodyLift);
             node.AddValue("supersonicWakeDownwash", FARDebugValues.supersonicWakeDownwash);
             node.AddValue("bodySectionAxes", FARDebugValues.bodySectionAxes);
             node.AddValue("supersonicDragSlopes", FARDebugValues.supersonicDragSlopes);
-            node.AddValue("newtonianDetachedWing", FARDebugValues.newtonianDetachedWing);
-            node.AddValue("subsonicBaseDrag", FARDebugValues.subsonicBaseDrag);
-            node.AddValue("supersonicPlateDrag", FARDebugValues.supersonicPlateDrag);
-            node.AddValue("crossflowFiniteLength", FARDebugValues.crossflowFiniteLength);
-            node.AddValue("rocketBellPlume", FARDebugValues.rocketBellPlume);
-            node.AddValue("crossflowFaceNormal", FARDebugValues.crossflowFaceNormal);
+            node.AddValue("newtonianDetachedWing", FARDebugValues.Chosen(nameof(FARDebugValues.newtonianDetachedWing)));
+            node.AddValue("subsonicBaseDrag", FARDebugValues.Chosen(nameof(FARDebugValues.subsonicBaseDrag)));
+            node.AddValue("supersonicPlateDrag", FARDebugValues.Chosen(nameof(FARDebugValues.supersonicPlateDrag)));
+            node.AddValue("crossflowFiniteLength", FARDebugValues.Chosen(nameof(FARDebugValues.crossflowFiniteLength)));
+            node.AddValue("rocketBellPlume", FARDebugValues.Chosen(nameof(FARDebugValues.rocketBellPlume)));
+            node.AddValue("crossflowFaceNormal", FARDebugValues.Chosen(nameof(FARDebugValues.crossflowFaceNormal)));
             node.AddValue("schlichtingFriction", FARDebugValues.schlichtingFriction);
             node.AddValue("supersonicBases", FARDebugValues.supersonicBases);
             node.AddValue("nearFieldCp", FARDebugValues.nearFieldCp);
             node.AddValue("localInclination", FARDebugValues.localInclination);
-            node.AddValue("airBreathingFlow", FARDebugValues.airBreathingFlow);
-            node.AddValue("wettedFriction", FARDebugValues.wettedFriction);
-            node.AddValue("bodySonicPressure", FARDebugValues.bodySonicPressure);
-            node.AddValue("transonicRise", FARDebugValues.transonicRise);
-            node.AddValue("wingWaveDrag", FARDebugValues.wingWaveDrag);
-            node.AddValue("supersonicWingLift", FARDebugValues.supersonicWingLift);
-            node.AddValue("modelFixes", FARDebugValues.modelFixes);
-            node.AddValue("linearFlapLift", FARDebugValues.linearFlapLift);
+            node.AddValue("airBreathingFlow", FARDebugValues.Chosen(nameof(FARDebugValues.airBreathingFlow)));
+            node.AddValue("wettedFriction", FARDebugValues.Chosen(nameof(FARDebugValues.wettedFriction)));
+            node.AddValue("bodySonicPressure", FARDebugValues.Chosen(nameof(FARDebugValues.bodySonicPressure)));
+            node.AddValue("transonicRise", FARDebugValues.Chosen(nameof(FARDebugValues.transonicRise)));
+            node.AddValue("wingWaveDrag", FARDebugValues.Chosen(nameof(FARDebugValues.wingWaveDrag)));
+            node.AddValue("supersonicWingLift", FARDebugValues.Chosen(nameof(FARDebugValues.supersonicWingLift)));
+            node.AddValue("modelFixes", FARDebugValues.Chosen(nameof(FARDebugValues.modelFixes)));
+            node.AddValue("linearFlapLift", FARDebugValues.Chosen(nameof(FARDebugValues.linearFlapLift)));
+            node.AddValue("recommendedOptions", FARDebugValues.RecommendedOn);
             node.AddValue("debugTools", FARDebugValues.DebugTools);
 
             FARActionGroupConfiguration.SaveConfiguration();
@@ -1440,6 +1455,101 @@ namespace FerramAerospaceResearch
                     foreach (PartModule m in p.Modules)
                         if (m is ferram4.FARWingAerodynamicModel w)
                             w.UpdateThisWingInteractions();
+        }
+
+        /// <summary>
+        ///     The model options window's Recommended group, by field name: every model option on by default. With the
+        ///     group off the model is released FAR's with its whole-wing aspect ratio off
+        /// </summary>
+        public static readonly string[] RecommendedOptions =
+        {
+            nameof(wholeWingAspectRatio),
+            nameof(newtonianBodyCrossflow),
+            nameof(datcomAerodynamicCenter),
+            nameof(wingDownwash),
+            nameof(slenderBodyLift),
+            nameof(newtonianDetachedWing),
+            nameof(subsonicBaseDrag),
+            nameof(supersonicPlateDrag),
+            nameof(crossflowFiniteLength),
+            nameof(rocketBellPlume),
+            nameof(crossflowFaceNormal),
+            nameof(airBreathingFlow),
+            nameof(wettedFriction),
+            nameof(bodySonicPressure),
+            nameof(transonicRise),
+            nameof(wingWaveDrag),
+            nameof(supersonicWingLift),
+            nameof(modelFixes),
+            nameof(supersonicWingBody),
+            nameof(supersonicBodyLift),
+            nameof(planformEdge),
+            nameof(flatBodyWing),
+            nameof(linearFlapLift)
+        };
+
+        private static System.Reflection.FieldInfo[] recommendedFields;
+
+        // the group's options as set, kept while the group is off (null while it is on)
+        private static bool[] recommendedChoices;
+
+        private static System.Reflection.FieldInfo[] RecommendedFields =>
+            recommendedFields ??= Array.ConvertAll(RecommendedOptions, n => typeof(FARDebugValues).GetField(n));
+
+        /// <summary>
+        ///     The Recommended group on: each of its options as set. Off: all of them off (the old model), each one's
+        ///     setting kept for when the group is turned on again. Saved as recommendedOptions, the options' own settings
+        ///     beside it whatever it is
+        /// </summary>
+        public static bool RecommendedOn => recommendedChoices == null;
+
+        /// <summary>The Recommended group turned on or off, and everything that depends on its options told</summary>
+        public static void SetRecommended(bool on)
+        {
+            if (on == RecommendedOn)
+                return;
+            ApplyRecommended(on);
+            FARWingInteraction.InvalidateWingGroups();
+            UpdateWingInteractions();
+            OnModelChanged();
+        }
+
+        /// <summary>The options just loaded are their settings; the group's switch, saved beside them, applied</summary>
+        public static void LoadRecommended(bool on)
+        {
+            recommendedChoices = null;
+            if (!on)
+                ApplyRecommended(false);
+        }
+
+        private static void ApplyRecommended(bool on)
+        {
+            System.Reflection.FieldInfo[] fields = RecommendedFields;
+            if (on)
+            {
+                for (int i = 0; i < fields.Length; i++)
+                    fields[i].SetValue(null, recommendedChoices[i]);
+                recommendedChoices = null;
+                return;
+            }
+
+            recommendedChoices = new bool[fields.Length];
+            for (int i = 0; i < fields.Length; i++)
+            {
+                recommendedChoices[i] = (bool)fields[i].GetValue(null);
+                fields[i].SetValue(null, false);
+            }
+        }
+
+        /// <summary>
+        ///     An option's own setting: its value, or for one of the Recommended group while the group is off, the setting
+        ///     kept for it
+        /// </summary>
+        public static bool Chosen(string option)
+        {
+            int i = Array.IndexOf(RecommendedOptions, option);
+            System.Reflection.FieldInfo field = i >= 0 ? RecommendedFields[i] : typeof(FARDebugValues).GetField(option);
+            return i >= 0 && !RecommendedOn ? recommendedChoices[i] : (bool)field.GetValue(null);
         }
 
         /// <summary>A model option changed: the editor's analyses go stale</summary>

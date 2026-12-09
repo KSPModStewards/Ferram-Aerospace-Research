@@ -1491,6 +1491,9 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // the forward pressure curves' second pass writes its backward curve here, unused
         private readonly FARFloatCurve _unusedPressureCurve = new FARFloatCurve(7);
 
+        //FARDebugValues.transonicRise read once a calculation: its sections' curves all of one layout, to merge
+        private bool _transonicRise;
+
         /// <summary>
         ///     With FARDebugValues.supersonicBases, each blunt base held open for the forward pressure curves: from the
         ///     smoothed area's peak at the base's start (walking back up it no further than the largest cross-section's
@@ -2115,6 +2118,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
             double vehicleWettedArea = 0;
             var planform = new List<PlanformSection>(numSections + 1);
 
+            _transonicRise = FARDebugValues.transonicRise;
             for (int i = 0; i <= numSections; i++) //index in the cross sections
             {
                 int index = i + front; //index along the actual body
@@ -2400,8 +2404,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
 
                     aoa0.SetPoint(2, new Vector3d(1f, sonicAoA0Drag, 0));
                     aoa180.SetPoint(2, new Vector3d(1f, sonicAoA180Drag, 0));
-                    SetTransonicRisePoint(aoa0, CriticalMach, sonicAoA0Drag);
-                    SetTransonicRisePoint(aoa180, CriticalMach, sonicAoA180Drag);
+                    SetTransonicRisePoint(aoa0, CriticalMach, sonicAoA0Drag, _transonicRise);
+                    SetTransonicRisePoint(aoa180, CriticalMach, sonicAoA180Drag, _transonicRise);
 
                     //need to recalc slope here
                     aoa0.SetPoint(3,
@@ -2634,6 +2638,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
             }
 
             _planformSections = planform.ToArray();
+            ferram4.FARWingInteraction.BumpLookups();
 
             //deal with sections that are unneeded now: aeroSectionIndex sections are in use, so the one at
             //aeroSectionIndex is left over too (kept, an earlier voxelization's section was summed with the new ones)
@@ -3562,7 +3567,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
             points[4].z = 0;
             for (int k = 0; k < 5; k++)
                 curve.SetPoint(k + 2, points[k]);
-            SetTransonicRisePoint(curve, CriticalMach, points[0].y);
+            SetTransonicRisePoint(curve, CriticalMach, points[0].y, _transonicRise);
         }
 
         // an intake or an air-breathing engine (AirBreathingIn's parts)
@@ -3574,27 +3579,19 @@ namespace FerramAerospaceResearch.FARAeroComponents
             return false;
         }
 
-        private static void SetTransonicRisePoint(FARFloatCurve curve, double criticalMach, double sonicValue)
+        private static void SetTransonicRisePoint(FARFloatCurve curve, double criticalMach, double sonicValue, bool on)
         {
+            //off (FARDebugValues.transonicRise) the point is left out: the old curve's six points, its one cubic from the
+            //critical Mach to Mach 1, to the bit
+            curve.SkipPoint(on ? -1 : 1);
+            if (!on)
+                return;
             double subsonicValue = curve.GetPoint(0).y;
             double span = Math.Max(1 - criticalMach, 1e-3);
             double mach = criticalMach + TransonicRiseMidPoint * span;
             double rise = sonicValue - subsonicValue;
-            //off (FARDebugValues.transonicRise) the old curve's one cubic from the critical Mach to Mach 1, flat at both
-            //ends (a smoothstep): the point on it, its value and slope, gives the same cubic either side
-            double share, slope;
-            if (FARDebugValues.transonicRise)
-            {
-                share = TransonicRise(TransonicRiseMidPoint);
-                slope = TransonicRiseSlope(TransonicRiseMidPoint);
-            }
-            else
-            {
-                const double s = TransonicRiseMidPoint;
-                share = s * s * (3 - 2 * s);
-                slope = 6 * s * (1 - s);
-            }
-            curve.SetPoint(1, new Vector3d(mach, subsonicValue + rise * share, rise * slope / span));
+            curve.SetPoint(1, new Vector3d(mach, subsonicValue + rise * TransonicRise(TransonicRiseMidPoint),
+                                           rise * TransonicRiseSlope(TransonicRiseMidPoint) / span));
         }
 
         private static double CalculateCriticalMachNumber(double finenessRatio)

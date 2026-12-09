@@ -84,6 +84,31 @@ namespace FerramAerospaceResearch.KspTests
         public double CD(double cl) => CD0 + K * cl * cl;
     }
 
+    /// <summary>
+    /// Poll and Schumann's cruise drag model for the 737-800 without winglets (Aeronaut. J. 2025, "... Part 3", eqs 30-45,
+    /// the B738's parameters from its Table 2): profile drag from skin friction, a lift-dependent term, and wave drag on a
+    /// crest-critical Mach number. Its design point, L/D 17.4 at M0.758, CL 0.581, FL373.4, is Aeronaut. J. 2024 Table 2.
+    /// The wave drag is fitted to about X 1.02 (M0.78 at CL 0.5) and uncalibrated past it.
+    /// </summary>
+    internal static class PollSchumann737
+    {
+        private const double S = 124.6, Span = 34.30, FuselageW = 3.76, SweepDeg = 25, Psi0 = 8.18, Mdo = 0.758, CLdo = 0.581,
+                             Mtf = 0.754, J1 = 0.074, J2 = 0.870, J3 = 40;
+
+        public static double LD(double mach, double altM, double cl)
+        {
+            double t = RealAircraftTests.Isa.TemperatureK(altM), p = RealAircraftTests.Isa.PressurePa(altM);
+            double a = Math.Sqrt(1.4 * 287.05 * t), mu = 1.458e-6 * Math.Pow(t, 1.5) / (t + 110.4);
+            double cd0 = Psi0 * 0.0269 / Math.Pow(Math.Sqrt(S) * 1.4 * p * mach / (mu * a), 0.14);   // eqs 32-34
+            double cosL = Math.Cos(SweepDeg * Math.PI / 180);
+            double k = 0.80 * (1 - 0.53 * cosL) * cd0 + (1.03 + 2 * Math.Pow(FuselageW / Span, 2)) / (Math.PI * Span * Span / S);  // 36-38
+            double x = mach * cosL / (Mtf - 0.10 * cl / (cosL * cosL));                // eqs 40-41
+            double xdo = Mdo * cosL / (Mtf - 0.10 * CLdo / (cosL * cosL));              // eq 43
+            double cdw = (x > J2 ? J1 * (x - J2) * (x - J2) : 0) + (x > xdo ? J3 * Math.Pow(x - xdo, 4) : 0);   // eqs 42, 44
+            return cl / (cd0 + k * cl * cl + cdw * cosL * cosL * cosL);                 // eq 45
+        }
+    }
+
     /// <summary>An aircraft's reference geometry, the conditions each regime is measured at, and its published numbers.</summary>
     internal sealed class Aircraft
     {
@@ -203,12 +228,20 @@ namespace FerramAerospaceResearch.KspTests
             a.CruiseCL = RealAircraftTests.WeightCL(a, 65000, 0.785, 35000 * Ft);
             a.Cruise.AddRange(new[] { 0.5, 0.6, 0.7, 0.74, 0.76, 0.78, 0.785, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9 }
                                   .Select(m => P($"M{m:0.###}", m, 35000)));
+            // the reference from Mach 0.6 to 0.80: Poll and Schumann's model at the point's CL (above, its wave drag is
+            // uncalibrated)
+            foreach (FlightPoint fp in a.Cruise.Where(f => f.Mach >= 0.6 && f.Mach <= 0.8))
+            {
+                fp.RefLD = PollSchumann737.LD(fp.Mach, fp.AltM, a.CruiseCL);
+                fp.RefNote = "Poll & Schumann 737-800 model (Part 3 eqs 30-45, no winglets)";
+            }
             a.Cruise.Add(new FlightPoint
             {
-                Name = "Poll design cruise", Mach = 0.758, AltM = 35000 * Ft, CL = 0.581, RefLD = 17.4,
-                RefNote = "Poll & Schumann 737-800 model, design-point L/D (derived; the model's own wave drag)",
+                Name = "Poll design cruise", Mach = 0.758, AltM = 37340 * Ft, CL = 0.581, RefLD = 17.4,
+                RefNote = "Poll & Schumann 2024 Table 2: the model's L/D at its design point (80 % MTOM, FL373.4)",
             });
-            // clean polars fitted to flight data, no wave drag: Sun et al. 2020 (ADS-B), OpenAP b738
+            // clean polars fitted to ADS-B climbs out of Schiphol (mostly winglet aircraft), no wave drag: Sun et al.
+            // 2020 Table 4, and OpenAP b738 (the same group's later re-estimate)
             a.Polars.Add(new Polar { Name = "Sun 2020", CD0 = 0.023, K = 0.044, MachMax = 0.8 });
             a.Polars.Add(new Polar { Name = "OpenAP", CD0 = 0.019, K = 0.042, MachMax = 0.8 });
 

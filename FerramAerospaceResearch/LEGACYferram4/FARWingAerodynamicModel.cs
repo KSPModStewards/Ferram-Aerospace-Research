@@ -690,24 +690,55 @@ namespace ferram4
             FARCenterQuery center
         )
         {
+            if (!PredictionForce(velocity, MachNumber, density, out Vector3d force, out Vector3d at))
+                return Vector3.zero;
+            center.AddForce(at, force);
+            return force;
+        }
+
+        /// <summary>
+        /// The force on the calling thread's slot and the point PrecomputeCenterOfLift adds it at (the slot's own
+        /// aerodynamic center: the instance field is the flight's, slot 0, and a prediction does not write it). False,
+        /// and nothing to add, when the force could not be taken.
+        /// </summary>
+        internal bool PredictionForce(Vector3d velocity, double machNumber, double density, out Vector3d force, out Vector3d at)
+        {
             try
             {
                 double AoA = CalculateAoA(velocity);
-
-                Vector3d force = CalculateForces(velocity, MachNumber, AoA, density, double.PositiveInfinity, false);
-                // The slot's own aerodynamic center: the instance field is the flight's (slot 0) and a prediction
-                // does not write it.
-                center.AddForce(_scratch.AerodynamicCenter, force);
-
-                return force;
+                force = CalculateForces(velocity, machNumber, AoA, density, double.PositiveInfinity, false);
+                at = _scratch.AerodynamicCenter;
+                return true;
             }
             catch
             {
                 //FIX ME!!!
                 //Yell at KSP devs so that I don't have to engage in bad code practice
-                return Vector3.zero;
+                force = at = Vector3d.zero;
+                return false;
             }
         }
+
+        /// <summary>The number of values <see cref="PredictionState" /> writes.</summary>
+        internal virtual int PredictionStateLength =>
+            WingScratch.StateLength + (wingInteraction != null ? WingInteractionScratch.StateLength : 0);
+
+        /// <summary>
+        /// The wing's state on the calling thread's slot, everything a later force call (its own or a neighbour's) can
+        /// read, into buf from k on, or with load, set from there: a flight prediction compares it pass to pass
+        /// (FARVesselAero.SimulateWings). Returns the index after the last value.
+        /// </summary>
+        internal virtual int PredictionState(double[] buf, int k, bool load)
+        {
+            k = _scratch.State(buf, k, load);
+            return wingInteraction != null ? wingInteraction._scratch.State(buf, k, load) : k;
+        }
+
+        /// <summary>
+        /// The wings whose state on the slot this one's force call reads (its neighbours and the wing whose downwash it
+        /// takes), added to into; nothing without interactions.
+        /// </summary>
+        internal void AddStateSources(List<FARWingAerodynamicModel> into) => wingInteraction?.AddStateSources(into);
 
 
         public void EditorClClear(bool reset_stall)
@@ -1966,7 +1997,10 @@ namespace ferram4
             //Mach's maximum deflection; the orbiter at Mach 2 and 30-45 deg) the flow behind it is subsonic: the floor.
             //The shock is the leading edge's, in the plane normal to it (AttachedLeadingEdgeShock): behind a subsonic edge
             //(a 60 deg delta at Mach 2) there is none, and the floor holds as below Mach 1
-            double plateFloor = CdMax * sinAbsAoA * sinAbsAoA * Math.Pow(sinAbsAoA, newtonian);
+            //with no Newtonian share, the released expression, for its rounding
+            double plateFloor = newtonian > 0
+                                    ? CdMax * sinAbsAoA * sinAbsAoA * Math.Pow(sinAbsAoA, newtonian)
+                                    : CdMax * (1 - CosAoA * CosAoA);
             if (FARDebugValues.supersonicPlateDrag && _scratch.stall <= 0 && MachNumber > 1)
             {
                 double supersonicFlow = ((MachNumber - 1) / 0.4).Clamp(0, 1);

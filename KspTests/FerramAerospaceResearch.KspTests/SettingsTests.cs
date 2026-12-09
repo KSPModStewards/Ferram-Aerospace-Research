@@ -49,7 +49,8 @@ namespace FerramAerospaceResearch.KspTests
         /// switch FAR's FARDebugValues and back; a colour typed into the Cl line's red field becomes the Cl colour FAR's
         /// graphs use, the other components and lines untouched. The toolbar button's right click opens the model
         /// options window: its whole-wing aspect ratio toggle switches the option, tells the editor and flight views
-        /// (FARDebugValues.ModelChanged) and explains the new setting; its Close button closes it.
+        /// (FARDebugValues.ModelChanged) and explains the new setting. The Recommended group's own toggle turns all of
+        /// its options off, each one's setting kept, and on again as they were set. Its Close button closes it.
         /// </summary>
         [UITest(Kind = "Check", StartsAt = StartState.SpaceCenter, TimeoutSec = 600)]
         public static IEnumerator Settings_DebugTabTogglesAndColors(TestContext ctx)
@@ -58,6 +59,7 @@ namespace FerramAerospaceResearch.KspTests
             bool explosions = FARDebugValues.aeroFailureExplosions;
             bool arrows = FARDebugValues.showMomentArrows;
             bool whole = FARDebugValues.wholeWingAspectRatio;
+            bool newton = FARDebugValues.newtonianBodyCrossflow;
             Color cl = FARConfig.GUIColors.ClColor, cd = FARConfig.GUIColors.CdColor;
             bool modelWindowAtStart = ModelOptionsOpen;
             int modelChanges = 0;
@@ -123,6 +125,32 @@ namespace FerramAerospaceResearch.KspTests
                 yield return Imgui.Toggle("Whole-wing aspect ratio", whole, ModelWindow);
                 Assert.Equal(whole, FARDebugValues.wholeWingAspectRatio, "the whole-wing aspect ratio option toggled back");
                 Assert.True(modelChanges > changesBefore, "toggling it back was announced too");
+
+                ctx.Step("The Recommended group off and on again, one of its options set off on its own");
+                yield return Imgui.Toggle("Body crossflow by shape", false, ModelWindow);
+                string[] group = FARDebugValues.RecommendedOptions;
+                bool[] set = Array.ConvertAll(group, FARDebugValues.Chosen);
+                changesBefore = modelChanges;
+                yield return Imgui.Toggle("Recommended", false, ModelWindow, exact: true);
+                Assert.False(FARDebugValues.RecommendedOn, "the group off by its own toggle");
+                Assert.True(modelChanges > changesBefore, "the group's switch was announced");
+                for (int i = 0; i < group.Length; i++)
+                {
+                    Assert.False(GroupOption(group[i]), $"{group[i]} off with its group");
+                    Assert.Equal(set[i], FARDebugValues.Chosen(group[i]), $"{group[i]}'s own setting kept while the group is off");
+                }
+
+                yield return Imgui.WaitVisible("All off: the old model throughout", ModelWindow, 5);
+                ScreenCapture.CaptureScreenshot(Path.Combine(ctx.ResultsDir, "model_options_group_off.png"));
+                for (int f = 0; f < 5; f++)
+                    yield return null;
+                yield return Imgui.Toggle("Recommended", true, ModelWindow, exact: true);
+                Assert.True(FARDebugValues.RecommendedOn, "the group on again");
+                for (int i = 0; i < group.Length; i++)
+                    Assert.Equal(set[i], GroupOption(group[i]), $"{group[i]} back as it was set");
+                Assert.False(FARDebugValues.newtonianBodyCrossflow, "the option set off on its own still off");
+                yield return Imgui.Toggle("Body crossflow by shape", newton, ModelWindow);
+                Assert.Equal(newton, FARDebugValues.newtonianBodyCrossflow, "body crossflow by shape toggled back");
                 yield return Imgui.Click("Close", ModelWindow, exact: true);
                 yield return Imgui.WaitWindowClosed(ModelWindow);
                 Assert.False(ModelOptionsOpen, "the model options window closed by its Close button");
@@ -138,6 +166,14 @@ namespace FerramAerospaceResearch.KspTests
                 FARDebugValues.showMomentArrows = arrows;
                 FARConfig.GUIColors.ClColor = cl;
                 FARConfig.GUIColors.CdColor = cd;
+                if (!FARDebugValues.RecommendedOn)
+                    FARDebugValues.SetRecommended(true);
+                if (FARDebugValues.newtonianBodyCrossflow != newton)
+                {
+                    FARDebugValues.newtonianBodyCrossflow = newton;
+                    FARDebugValues.OnModelChanged();
+                }
+
                 if (FARDebugValues.wholeWingAspectRatio != whole)
                 {
                     FARDebugValues.wholeWingAspectRatio = whole;
@@ -146,6 +182,8 @@ namespace FerramAerospaceResearch.KspTests
                 }
             }
         }
+
+        private static bool GroupOption(string name) => (bool)typeof(FARDebugValues).GetField(name).GetValue(null);
 
         // ------------------------------------------------------------------------------------------ Aerodynamic Failure tab
 

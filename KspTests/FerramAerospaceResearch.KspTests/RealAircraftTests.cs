@@ -1105,7 +1105,7 @@ namespace FerramAerospaceResearch.KspTests
 
         // ------------------------------------------------------------------------------------------ the test session
 
-        private sealed class Report
+        internal sealed class Report
         {
             private readonly TestContext ctx;
             private readonly string prefix;
@@ -1177,13 +1177,16 @@ namespace FerramAerospaceResearch.KspTests
         /// crafts' tanks on load, far past any real weight). What the holds measure does not depend on the weight (the
         /// tests take the real one); it keeps the gear on the runway and the CoM where the fuel puts it.
         /// </summary>
-        private static string SetMass(Vessel v, double massKg)
+        private static string SetMass(Vessel v, double massKg) => SetMass(v.parts, v.GetTotalMass(), massKg);
+
+        /// <summary>As SetMass(Vessel, double) on any parts weighing totalT tonnes now (the editor's ship too).</summary>
+        internal static string SetMass(List<Part> parts, double totalT, double massKg)
         {
             if (double.IsNaN(massKg)) return "as the craft has it";
-            List<PartResource> lf = v.parts.SelectMany(p => p.Resources.Cast<PartResource>()).Where(x => x.resourceName == "LiquidFuel").ToList();
+            List<PartResource> lf = parts.SelectMany(p => p.Resources.Cast<PartResource>()).Where(x => x.resourceName == "LiquidFuel").ToList();
             double unitT = PartResourceLibrary.Instance.GetDefinition("LiquidFuel").density;
             double fuelT = lf.Sum(x => x.amount) * unitT, capT = lf.Sum(x => x.maxAmount) * unitT;
-            double dryT = v.GetTotalMass() - fuelT;
+            double dryT = totalT - fuelT;
             double wantT = Math.Min(capT, Math.Max(0.05 * massKg / 1000, massKg / 1000 - dryT));   // 5% at least: the engines run on it
             foreach (PartResource x in lf)
                 x.amount = capT > 0 ? x.maxAmount * wantT / capT : 0;
@@ -1228,6 +1231,14 @@ namespace FerramAerospaceResearch.KspTests
             FARDebugValues.planformEdge = ctx.ParamBool("planformEdge", savedPlanformEdge);
             // param flatBody: no supersonic wing-body interference for a wing on a flat body (FARDebugValues.flatBodyWing)
             FARDebugValues.flatBodyWing = ctx.ParamBool("flatBody", savedFlatBody);
+            // param linearFlap: a control surface hinged behind a wing adds its section's lift in proportion to its deflection
+            // (FARDebugValues.linearFlapLift); the wings' neighbours found again when it changes
+            bool linearFlap = ctx.ParamBool("linearFlap", savedLinearFlap);
+            if (linearFlap != FARDebugValues.linearFlapLift)
+            {
+                FARDebugValues.linearFlapLift = linearFlap;
+                FARDebugValues.UpdateWingInteractions();
+            }
             // param rigidVoxels: the voxel model from the as-built shape, not the flexed one (FARDebugValues.rigidVoxelPose)
             FARDebugValues.rigidVoxelPose = ctx.ParamBool("rigidVoxels", savedRigidVoxels);
             // param intakeLift: slender-body lift on the body's outside, the intakes' area in (FARDebugValues.intakeBodyLift)
@@ -1287,7 +1298,8 @@ namespace FerramAerospaceResearch.KspTests
                             $"{(FARDebugValues.supersonicWingBody ? "on" : "off")}, supersonic body lift " +
                             $"{(FARDebugValues.supersonicBodyLift ? "past the nose" : "slender")}, supersonic edge " +
                             $"{(FARDebugValues.planformEdge ? "the planform's" : "the wing's")}, wing-body interference on a flat body " +
-                            $"{(FARDebugValues.flatBodyWing ? "off" : "on")}, voxels from the " +
+                            $"{(FARDebugValues.flatBodyWing ? "off" : "on")}, flap lift " +
+                            $"{(FARDebugValues.linearFlapLift ? "linear in deflection" : "by AoA (old)")}, voxels from the " +
                             $"{(FARDebugValues.rigidVoxelPose ? "as-built shape" : "flexed shape")}, body lift area " +
                             $"{(FARDebugValues.intakeBodyLift ? "outside" : "ducted")}, supersonic downwash " +
                             $"{(FARDebugValues.supersonicWakeDownwash ? "the wake's at least" : "DATCOM's charts")}, body section axes " +
@@ -1652,7 +1664,7 @@ namespace FerramAerospaceResearch.KspTests
 
         // ------------------------------------------------------------------------------------------ low speed
 
-        private static bool savedFailures, savedWholeWing, savedJoints, savedNewtonBody, savedPower, savedCrash, savedDatcomAc, savedDownwash, savedQuickPlace, savedCombinedChord, savedSlenderBody, savedSupStrip, savedWingBody, savedSupBody, savedPlanformEdge, savedFlatBody, savedRigidVoxels, savedIntakeLift, savedWakeDw, savedBodyAxes, savedDragSlopes;
+        private static bool savedFailures, savedWholeWing, savedJoints, savedNewtonBody, savedPower, savedCrash, savedDatcomAc, savedDownwash, savedQuickPlace, savedCombinedChord, savedSlenderBody, savedSupStrip, savedWingBody, savedSupBody, savedPlanformEdge, savedFlatBody, savedLinearFlap, savedRigidVoxels, savedIntakeLift, savedWakeDw, savedBodyAxes, savedDragSlopes;
 
         private static bool savedDetachedNewton, savedBaseDrag, savedPlateDrag, savedCrossflowEta, savedFaceNormal, savedRocketBells, savedSchlichting, savedSupBases, savedNearField,
                             savedLocalIncl, savedAirBreathingFlow, savedWettedFriction, savedBodySonicPressure, savedTransonicRise, savedWingWaveDrag, savedSupersonicWingLift, savedModelFixes;
@@ -1673,6 +1685,7 @@ namespace FerramAerospaceResearch.KspTests
             savedSupBody = FARDebugValues.supersonicBodyLift;
             savedPlanformEdge = FARDebugValues.planformEdge;
             savedFlatBody = FARDebugValues.flatBodyWing;
+            savedLinearFlap = FARDebugValues.linearFlapLift;
             savedRigidVoxels = FARDebugValues.rigidVoxelPose;
             savedIntakeLift = FARDebugValues.intakeBodyLift;
             savedWakeDw = FARDebugValues.supersonicWakeDownwash;
@@ -1718,6 +1731,7 @@ namespace FerramAerospaceResearch.KspTests
             FARDebugValues.supersonicBodyLift = savedSupBody;
             FARDebugValues.planformEdge = savedPlanformEdge;
             FARDebugValues.flatBodyWing = savedFlatBody;
+            FARDebugValues.linearFlapLift = savedLinearFlap;
             FARDebugValues.rigidVoxelPose = savedRigidVoxels;
             FARDebugValues.intakeBodyLift = savedIntakeLift;
             FARDebugValues.supersonicWakeDownwash = savedWakeDw;
@@ -2202,7 +2216,8 @@ namespace FerramAerospaceResearch.KspTests
 
         /// <summary>
         /// The 737-800 in cruise: the drag rise from Mach 0.5 to 0.9 at FL350 at the CL of 65 t at Mach 0.785, beside the
-        /// flight-data polars (Sun 2020, OpenAP), and L/D at Poll and Schumann's design cruise point.
+        /// flight-data polars (Sun 2020, OpenAP); the reference L/D from Mach 0.6 to 0.80 Poll and Schumann's model, and
+        /// their design cruise point.
         /// </summary>
         [UITest(Kind = "Measure", Requires = Requires, Mods = Mods, StartsAt = StartState.Flight, Craft = B737, CraftDir = "SPH",
                 LaunchSite = "Runway", TimeoutSec = 2400)]
@@ -4455,6 +4470,47 @@ namespace FerramAerospaceResearch.KspTests
                 Finish(r, a);
                 r.Write();
             }
+        }
+
+        // ------------------------------------------------------------------------------- for RealAircraftPerf's timings
+
+        /// <summary>A real-aircraft report (summary.txt) for the timing tests.</summary>
+        internal sealed class PerfReport
+        {
+            internal readonly Report R;
+            internal bool[] Predictors;
+            public PerfReport(TestContext ctx, Aircraft a, string prefix = "perf") { R = new Report(ctx, a, prefix); }
+            public void Line(string key, string text) => R.Line(key, text);
+        }
+
+        /// <summary>The flight tests' start (the run's model params, the craft voxelized with them) for a timing test.</summary>
+        internal static IEnumerator PerfStart(TestContext ctx, Aircraft a, double mach, double altM, PerfReport r)
+        {
+            SaveSettings();
+            r.Predictors = FarFlightProbe.QuietOtherPredictors();
+            yield return Start(ctx, a, mach, altM, r.R, new Frame[1]);
+        }
+
+        internal static void PerfFinish(PerfReport r, Aircraft a)
+        {
+            if (r.Predictors != null)
+                FarFlightProbe.ResumeOtherPredictors(r.Predictors);
+            Finish(r.R, a);
+            r.R.Write();
+        }
+
+        /// <summary>The run's model params in the editor, for a timing test (the craft voxelized again with them next).</summary>
+        internal static void PerfEditorStart(TestContext ctx, PerfReport r)
+        {
+            SaveSettings();
+            ApplyModelParams(ctx);
+            r.Line("model", ModelLine());
+        }
+
+        internal static void PerfEditorFinish(PerfReport r)
+        {
+            RestoreModelSettings();
+            r.R.Write();
         }
     }
 }

@@ -373,6 +373,18 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
 
             double area = 0, mac = 0;
             var groupIndex = new Dictionary<object, int>();
+            // as InstantConditionSim: with the old-model fixes every wing takes this condition's airflow before any
+            // wing's force is taken (a wing reads its neighbours' state as they last had it)
+            bool primeFirst = FARDebugValues.modelFixes;
+            if (primeFirst)
+                foreach (FARWingAerodynamicModel w in wings)
+                {
+                    if (!(w && w.part))
+                        continue;
+                    w.ComputeForceEditor(velocity, mach, 2);
+                    w.EditorClClear(true);
+                }
+
             foreach (FARWingAerodynamicModel w in wings)
             {
                 if (!(w && w.part))
@@ -381,8 +393,11 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                 r.Wing = w;
 
                 // as InstantConditionSim: the forces once to set the wing's state, the stall cleared, the controls set
-                w.ComputeForceEditor(velocity, mach, 2);
-                w.EditorClClear(true);
+                if (!primeFirst)
+                {
+                    w.ComputeForceEditor(velocity, mach, 2);
+                    w.EditorClClear(true);
+                }
                 if (w is FARControllableSurface surface)
                     surface.SetControlStateEditor(com, velocity, 0, 0, 0, flaps, spoilers);
                 Vector3d force = Vector3d.zero;

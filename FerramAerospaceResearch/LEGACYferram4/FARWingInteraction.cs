@@ -282,6 +282,28 @@ namespace ferram4
         /// <summary>The wings right behind this one, main thread.</summary>
         public List<FARWingAerodynamicModel> DownstreamWings => nearbyWingModulesBackwardList;
 
+        /// <summary>
+        ///     The wings whose state on the slot a force call of this one reads, added to into: the neighbours in the four
+        ///     directions (CalculateEffectsOfUpstreamWing) and the wing whose downwash it takes (DownwashAngle). Everything
+        ///     else it reads of other wings is their geometry.
+        /// </summary>
+        internal void AddStateSources(List<FARWingAerodynamicModel> into)
+        {
+            AddSources(into, nearbyWingModulesForwardList);
+            AddSources(into, nearbyWingModulesBackwardList);
+            AddSources(into, nearbyWingModulesLeftwardList);
+            AddSources(into, nearbyWingModulesRightwardList);
+            DownwashSource src = DownwashFrom();
+            if (src != null)
+                into.AddRange(src.Wings);
+        }
+
+        private static void AddSources(List<FARWingAerodynamicModel> into, List<FARWingAerodynamicModel> wings)
+        {
+            if (wings != null)
+                into.AddRange(wings);
+        }
+
         public double ARFactor => _scratch.ARFactor;
 
         // Set from the neighboring parts when the vessel changes (UpdateWingInteraction), not per evaluation, so
@@ -473,6 +495,7 @@ namespace ferram4
         internal static void InvalidateWingGroups()
         {
             globalGeneration++;
+            BumpLookups();
         }
 
         /// <summary>
@@ -481,6 +504,7 @@ namespace ferram4
         /// </summary>
         internal static void InvalidateWingGroups(Part part)
         {
+            BumpLookups();
             if (part == null)
             {
                 globalGeneration++;
@@ -492,6 +516,15 @@ namespace ferram4
                 ForgetVessels();
             vesselGenerations[key] = g + 1;
         }
+
+        // bumped whenever a panel's group, or what its group reads of the body, may have changed: a generation, a group
+        // built, a vessel's planform sections made again (VehicleAerodynamics, on a voxelization's thread). The panels'
+        // lookups below are kept for the frame they were made in while it holds
+        private static int lookupStamp;
+
+        internal static void BumpLookups() => Interlocked.Increment(ref lookupStamp);
+
+        private static int LookupStamp => Volatile.Read(ref lookupStamp);
 
         // the groups' generation: one count for each vessel (by its root part), plus one for all of them
         private static int globalGeneration;
@@ -508,6 +541,7 @@ namespace ferram4
                 most = Math.Max(most, g);
             globalGeneration += most + 1;
             vesselGenerations.Clear();
+            BumpLookups();
         }
 
         private static int GenerationOf(Part part)
@@ -1183,8 +1217,20 @@ namespace ferram4
             // off-thread prediction takes the group the main thread last found (ResolveWingGroup before either)
             if (!MainThread.IsMainThread)
                 return arGroup;
-            return arGroup = FindGroupForAR();
+            // a panel asks for its group several times a frame (its lift, its centre, the wing-body factor's lookups):
+            // found once a frame while nothing has changed (lookupStamp)
+            int frame = Time.frameCount, stamp = LookupStamp;
+            if (arFrame == frame && arStamp == stamp)
+                return arGroup;
+            // the stamp as it was before the lookup: a change during it (a group built, another thread's planform) makes
+            // the next call look again
+            WingGroup g = FindGroupForAR();
+            arFrame = frame;
+            arStamp = stamp;
+            return arGroup = g;
         }
+
+        private int arFrame = -1, arStamp = -1;
 
         private WingGroup FindGroupForAR()
         {
@@ -1413,15 +1459,41 @@ namespace ferram4
         /// </summary>
         internal double PlanformEdgeTan()
         {
+            bool main = MainThread.IsMainThread;
+            int frame = main ? Time.frameCount : -1, stamp = LookupStamp;
+            if (main && edgeFrame == frame && edgeStamp == stamp)
+                return edgeTan;
             WingGroup g = GroupForAR();
-            return g == null || parentWingModule == null ? double.NaN : g.PlanformEdgeTan(parentWingModule.vessel);
+            double tan = g == null || parentWingModule == null ? double.NaN : g.PlanformEdgeTan(parentWingModule.vessel);
+            if (main)
+            {
+                edgeFrame = frame;
+                edgeStamp = stamp;
+                edgeTan = tan;
+            }
+            return tan;
         }
+
+        // PlanformEdgeTan's and RootBodyFlatness's last values, for the frame they were found in (as GroupForAR's group)
+        private int edgeFrame = -1, edgeStamp = -1, flatFrame = -1, flatStamp = -1;
+        private double edgeTan, flatRatio;
 
         /// <summary>How flat the body is along this panel's wing's root (WingGroup.RootBodyFlatness); NaN for none</summary>
         internal double RootBodyFlatness()
         {
+            bool main = MainThread.IsMainThread;
+            int frame = main ? Time.frameCount : -1, stamp = LookupStamp;
+            if (main && flatFrame == frame && flatStamp == stamp)
+                return flatRatio;
             WingGroup g = GroupForAR();
-            return g == null || parentWingModule == null ? double.NaN : g.RootBodyFlatness(parentWingModule.vessel);
+            double ratio = g == null || parentWingModule == null ? double.NaN : g.RootBodyFlatness(parentWingModule.vessel);
+            if (main)
+            {
+                flatFrame = frame;
+                flatStamp = stamp;
+                flatRatio = ratio;
+            }
+            return ratio;
         }
 
         internal bool GroupPlanform(out double tanLE, out double taper)
@@ -1946,6 +2018,7 @@ namespace ferram4
 
             public static void Build(FARWingAerodynamicModel start, List<Part> parts)
             {
+                BumpLookups();
                 parts = PartsNow(start.part, parts);
                 var g = new WingGroup { Generation = GenerationOf(start.part), Frame = FrameOf(start.part), vesselParts = parts };
                 g.flow = FlowAxis(g.Frame, parts, g.Generation);

@@ -249,6 +249,11 @@ namespace ferram4
             }
         }
 
+        internal override int PredictionStateLength => base.PredictionStateLength + ControlSurfaceScratch.StateLength;
+
+        internal override int PredictionState(double[] buf, int k, bool load) =>
+            _ctrlScratch.State(buf, base.PredictionState(buf, k, load), load);
+
         /// <summary>
         /// A prediction starts from the fixed wing state but flies the surface as it is deflected now: the control
         /// state (deflection, deflected normal, control mapping, shielding) is the flight's, slot 0's.

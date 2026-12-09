@@ -656,7 +656,11 @@ namespace FerramAerospaceResearch
 
             // the compressibility factor (FARDebugValues.wettedFriction) on the turbulent share only: the laminar run is
             // left as below transition, and the friction stays continuous there
-            double compressibility = FARDebugValues.wettedFriction ? TurbulentCompressibilityFactor(machNumber) : 1;
+            //off, the released expression, for its rounding
+            if (!FARDebugValues.wettedFriction)
+                return (turbulentCf - transitionFraction * (turbulentCfInLaminar - laminarCf)) *
+                       ROUGHNESS_SKIN_FRICTION_MULTIPLIER;
+            double compressibility = TurbulentCompressibilityFactor(machNumber);
             return ((turbulentCf - transitionFraction * turbulentCfInLaminar) * compressibility +
                     transitionFraction * laminarCf) *
                    ROUGHNESS_SKIN_FRICTION_MULTIPLIER;
