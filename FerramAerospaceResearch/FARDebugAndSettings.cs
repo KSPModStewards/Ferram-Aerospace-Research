@@ -72,7 +72,8 @@ namespace FerramAerospaceResearch
         // the model options window (the toolbar button's right click)
         private static bool modelOptions;
         private static bool modelOptionsLocked;
-        private static Rect modelWinPos = new Rect(80, 120, 380, 100);
+        private static Rect modelWinPos = new Rect(80, 120, 520, 100);
+        private static Vector2 modelScroll;
 
         private static readonly string[] MenuTab_str =
         {
@@ -267,15 +268,20 @@ namespace FerramAerospaceResearch
                                            modelWinPos,
                                            ModelOptionsWindow,
                                            "FAR Model Options",
-                                           GUILayout.Width(380));
+                                           GUILayout.Width(520));
             modelWinPos = GUIUtils.ClampToScreen(modelWinPos);
             ModelOptionsLock(modelWinPos.Contains(GUIUtils.GetMousePos()));
         }
 
         private static void ModelOptionsWindow(int windowID)
         {
+            // a fixed height: an auto-sized window gives a scroll view only its least
+            modelScroll = GUILayout.BeginScrollView(modelScroll, GUILayout.Height(Screen.height * 0.7f));
+
             // every model option (ModelOptionAttribute), wherever it is declared
             ModelOptions.Draw();
+
+            GUILayout.EndScrollView();
 
             if (GUILayout.Button("Close"))
                 modelOptions = false;
