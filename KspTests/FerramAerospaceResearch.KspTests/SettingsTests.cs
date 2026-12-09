@@ -145,7 +145,9 @@ namespace FerramAerospaceResearch.KspTests
         public static IEnumerator Settings_EveryModelOptionInTheWindowAndTheSave(TestContext ctx)
         {
             IReadOnlyList<ModelOption> options = ModelOptions.All;
-            ctx.Record("options", string.Join(", ", options.Select(o => $"{o.Name}={o.Value} (default {o.Default}, group {o.Group?.Name ?? "none"})")));
+            ctx.Record("options", string.Join(", ", options.Select(o => o.IsNumber
+                                                                       ? $"{o.Name}={o.Number} (default {o.DefaultNumber}, group {o.Group?.Name ?? "none"})"
+                                                                       : $"{o.Name}={o.Value} (default {o.Default}, group {o.Group?.Name ?? "none"})")));
             Assert.NotNull(ModelOptions.Get(nameof(FARDebugValues.wholeWingAspectRatio)), "the whole-wing aspect ratio found as a model option");
             var start = new ConfigNode("START");
             ModelOptions.Save(start);
@@ -172,8 +174,22 @@ namespace FerramAerospaceResearch.KspTests
                             yield return Imgui.WaitVisible(o.GroupInfo.Note, ModelWindow, 5);
                     }
 
-                    bool v = o.Value;
                     int before = modelChanges;
+                    if (o.IsNumber)
+                    {
+                        // a slider: its label shown with the value, a value set as the slider sets it announced
+                        double n = o.Number;
+                        yield return Imgui.WaitVisible(string.Format(o.Title, n), ModelWindow, 5);
+                        double other = n > o.Attribute.Min ? o.Attribute.Min : o.Attribute.Max;
+                        o.SetNumber(other);
+                        Assert.Equal(other, o.Number, $"{o.Name} set");
+                        Assert.True(modelChanges > before, $"{o.Name}'s change announced (FARDebugValues.ModelChanged)");
+                        yield return Imgui.WaitVisible(string.Format(o.Title, other), ModelWindow, 5);
+                        o.SetNumber(n);
+                        continue;
+                    }
+
+                    bool v = o.Value;
                     yield return Imgui.Toggle(o.Title, !v, ModelWindow);
                     Assert.Equal(!v, o.Value, $"{o.Name} after its toggle");
                     Assert.True(modelChanges > before, $"{o.Name}'s switch announced (FARDebugValues.ModelChanged)");
@@ -185,20 +201,30 @@ namespace FerramAerospaceResearch.KspTests
                 var saved = new ConfigNode("SCENARIO");
                 FARDebugAndSettings.SaveConfigs(saved);
                 var flipped = new ConfigNode("SCENARIO");
+                // a double "flipped": to the end of its range it is not at
+                double Flip(ModelOption o) => o.Number > o.Attribute.Min ? o.Attribute.Min : o.Attribute.Max;
                 foreach (ModelOption o in options)
                 {
                     Assert.True(saved.HasValue(o.Name), $"{o.Name} in the save");
+                    if (o.IsNumber)
+                    {
+                        Assert.Equal(o.Number, double.Parse(saved.GetValue(o.Name), System.Globalization.CultureInfo.InvariantCulture), $"{o.Name}'s value in the save");
+                        flipped.AddValue(o.Name, Flip(o).ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                        continue;
+                    }
+
                     Assert.Equal(o.Value, bool.Parse(saved.GetValue(o.Name)), $"{o.Name}'s value in the save");
                     flipped.AddValue(o.Name, !o.Value);
                 }
 
-                Dictionary<string, bool> before2 = options.ToDictionary(o => o.Name, o => o.Value);
+                Dictionary<string, object> before2 = options.ToDictionary(o => o.Name, o => o.IsNumber ? (object)Flip(o) : !o.Value);
                 ModelOptions.Load(flipped);
                 foreach (ModelOption o in options)
-                    Assert.Equal(!before2[o.Name], o.Value, $"{o.Name} loaded flipped");
+                    Assert.Equal(before2[o.Name], o.IsNumber ? (object)o.Number : o.Value, $"{o.Name} loaded flipped");
                 ModelOptions.Load(new ConfigNode("SCENARIO"));
                 foreach (ModelOption o in options)
-                    Assert.Equal(o.Default, o.Value, $"{o.Name} at its default from a save without it");
+                    Assert.Equal(o.IsNumber ? (object)o.DefaultNumber : o.Default, o.IsNumber ? (object)o.Number : o.Value,
+                                 $"{o.Name} at its default from a save without it");
 
                 foreach (ModelOptionGroup g in ModelOptions.Groups.Where(g => g.Info.Switch))
                 {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using UnityEngine;
@@ -7,10 +8,10 @@ using UnityEngine;
 namespace FerramAerospaceResearch
 {
     /// <summary>
-    ///     A model option: a static bool field or property that the model options window shows, the save keeps (under the
-    ///     member's name) and a save without it starts at the member's initial value. Declared once, on the member, in any
-    ///     file of FAR's: the window, the save and the load find it (ModelOptions), so an option added in one place
-    ///     touches no list shared with other options.
+    ///     A model option: a static bool or double field or property that the model options window shows (a toggle, or
+    ///     for a double a slider), the save keeps (under the member's name) and a save without it starts at the member's
+    ///     initial value. Declared once, on the member, in any file of FAR's: the window, the save and the load find it
+    ///     (ModelOptions), so an option added in one place touches no list shared with other options.
     /// </summary>
     [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
     public sealed class ModelOptionAttribute : Attribute
@@ -22,16 +23,24 @@ namespace FerramAerospaceResearch
             WhenOff = whenOff;
         }
 
-        /// <summary>The toggle's text</summary>
+        /// <summary>The toggle's text; for a double the slider's label, a format with its value as {0}</summary>
         public string Title { get; }
 
-        /// <summary>What the model does with the option on, shown under the toggle</summary>
+        /// <summary>What the model does with the option on (a double: above Min), shown under the toggle</summary>
         public string WhenOn { get; }
 
-        /// <summary>What it does with the option off, shown under the toggle</summary>
+        /// <summary>What it does with the option off (a double: at Min), shown under the toggle</summary>
         public string WhenOff { get; }
 
-        /// <summary>The group it is drawn in: a class marked ModelOptionGroup; none: drawn first, before the groups</summary>
+        /// <summary>A double's range (a save's value is held to it)</summary>
+        public double Min { get; set; }
+
+        public double Max { get; set; } = 1;
+
+        /// <summary>A double's step on the slider; 0: none</summary>
+        public double Step { get; set; }
+
+        /// <summary>The group it is drawn in: a class marked ModelOptionGroup; none: drawn after the groups</summary>
         public Type Group { get; set; }
 
         /// <summary>Its place in its group, low first (then by name)</summary>
@@ -46,10 +55,12 @@ namespace FerramAerospaceResearch
         public Type ChangedIn { get; set; }
 
         /// <summary>
-        ///     A static bool field, property or parameterless method of the declaring type giving the option's default (a
-        ///     setting read at load); none: the member's initial value
+        ///     A static field, property or parameterless method of DefaultIn, else of the declaring type, giving the
+        ///     option's default (a setting read at load); none: the member's initial value
         /// </summary>
         public string Default { get; set; }
+
+        public Type DefaultIn { get; set; }
     }
 
     /// <summary>
@@ -149,9 +160,9 @@ namespace FerramAerospaceResearch
     /// <summary>One model option (ModelOptionAttribute) and its member</summary>
     public sealed class ModelOption
     {
-        private readonly Func<bool> get;
-        private readonly Action<bool> set;
-        private readonly Func<bool> defaultValue;
+        private readonly Func<object> get;
+        private readonly Action<object> set;
+        private readonly Func<object> defaultValue;
         private readonly MethodInfo changed;
 
         // its own setting while its group is switched off (its value false then)
@@ -166,17 +177,21 @@ namespace FerramAerospaceResearch
             switch (member)
             {
                 case FieldInfo f:
-                    get = () => (bool)f.GetValue(null);
+                    IsNumber = f.FieldType == typeof(double);
+                    get = () => f.GetValue(null);
                     set = v => f.SetValue(null, v);
                     break;
                 case PropertyInfo p:
-                    get = () => (bool)p.GetValue(null, null);
+                    IsNumber = p.PropertyType == typeof(double);
+                    get = () => p.GetValue(null, null);
                     set = v => p.SetValue(null, v, null);
                     break;
             }
 
-            bool initial = get();
-            defaultValue = string.IsNullOrEmpty(a.Default) ? () => initial : BoolGetter(type, a.Default, member);
+            object initial = get();
+            defaultValue = string.IsNullOrEmpty(a.Default)
+                               ? () => initial
+                               : ValueGetter(a.DefaultIn ?? type, a.Default, IsNumber ? typeof(double) : typeof(bool), member);
 
             if (!string.IsNullOrEmpty(a.Changed))
             {
@@ -207,21 +222,57 @@ namespace FerramAerospaceResearch
         /// <summary>Its group's title, note and order; null: none</summary>
         public ModelOptionGroupAttribute GroupInfo => GroupState?.Info;
 
-        /// <summary>The value the model uses</summary>
+        /// <summary>A double, a slider; else a bool, a toggle</summary>
+        public bool IsNumber { get; }
+
+        /// <summary>The value the model uses (a bool option's)</summary>
         public bool Value
         {
-            get { return get(); }
+            get { return (bool)get(); }
         }
 
         /// <summary>Its own setting: its value, or while its group is switched off the setting kept for it</summary>
         public bool Chosen
         {
-            get { return GroupState == null || GroupState.On ? get() : kept; }
+            get { return GroupState == null || GroupState.On ? (bool)get() : kept; }
         }
 
         public bool Default
         {
-            get { return defaultValue(); }
+            get { return (bool)defaultValue(); }
+        }
+
+        /// <summary>A double option's value</summary>
+        public double Number
+        {
+            get { return (double)get(); }
+        }
+
+        public double DefaultNumber
+        {
+            get { return (double)defaultValue(); }
+        }
+
+        /// <summary>A double option set as from the window (held to its range): as Switch</summary>
+        public void SetNumber(double value)
+        {
+            value = Clamp(value);
+            if (value == Number)
+                return;
+            set(value);
+            CallChanged(null);
+            FARDebugValues.OnModelChanged();
+        }
+
+        /// <summary>A double option from a save (held to its range): nothing else told</summary>
+        public void LoadNumber(double value)
+        {
+            set(Clamp(value));
+        }
+
+        private double Clamp(double v)
+        {
+            return Math.Max(Attribute.Min, Math.Min(Attribute.Max, v));
         }
 
         /// <summary>
@@ -236,7 +287,7 @@ namespace FerramAerospaceResearch
                 return;
             }
 
-            if (value == get())
+            if (value == (bool)get())
                 return;
             set(value);
             CallChanged(null);
@@ -257,7 +308,7 @@ namespace FerramAerospaceResearch
                 return;
             }
 
-            kept = get();
+            kept = (bool)get();
             set(false);
         }
 
@@ -271,19 +322,19 @@ namespace FerramAerospaceResearch
             changed.Invoke(null, null);
         }
 
-        private static Func<bool> BoolGetter(Type type, string name, MemberInfo option)
+        private static Func<object> ValueGetter(Type type, string name, Type valueType, MemberInfo option)
         {
             const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             FieldInfo f = type.GetField(name, flags);
-            if (f != null && f.FieldType == typeof(bool))
-                return () => (bool)f.GetValue(null);
+            if (f != null && f.FieldType == valueType)
+                return () => f.GetValue(null);
             PropertyInfo p = type.GetProperty(name, flags);
-            if (p != null && p.PropertyType == typeof(bool))
-                return () => (bool)p.GetValue(null, null);
+            if (p != null && p.PropertyType == valueType)
+                return () => p.GetValue(null, null);
             MethodInfo m = type.GetMethod(name, flags, null, Type.EmptyTypes, null);
-            if (m != null && m.ReturnType == typeof(bool))
-                return () => (bool)m.Invoke(null, null);
-            throw new ArgumentException($"Model option {option.Name}: no static bool {type.Name}.{name}");
+            if (m != null && m.ReturnType == valueType)
+                return () => m.Invoke(null, null);
+            throw new ArgumentException($"Model option {option.Name}: no static {valueType.Name} {type.Name}.{name}");
         }
     }
 
@@ -296,7 +347,7 @@ namespace FerramAerospaceResearch
         private static List<ModelOption> all;
         private static List<ModelOptionGroup> groups;
 
-        /// <summary>The options in the window's order: ungrouped first, then by group, each by Order then name</summary>
+        /// <summary>The options in the window's order: by group, then ungrouped, each by Order then name</summary>
         public static IReadOnlyList<ModelOption> All
         {
             get
@@ -334,7 +385,10 @@ namespace FerramAerospaceResearch
             foreach (ModelOptionGroup g in Groups)
                 g.Reset();
             foreach (ModelOption o in All)
-                o.Load(ReadBool(node, o.Name, o.Default));
+                if (o.IsNumber)
+                    o.LoadNumber(ReadDouble(node, o.Name, o.DefaultNumber));
+                else
+                    o.Load(ReadBool(node, o.Name, o.Default));
             foreach (ModelOptionGroup g in Groups)
                 if (g.Info.Switch)
                     g.Load(ReadBool(node, g.SaveKey, true));
@@ -344,7 +398,10 @@ namespace FerramAerospaceResearch
         public static void Save(ConfigNode node)
         {
             foreach (ModelOption o in All)
-                node.AddValue(o.Name, o.Chosen);
+                if (o.IsNumber)
+                    node.AddValue(o.Name, o.Number.ToString("R", CultureInfo.InvariantCulture));
+                else
+                    node.AddValue(o.Name, o.Chosen);
             foreach (ModelOptionGroup g in Groups)
                 if (g.Info.Switch)
                     node.AddValue(g.SaveKey, g.On);
@@ -365,6 +422,19 @@ namespace FerramAerospaceResearch
                     open = true;
                     group = o.GroupState;
                     BeginGroup(group, guiEnabled);
+                }
+
+                if (o.IsNumber)
+                {
+                    ModelOptionAttribute a = o.Attribute;
+                    GUILayout.Label(string.Format(o.Title, o.Number));
+                    double x = GUILayout.HorizontalSlider((float)o.Number, (float)a.Min, (float)a.Max);
+                    if (a.Step > 0)
+                        x = a.Min + Math.Round((x - a.Min) / a.Step) * a.Step;
+                    GUILayout.Label(x > a.Min ? a.WhenOn : a.WhenOff);
+                    if (Math.Abs(x - o.Number) > 1e-9)
+                        o.SetNumber(x);
+                    continue;
                 }
 
                 bool v = GUILayout.Toggle(o.Chosen, o.Title);
@@ -411,6 +481,15 @@ namespace FerramAerospaceResearch
             return node != null && node.HasValue(key) && bool.TryParse(node.GetValue(key), out bool v) ? v : fallback;
         }
 
+        private static double ReadDouble(ConfigNode node, string key, double fallback)
+        {
+            return node != null &&
+                   node.HasValue(key) &&
+                   double.TryParse(node.GetValue(key), NumberStyles.Float, CultureInfo.InvariantCulture, out double v)
+                       ? v
+                       : fallback;
+        }
+
         private static GUIStyle groupTitleStyle;
         private static GUIStyle groupToggleStyle;
 
@@ -447,8 +526,8 @@ namespace FerramAerospaceResearch
                 if (!(m.GetCustomAttributes(typeof(ModelOptionAttribute), false).FirstOrDefault() is ModelOptionAttribute a))
                     continue;
                 Type mt = m is FieldInfo f ? f.FieldType : ((PropertyInfo)m).PropertyType;
-                if (mt != typeof(bool))
-                    throw new ArgumentException($"Model option {t.Name}.{m.Name} is not a bool");
+                if (mt != typeof(bool) && mt != typeof(double))
+                    throw new ArgumentException($"Model option {t.Name}.{m.Name} is neither a bool nor a double");
                 ModelOptionGroup group = null;
                 if (a.Group != null && !byType.TryGetValue(a.Group, out group))
                 {
@@ -458,13 +537,15 @@ namespace FerramAerospaceResearch
                     byType[a.Group] = group = new ModelOptionGroup(a.Group, info);
                 }
 
+                if (mt == typeof(double) && group != null && group.Info.Switch)
+                    throw new ArgumentException($"Model option {m.Name}: a double can't be in a switched group");
                 var option = new ModelOption(m, a, group);
                 group?.Options.Add(option);
                 found.Add(option);
             }
 
-            // ungrouped first, then the groups by their Order and class name
-            all = found.OrderBy(o => o.Group != null)
+            // the groups by their Order and class name, then the ungrouped
+            all = found.OrderBy(o => o.Group == null)
                        .ThenBy(o => o.GroupInfo?.Order ?? 0)
                        .ThenBy(o => o.Group?.FullName ?? "", StringComparer.Ordinal)
                        .ThenBy(o => o.Attribute.Order)
