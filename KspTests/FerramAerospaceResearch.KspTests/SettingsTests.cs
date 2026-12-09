@@ -134,6 +134,70 @@ namespace FerramAerospaceResearch.KspTests
             }
         }
 
+        /// <summary>
+        /// Every model option (ModelOptionAttribute, wherever declared) is in the model options window, its toggle
+        /// switching it and announcing the change; the save has each under its member's name; a save with each flipped
+        /// loads them flipped, and one without them loads their defaults (their initial values unless they name one).
+        /// </summary>
+        [UITest(Kind = "Check", StartsAt = StartState.SpaceCenter, TimeoutSec = 600)]
+        public static IEnumerator Settings_EveryModelOptionInTheWindowAndTheSave(TestContext ctx)
+        {
+            IReadOnlyList<ModelOption> options = ModelOptions.All;
+            ctx.Record("options", string.Join(", ", options.Select(o => $"{o.Name}={o.Value} (default {o.Default}, group '{o.Group}')")));
+            Assert.NotNull(ModelOptions.Get(nameof(FARDebugValues.wholeWingAspectRatio)), "the whole-wing aspect ratio found as a model option");
+            var start = new ConfigNode("START");
+            ModelOptions.Save(start);
+            bool modelWindowAtStart = ModelOptionsOpen;
+            int modelChanges = 0;
+            Action onModelChanged = () => modelChanges++;
+            FARDebugValues.ModelChanged += onModelChanged;
+            try
+            {
+                ctx.Step("Each option's toggle in the model options window, flipped and back");
+                if (!ModelOptionsOpen)
+                    FARDebugAndSettings.ToggleModelOptions();
+                yield return Imgui.WaitWindow(ModelWindow);
+                foreach (ModelOption o in options)
+                {
+                    bool v = o.Value;
+                    int before = modelChanges;
+                    yield return Imgui.Toggle(o.Title, !v, ModelWindow);
+                    Assert.Equal(!v, o.Value, $"{o.Name} after its toggle");
+                    Assert.True(modelChanges > before, $"{o.Name}'s switch announced (FARDebugValues.ModelChanged)");
+                    yield return Imgui.Toggle(o.Title, v, ModelWindow);
+                    Assert.Equal(v, o.Value, $"{o.Name} toggled back");
+                }
+
+                ctx.Step("The save: each option under its name; flipped and loaded; missing and loaded");
+                var saved = new ConfigNode("SCENARIO");
+                FARDebugAndSettings.SaveConfigs(saved);
+                var flipped = new ConfigNode("SCENARIO");
+                foreach (ModelOption o in options)
+                {
+                    Assert.True(saved.HasValue(o.Name), $"{o.Name} in the save");
+                    Assert.Equal(o.Value, bool.Parse(saved.GetValue(o.Name)), $"{o.Name}'s value in the save");
+                    flipped.AddValue(o.Name, !o.Value);
+                }
+
+                Dictionary<string, bool> before2 = options.ToDictionary(o => o.Name, o => o.Value);
+                ModelOptions.Load(flipped);
+                foreach (ModelOption o in options)
+                    Assert.Equal(!before2[o.Name], o.Value, $"{o.Name} loaded flipped");
+                ModelOptions.Load(new ConfigNode("SCENARIO"));
+                foreach (ModelOption o in options)
+                    Assert.Equal(o.Default, o.Value, $"{o.Name} at its default from a save without it");
+            }
+            finally
+            {
+                FARDebugValues.ModelChanged -= onModelChanged;
+                ModelOptions.Load(start);
+                FARWingInteraction.InvalidateWingGroups();
+                FARDebugValues.OnModelChanged();
+                if (ModelOptionsOpen != modelWindowAtStart)
+                    FARDebugAndSettings.ToggleModelOptions();
+            }
+        }
+
         // ------------------------------------------------------------------------------------------ Aerodynamic Failure tab
 
         /// <summary>
@@ -841,7 +905,7 @@ namespace FerramAerospaceResearch.KspTests
             n.AddValue("showMomentArrows", FARDebugValues.showMomentArrows);
             n.AddValue("useBlizzyToolbar", FARDebugValues.useBlizzyToolbar);
             n.AddValue("aeroFailureExplosions", FARDebugValues.aeroFailureExplosions);
-            n.AddValue("wholeWingAspectRatio", FARDebugValues.wholeWingAspectRatio);
+            ModelOptions.Save(n);
             return n;
         }
 
