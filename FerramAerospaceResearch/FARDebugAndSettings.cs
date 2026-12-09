@@ -75,6 +75,9 @@ namespace FerramAerospaceResearch
         private static Rect modelWinPos = new Rect(80, 120, 520, 100);
         private static Vector2 modelScroll;
 
+        // the options' height as last drawn (0: not yet): the scroll view takes it, up to most of the screen
+        private static float modelContentHeight;
+
         private static readonly string[] MenuTab_str =
         {
             "Difficulty and Debug", "Aerodynamic Failure", "Atm Composition"
@@ -264,6 +267,10 @@ namespace FerramAerospaceResearch
             }
 
             GUI.skin = HighLogic.Skin;
+            // the window fits its content each frame, shrinking too when the options take less room: its height let go at
+            // layout, where GUILayout.Window sizes it (the other events keep the rect it got there)
+            if (Event.current.type == EventType.Layout)
+                modelWinPos.height = 0;
             modelWinPos = GUILayout.Window("FARModelOptions".GetHashCode(),
                                            modelWinPos,
                                            ModelOptionsWindow,
@@ -275,11 +282,20 @@ namespace FerramAerospaceResearch
 
         private static void ModelOptionsWindow(int windowID)
         {
-            // a fixed height: an auto-sized window gives a scroll view only its least
-            modelScroll = GUILayout.BeginScrollView(modelScroll, GUILayout.Height(Screen.height * 0.7f));
+            // a set height (an auto-sized window gives a scroll view only its least): the options' own as last drawn, up
+            // to 70 % of the screen, past which they scroll; the first frame, before they are measured, the most
+            float most = Screen.height * 0.7f;
+            float height = modelContentHeight > 0 ? Mathf.Min(modelContentHeight + 4, most) : most;
+            modelScroll = GUILayout.BeginScrollView(modelScroll, GUILayout.Height(height));
 
             // every model option (ModelOptionAttribute), wherever it is declared
+            GUILayout.BeginVertical();
             ModelOptions.Draw();
+            GUILayout.EndVertical();
+            // measured at repaint (layout's rects are not final yet), used from the next frame on, so both passes of
+            // one frame lay out the same
+            if (Event.current.type == EventType.Repaint)
+                modelContentHeight = GUILayoutUtility.GetLastRect().height;
 
             GUILayout.EndScrollView();
 
