@@ -31,8 +31,8 @@ namespace FerramAerospaceResearch
         /// <summary>What it does with the option off, shown under the toggle</summary>
         public string WhenOff { get; }
 
-        /// <summary>The group it is drawn in (a ModelOptionGroup's name); none: drawn first, before the groups</summary>
-        public string Group { get; set; } = "";
+        /// <summary>The group it is drawn in: a class marked ModelOptionGroup; none: drawn first, before the groups</summary>
+        public Type Group { get; set; }
 
         /// <summary>Its place in its group, low first (then by name)</summary>
         public int Order { get; set; }
@@ -52,17 +52,18 @@ namespace FerramAerospaceResearch
         public string Default { get; set; }
     }
 
-    /// <summary>A group of model options in the window: its title and a note under it, in order (low first)</summary>
-    [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
+    /// <summary>
+    ///     A group of model options in the window, on the (empty) class its options name as their Group: its title and a
+    ///     note under it, in order (low first, then by the class's name). Declared once, in any file
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Class)]
     public sealed class ModelOptionGroupAttribute : Attribute
     {
-        public ModelOptionGroupAttribute(string name, string title)
+        public ModelOptionGroupAttribute(string title)
         {
-            Name = name;
             Title = title;
         }
 
-        public string Name { get; }
         public string Title { get; }
         public string Note { get; set; }
         public int Order { get; set; }
@@ -81,6 +82,10 @@ namespace FerramAerospaceResearch
             Member = member;
             Attribute = a;
             Type type = member.DeclaringType;
+            if (a.Group != null)
+                GroupInfo = a.Group.GetCustomAttributes(typeof(ModelOptionGroupAttribute), false).FirstOrDefault() as
+                                ModelOptionGroupAttribute ??
+                            throw new ArgumentException($"Model option {Name}: its group {a.Group.Name} is not marked ModelOptionGroup");
             switch (member)
             {
                 case FieldInfo f:
@@ -116,7 +121,12 @@ namespace FerramAerospaceResearch
         public string Name => Member.Name;
 
         public string Title => Attribute.Title;
-        public string Group => Attribute.Group ?? "";
+
+        /// <summary>Its group's class; null: none</summary>
+        public Type Group => Attribute.Group;
+
+        /// <summary>Its group's title, note and order; null: none</summary>
+        public ModelOptionGroupAttribute GroupInfo { get; }
 
         public bool Value
         {
@@ -167,7 +177,6 @@ namespace FerramAerospaceResearch
     public static class ModelOptions
     {
         private static List<ModelOption> all;
-        private static List<ModelOptionGroupAttribute> groups;
 
         /// <summary>The options in the window's order: ungrouped first, then by group, each by Order then name</summary>
         public static IReadOnlyList<ModelOption> All
@@ -177,16 +186,6 @@ namespace FerramAerospaceResearch
                 if (all == null)
                     Find();
                 return all;
-            }
-        }
-
-        public static IReadOnlyList<ModelOptionGroupAttribute> Groups
-        {
-            get
-            {
-                if (all == null)
-                    Find();
-                return groups;
             }
         }
 
@@ -213,20 +212,23 @@ namespace FerramAerospaceResearch
         /// <summary>The window's toggles, group by group</summary>
         public static void Draw()
         {
-            string group = null;
+            bool open = false;
+            Type group = null;
             foreach (ModelOption o in All)
             {
-                if (o.Group != group)
+                if (!open || o.Group != group)
                 {
-                    if (group != null)
+                    if (open)
                         GUILayout.EndVertical();
+                    open = true;
                     group = o.Group;
                     GUILayout.BeginVertical(GUI.skin.box);
-                    ModelOptionGroupAttribute g = groups.FirstOrDefault(x => x.Name == group);
-                    if (group.Length > 0)
-                        GUILayout.Label(g?.Title ?? group, GroupTitleStyle);
-                    if (!string.IsNullOrEmpty(g?.Note))
-                        GUILayout.Label(g.Note);
+                    if (o.GroupInfo != null)
+                    {
+                        GUILayout.Label(o.GroupInfo.Title, GroupTitleStyle);
+                        if (!string.IsNullOrEmpty(o.GroupInfo.Note))
+                            GUILayout.Label(o.GroupInfo.Note);
+                    }
                 }
 
                 bool v = GUILayout.Toggle(o.Value, o.Title);
@@ -235,7 +237,7 @@ namespace FerramAerospaceResearch
                     o.Switch(v);
             }
 
-            if (group != null)
+            if (open)
                 GUILayout.EndVertical();
         }
 
@@ -249,12 +251,6 @@ namespace FerramAerospaceResearch
         private static void Find()
         {
             Assembly asm = typeof(ModelOptions).Assembly;
-            groups = asm.GetCustomAttributes(typeof(ModelOptionGroupAttribute), false)
-                        .Cast<ModelOptionGroupAttribute>()
-                        .OrderBy(g => g.Order)
-                        .ThenBy(g => g.Name, StringComparer.Ordinal)
-                        .ToList();
-
             Type[] types;
             try
             {
@@ -279,17 +275,10 @@ namespace FerramAerospaceResearch
                 found.Add(new ModelOption(m, a));
             }
 
-            // a group's place: ungrouped first, then the declared groups in order, then any undeclared by name
-            int GroupRank(string g)
-            {
-                if (g.Length == 0)
-                    return -1;
-                int i = groups.FindIndex(x => x.Name == g);
-                return i >= 0 ? i : groups.Count;
-            }
-
-            all = found.OrderBy(o => GroupRank(o.Group))
-                       .ThenBy(o => o.Group, StringComparer.Ordinal)
+            // ungrouped first, then the groups by their Order and class name
+            all = found.OrderBy(o => o.Group != null)
+                       .ThenBy(o => o.GroupInfo?.Order ?? 0)
+                       .ThenBy(o => o.Group?.FullName ?? "", StringComparer.Ordinal)
                        .ThenBy(o => o.Attribute.Order)
                        .ThenBy(o => o.Name, StringComparer.Ordinal)
                        .ToList();

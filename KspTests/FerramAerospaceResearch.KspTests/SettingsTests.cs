@@ -135,15 +135,15 @@ namespace FerramAerospaceResearch.KspTests
         }
 
         /// <summary>
-        /// Every model option (ModelOptionAttribute, wherever declared) is in the model options window, its toggle
-        /// switching it and announcing the change; the save has each under its member's name; a save with each flipped
+        /// Every model option (ModelOptionAttribute, wherever declared) is in the model options window under its group's
+        /// title and note, its toggle switching it and announcing the change; the save has each under its member's name; a save with each flipped
         /// loads them flipped, and one without them loads their defaults (their initial values unless they name one).
         /// </summary>
         [UITest(Kind = "Check", StartsAt = StartState.SpaceCenter, TimeoutSec = 600)]
         public static IEnumerator Settings_EveryModelOptionInTheWindowAndTheSave(TestContext ctx)
         {
             IReadOnlyList<ModelOption> options = ModelOptions.All;
-            ctx.Record("options", string.Join(", ", options.Select(o => $"{o.Name}={o.Value} (default {o.Default}, group '{o.Group}')")));
+            ctx.Record("options", string.Join(", ", options.Select(o => $"{o.Name}={o.Value} (default {o.Default}, group {o.Group?.Name ?? "none"})")));
             Assert.NotNull(ModelOptions.Get(nameof(FARDebugValues.wholeWingAspectRatio)), "the whole-wing aspect ratio found as a model option");
             var start = new ConfigNode("START");
             ModelOptions.Save(start);
@@ -159,6 +159,13 @@ namespace FerramAerospaceResearch.KspTests
                 yield return Imgui.WaitWindow(ModelWindow);
                 foreach (ModelOption o in options)
                 {
+                    if (o.GroupInfo != null)
+                    {
+                        yield return Imgui.WaitVisible(o.GroupInfo.Title, ModelWindow, 5);
+                        if (!string.IsNullOrEmpty(o.GroupInfo.Note))
+                            yield return Imgui.WaitVisible(o.GroupInfo.Note, ModelWindow, 5);
+                    }
+
                     bool v = o.Value;
                     int before = modelChanges;
                     yield return Imgui.Toggle(o.Title, !v, ModelWindow);
