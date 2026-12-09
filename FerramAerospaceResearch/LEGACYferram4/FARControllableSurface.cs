@@ -250,8 +250,8 @@ namespace ferram4
         }
 
         /// <summary>
-        /// A prediction flies the surface as it is deflected now: the control state (deflection, deflected normal,
-        /// control mapping) is the flight's, slot 0's, and its shielding the flight's.
+        /// A prediction starts from the fixed wing state but flies the surface as it is deflected now: the control
+        /// state (deflection, deflected normal, control mapping, shielding) is the flight's, slot 0's.
         /// </summary>
         internal override SnapshotState CaptureSnapshotState()
         {
@@ -857,17 +857,26 @@ namespace ferram4
             }
 
             Vector3 CoM = Vector3.zero;
-            float mass = 0;
-            foreach (Part p in VesselPartList)
+            if (HighLogic.LoadedSceneIsEditor)
             {
-                // a part the list was made with can be gone since (one being placed, dropped back in the parts bin)
-                if (p == null)
-                    continue;
-                CoM += p.transform.position * p.mass;
-                mass += p.mass;
+                // as the editor's analyses take it; skips parts gone since the list was made (dropped back in the bin)
+                FARAeroUtil.EditorMassAndCoM(VesselPartList, out Vector3d com);
+                CoM = com;
             }
+            else
+            {
+                float mass = 0;
+                foreach (Part p in VesselPartList)
+                {
+                    // a part the list was made with can be gone since
+                    if (p == null)
+                        continue;
+                    CoM += p.transform.position * p.mass;
+                    mass += p.mass;
+                }
 
-            CoM /= mass;
+                CoM /= mass;
+            }
 
             if (HighLogic.LoadedSceneIsEditor && (isFlap || isSpoiler))
                 SetControlStateEditor(CoM, part.partTransform.up, 0, 0, 0, 0, false);

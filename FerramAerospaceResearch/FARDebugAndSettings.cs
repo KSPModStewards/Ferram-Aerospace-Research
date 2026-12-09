@@ -274,75 +274,12 @@ namespace FerramAerospaceResearch
 
         private static void ModelOptionsWindow(int windowID)
         {
-            bool whole = OptionToggle(FARDebugValues.wholeWingAspectRatio,
-                                      "Whole-wing aspect ratio",
-                                      "Each wing panel takes the aspect ratio of the whole wing it is part of.",
-                                      "Each wing panel keeps its own aspect ratio (old behavior).");
-            if (whole != FARDebugValues.wholeWingAspectRatio)
-            {
-                FARDebugValues.wholeWingAspectRatio = whole;
-                FARWingInteraction.InvalidateWingGroups();
-                FARDebugValues.OnModelChanged();
-            }
-
-            bool linear = OptionToggle(FARDebugValues.linearFlapLift,
-                                       "Linear flap lift",
-                                       "A control surface hinged behind a wing adds the lift of the whole section it cambers, in proportion to its deflection.",
-                                       "A hinged control surface's added lift is scaled by its angle of attack again (old behavior: weak, and weaker trailing edge up).");
-            if (linear != FARDebugValues.linearFlapLift)
-            {
-                FARDebugValues.linearFlapLift = linear;
-                FARDebugValues.UpdateWingInteractions();
-                FARDebugValues.OnModelChanged();
-            }
-
-            bool hydro = OptionToggle(FARDebugValues.hydrodynamics,
-                                      "Hydrodynamics",
-                                      "Water forces from each part's shape in the water: planing, a submerged hull's flow, its buoyancy as set below; foils in the water's density.",
-                                      "The water as thick air: the aero forces scaled by the submerged drag and lift multipliers, stock buoyancy (old behavior).");
-            if (hydro != FARDebugValues.hydrodynamics)
-                FARDebugValues.hydrodynamics = hydro;
-
-            bool shape = OptionToggle(FARDebugValues.shapeBuoyancy,
-                                      "Buoyancy from shape",
-                                      "A part's buoyancy from the water's pressure on its closed shape (with the air a hull of plates encloses), stock's held to what its shape displaces, a planing hull's lifted share fading with speed.",
-                                      "Stock buoyancy as it is, for every part (old behavior); the hydrodynamics' planing and flow forces are kept.");
-            if (shape != FARDebugValues.shapeBuoyancy)
-                FARDebugValues.shapeBuoyancy = shape;
-
-            bool wash = OptionToggle(FARDebugValues.propwash,
-                                     "Propeller slipstream",
-                                     "Wing panels and control surfaces behind a propeller fly in its slipstream: a tail keeps its authority and pitch damping at low speed.",
-                                     "The free stream only, behind propellers too (old behavior).");
-            if (wash != FARDebugValues.propwash)
-                FARDebugValues.propwash = wash;
-
-            GUILayout.Label($"Torn bottom: {FARDebugValues.bottomHoleShare:P1} of a failed bottom");
-            double hole = Math.Round(GUILayout.HorizontalSlider((float)FARDebugValues.bottomHoleShare, 0, (float)PartHydrodynamics.BottomOpenShareMax) * 200) / 200;
-            GUILayout.Label(hole > 0
-                                ? "A fuselage bottom that fails under the water's pressure tears open this share of the bottom the water overloaded: the water it scoops up drags it and floods it."
-                                : "A failed bottom stays closed: no scooped water's drag, no flooding.");
-            if (Math.Abs(hole - FARDebugValues.bottomHoleShare) > 1e-9)
-                FARDebugValues.bottomHoleShare = hole;
-
-            bool plateToggle = OptionToggle(FARDebugValues.showHullPlateToggle,
-                                            "Show hull plate toggle",
-                                            "Parts in the editor show a \"Water: hull plate\" toggle (with hydrodynamics on): a boat's hull or a float marked so holds the water's pressure on its bottom as a hull plate does, not as a fuselage. Not on wings (their own toggle) or thin plates (hull plates already).",
-                                            "No hull plate toggle in the editor. Parts already marked stay marked.");
-            if (plateToggle != FARDebugValues.showHullPlateToggle)
-                FARDebugValues.showHullPlateToggle = plateToggle;
+            // every model option (ModelOptionAttribute), wherever it is declared
+            ModelOptions.Draw();
 
             if (GUILayout.Button("Close"))
                 modelOptions = false;
             GUI.DragWindow();
-        }
-
-        // a model option's toggle and what its current setting does
-        private static bool OptionToggle(bool value, string title, string whenOn, string whenOff)
-        {
-            value = GUILayout.Toggle(value, title);
-            GUILayout.Label(value ? whenOn : whenOff);
-            return value;
         }
 
         // the editor (or KSC) not clicked through the window
@@ -630,6 +567,14 @@ namespace FerramAerospaceResearch
                 GUILayout.Toggle(FARDebugValues.DebugTools,
                                  "Show Debug and Experimental Tools (Exposure Debug, Flight Assistance)",
                                  thisStyle);
+            Changelog.ChangelogState.ShowOnUpdate =
+                GUILayout.Toggle(Changelog.ChangelogState.ShowOnUpdate, "Show Changes After FAR Updates", thisStyle);
+            if (GUILayout.Button("What's New in " + Version.ShortString))
+            {
+                // this window draws over the popup's UI
+                ForceCloseDebugWindow();
+                Changelog.ChangelogPopup.ShowCurrent();
+            }
             if (ToolbarManager.ToolbarAvailable)
             {
                 bool tmp = FARDebugValues.useBlizzyToolbar;
@@ -725,43 +670,7 @@ namespace FerramAerospaceResearch
             else
                 FARDebugValues.aeroFailureExplosions = true;
 
-            if (node.HasValue("wholeWingAspectRatio") && bool.TryParse(node.GetValue("wholeWingAspectRatio"), out tmp))
-                FARDebugValues.wholeWingAspectRatio = tmp;
-            else
-                FARDebugValues.wholeWingAspectRatio = true;
-
-            if (node.HasValue("linearFlapLift") && bool.TryParse(node.GetValue("linearFlapLift"), out tmp))
-                FARDebugValues.linearFlapLift = tmp;
-            else
-                FARDebugValues.linearFlapLift = true;
-
-            // (a save without it: FARConfig's, the default for new saves)
-            if (node.HasValue("hydrodynamics") && bool.TryParse(node.GetValue("hydrodynamics"), out tmp))
-                FARDebugValues.hydrodynamics = tmp;
-            else
-                FARDebugValues.hydrodynamics = FARSettings.Hydrodynamics;
-
-            if (node.HasValue("shapeBuoyancy") && bool.TryParse(node.GetValue("shapeBuoyancy"), out tmp))
-                FARDebugValues.shapeBuoyancy = tmp;
-            else
-                FARDebugValues.shapeBuoyancy = true;
-
-            if (node.HasValue("propwash") && bool.TryParse(node.GetValue("propwash"), out tmp))
-                FARDebugValues.propwash = tmp;
-            else
-                FARDebugValues.propwash = true;
-
-            if (node.HasValue("bottomHoleShare") &&
-                double.TryParse(node.GetValue("bottomHoleShare"), System.Globalization.NumberStyles.Float,
-                                System.Globalization.CultureInfo.InvariantCulture, out double hole))
-                FARDebugValues.bottomHoleShare = Math.Max(0, Math.Min(PartHydrodynamics.BottomOpenShareMax, hole));
-            else
-                FARDebugValues.bottomHoleShare = PartHydrodynamics.BottomOpenShareDefault;
-
-            if (node.HasValue("showHullPlateToggle") && bool.TryParse(node.GetValue("showHullPlateToggle"), out tmp))
-                FARDebugValues.showHullPlateToggle = tmp;
-            else
-                FARDebugValues.showHullPlateToggle = false;
+            ModelOptions.Load(node);
 
             if (node.HasValue("debugTools") && bool.TryParse(node.GetValue("debugTools"), out tmp))
                 FARDebugValues.DebugTools = tmp;
@@ -789,14 +698,7 @@ namespace FerramAerospaceResearch
             node.AddValue("showMomentArrows", FARDebugValues.showMomentArrows);
             node.AddValue("useBlizzyToolbar", FARDebugValues.useBlizzyToolbar & ToolbarManager.ToolbarAvailable);
             node.AddValue("aeroFailureExplosions", FARDebugValues.aeroFailureExplosions);
-            node.AddValue("wholeWingAspectRatio", FARDebugValues.wholeWingAspectRatio);
-            node.AddValue("linearFlapLift", FARDebugValues.linearFlapLift);
-            node.AddValue("hydrodynamics", FARDebugValues.hydrodynamics);
-            node.AddValue("shapeBuoyancy", FARDebugValues.shapeBuoyancy);
-            node.AddValue("propwash", FARDebugValues.propwash);
-            node.AddValue("bottomHoleShare",
-                          FARDebugValues.bottomHoleShare.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
-            node.AddValue("showHullPlateToggle", FARDebugValues.showHullPlateToggle);
+            ModelOptions.Save(node);
             node.AddValue("debugTools", FARDebugValues.DebugTools);
 
             FARActionGroupConfiguration.SaveConfiguration();
@@ -831,25 +733,46 @@ namespace FerramAerospaceResearch
         public static bool aeroFailureExplosions = true;
 
         // the aspect ratio of the whole wing a panel is part of (and that wing's sweep and the lift of the body between
-        // its roots); off: each panel's own, as before. Set in the model options window
+        // its roots); off: each panel's own, as before
+        [ModelOption("Whole-wing aspect ratio",
+                     "Each wing panel takes the aspect ratio of the whole wing it is part of.",
+                     "Each wing panel keeps its own aspect ratio (old behavior).",
+                     Group = typeof(RecommendedOptions), Order = 10,
+                     ChangedIn = typeof(FARWingInteraction), Changed = nameof(FARWingInteraction.InvalidateWingGroups))]
         public static bool wholeWingAspectRatio = true;
 
         // a control surface hinged behind a wing: its section's added lift in proportion to its deflection (FARWingInteraction
         // ClIncrementFromRear times cos AoA); off: times sin AoA, as before. Set in the model options window
+        [ModelOption("Linear flap lift",
+                     "A control surface hinged behind a wing adds the lift of the whole section it cambers, in proportion to its deflection.",
+                     "A hinged control surface's added lift is scaled by its angle of attack again (old behavior: weak, and weaker trailing edge up).",
+                     Group = typeof(RecommendedOptions), Order = 230, Changed = nameof(UpdateWingInteractions))]
         public static bool linearFlapLift = true;
 
         // with hydrodynamics: a part's buoyancy from its shape (PartHydrodynamics: the pressure on a closed mesh, stock's
         // held to what an open one displaces, the planing hull's hydrostatic share fading with speed; and, with or without
         // hydrodynamics, stock's held to the drag cube's box, FARAeroPartModule.HoldStockDisplacement); off: stock's as it
         // is. Set in the model options window, kept per save
+        [ModelOption("Buoyancy from shape",
+                     "A part's buoyancy from the water's pressure on its closed shape (with the air a hull of plates encloses), stock's held to what its shape displaces, a planing hull's lifted share fading with speed.",
+                     "Stock buoyancy as it is, for every part (old behavior); the hydrodynamics' planing and flow forces are kept.",
+                     Group = typeof(WaterOptions), Order = 20)]
         public static bool shapeBuoyancy = true;
 
         // the slipstream of the vessel's propellers on its wing panels and control surfaces (FARAeroComponents.Propwash);
         // off: the free stream only. Set in the model options window, kept per save
+        [ModelOption("Propeller slipstream",
+                     "Wing panels and control surfaces behind a propeller fly in its slipstream: a tail keeps its authority and pitch damping at low speed.",
+                     "The free stream only, behind propellers too (old behavior).")]
         public static bool propwash = true;
 
         // a failed fuselage bottom's torn share, its water's drag and flooding (PartHydrodynamics.BottomOpenShare; 0: a
         // failed bottom stays closed). Set in the model options window, kept per save
+        [ModelOption("Torn bottom: {0:P1} of a failed bottom",
+                     "A fuselage bottom that fails under the water's pressure tears open this share of the bottom the water overloaded: the water it scoops up drags it and floods it.",
+                     "A failed bottom stays closed: no scooped water's drag, no flooding.",
+                     Group = typeof(WaterOptions), Order = 40, Min = 0, Max = PartHydrodynamics.BottomOpenShareMax, Step = 0.005,
+                     DefaultIn = typeof(PartHydrodynamics), Default = nameof(PartHydrodynamics.BottomOpenShareDefault))]
         public static double bottomHoleShare
         {
             get => PartHydrodynamics.BottomOpenShare;
@@ -860,6 +783,11 @@ namespace FerramAerospaceResearch
         // stock's submerged drag and lift scalars, as before. Set in the model options window, kept per save; a save
         // without it takes FARConfig's (FARSettings.Hydrodynamics, never written in game). Changing it finds the wing
         // groups again (a submerged foil's aspect ratio is grouped by it) and tells the model's listeners
+        [ModelOption("Hydrodynamics",
+                     "Water forces from each part's shape in the water: planing, a submerged hull's flow, its buoyancy as set below; foils in the water's density.",
+                     "The water as thick air: the aero forces scaled by the submerged drag and lift multipliers, stock buoyancy (old behavior).",
+                     Group = typeof(WaterOptions), Order = 10,
+                     DefaultIn = typeof(FARSettings), Default = nameof(FARSettings.Hydrodynamics))]
         public static bool hydrodynamics
         {
             get => hydrodynamicsOn;
@@ -878,6 +806,10 @@ namespace FerramAerospaceResearch
 
         // the editor's "Water: hull plate" toggle shown (FARAeroPartModule.UpdateHullPlateToggle); off by default. Set in
         // the model options window, kept per save
+        [ModelOption("Show hull plate toggle",
+                     "Parts in the editor show a \"Water: hull plate\" toggle (with hydrodynamics on): a boat's hull or a float marked so holds the water's pressure on its bottom as a hull plate does, not as a fuselage. Not on wings (their own toggle) or thin plates (hull plates already).",
+                     "No hull plate toggle in the editor. Parts already marked stay marked.",
+                     Group = typeof(WaterOptions), Order = 50)]
         public static bool showHullPlateToggle
         {
             get => showHullPlateToggleOn;

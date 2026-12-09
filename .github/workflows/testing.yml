@@ -48,11 +48,13 @@ jobs:
       solution: FerramAerospaceResearch.sln
       # config.json's replacements with the version numbers overridden, all four (master's config.json is ahead of the
       # last stable release between a release bump's merge and its tag). A config.json.user list replaces config.json's,
-      # so CI's settings come after, for the package; then GitSha, logged at startup, the merge commit's
+      # so CI's settings come after, for the package; the changelog's section split by test release, for the update
+      # popup; then GitSha, logged at startup, the merge commit's
       stamp: |
         numbers=$(jq -Rc 'split(".") | map(tonumber) | {VersionMajor: .[0], VersionMinor: .[1], VersionBuild: .[2], VersionRevision: .[3]}' <<< "$TEST_RELEASE_VERSION")
         jq -n --argjson v "$numbers" '{variables: $v}' > config.json.user
         python -m buildtools replace
+        python .github/scripts/testing_changelog.py GameData/FerramAerospaceResearch/CHANGELOG.md "$TEST_RELEASE_VERSION"
         jq --argjson v "$numbers" '.variables += $v | del(.replace)' .github/package.config.json > config.json.user
         sed -i -E "s/GitSha = (null|\"[^\"]*\")/GitSha = \"$TEST_RELEASE_COMMIT (testing)\"/" FerramAerospaceResearch.Base/Version.cs
         grep -F "GitSha = \"$TEST_RELEASE_COMMIT" FerramAerospaceResearch.Base/Version.cs

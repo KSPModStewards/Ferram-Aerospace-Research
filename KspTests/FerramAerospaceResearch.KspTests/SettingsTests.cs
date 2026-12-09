@@ -134,6 +134,154 @@ namespace FerramAerospaceResearch.KspTests
             }
         }
 
+        /// <summary>
+        /// Every model option (ModelOptionAttribute, wherever declared) is in the model options window under its group's
+        /// title and note, its toggle switching it and announcing the change; the save has each under its member's name; a save with each flipped
+        /// loads them flipped, and one without them loads their defaults (their initial values unless they name one).
+        /// A switched group's toggle turns its options off and back to their own settings, kept meanwhile and saved
+        /// with the switch.
+        /// </summary>
+        [UITest(Kind = "Check", StartsAt = StartState.SpaceCenter, TimeoutSec = 600)]
+        public static IEnumerator Settings_EveryModelOptionInTheWindowAndTheSave(TestContext ctx)
+        {
+            IReadOnlyList<ModelOption> options = ModelOptions.All;
+            ctx.Record("options", string.Join(", ", options.Select(o => o.IsNumber
+                                                                       ? $"{o.Name}={o.Number} (default {o.DefaultNumber}, group {o.Group?.Name ?? "none"})"
+                                                                       : $"{o.Name}={o.Value} (default {o.Default}, group {o.Group?.Name ?? "none"})")));
+            Assert.NotNull(ModelOptions.Get(nameof(FARDebugValues.wholeWingAspectRatio)), "the whole-wing aspect ratio found as a model option");
+            var start = new ConfigNode("START");
+            ModelOptions.Save(start);
+            bool modelWindowAtStart = ModelOptionsOpen;
+            int modelChanges = 0;
+            Action onModelChanged = () => modelChanges++;
+            FARDebugValues.ModelChanged += onModelChanged;
+            try
+            {
+                // the switched groups on, so each option's toggle sets the model's value
+                foreach (ModelOptionGroup g in ModelOptions.Groups)
+                    g.Load(true);
+
+                ctx.Step("Each option's toggle in the model options window, flipped and back");
+                if (!ModelOptionsOpen)
+                    FARDebugAndSettings.ToggleModelOptions();
+                yield return Imgui.WaitWindow(ModelWindow);
+                foreach (ModelOption o in options)
+                {
+                    if (o.GroupInfo != null)
+                    {
+                        yield return Imgui.WaitVisible(o.GroupInfo.Title, ModelWindow, 5);
+                        if (!string.IsNullOrEmpty(o.GroupInfo.Note))
+                            yield return Imgui.WaitVisible(o.GroupInfo.Note, ModelWindow, 5);
+                    }
+
+                    int before = modelChanges;
+                    if (o.IsNumber)
+                    {
+                        // a slider: its label shown with the value, a value set as the slider sets it announced
+                        double n = o.Number;
+                        yield return Imgui.WaitVisible(string.Format(o.Title, n), ModelWindow, 5);
+                        double other = n > o.Attribute.Min ? o.Attribute.Min : o.Attribute.Max;
+                        o.SetNumber(other);
+                        Assert.Equal(other, o.Number, $"{o.Name} set");
+                        Assert.True(modelChanges > before, $"{o.Name}'s change announced (FARDebugValues.ModelChanged)");
+                        yield return Imgui.WaitVisible(string.Format(o.Title, other), ModelWindow, 5);
+                        o.SetNumber(n);
+                        continue;
+                    }
+
+                    bool v = o.Value;
+                    yield return Imgui.Toggle(o.Title, !v, ModelWindow);
+                    Assert.Equal(!v, o.Value, $"{o.Name} after its toggle");
+                    Assert.True(modelChanges > before, $"{o.Name}'s switch announced (FARDebugValues.ModelChanged)");
+                    yield return Imgui.Toggle(o.Title, v, ModelWindow);
+                    Assert.Equal(v, o.Value, $"{o.Name} toggled back");
+                }
+
+                ctx.Step("The save: each option under its name; flipped and loaded; missing and loaded");
+                var saved = new ConfigNode("SCENARIO");
+                FARDebugAndSettings.SaveConfigs(saved);
+                var flipped = new ConfigNode("SCENARIO");
+                // a double "flipped": to the end of its range it is not at
+                double Flip(ModelOption o) => o.Number > o.Attribute.Min ? o.Attribute.Min : o.Attribute.Max;
+                foreach (ModelOption o in options)
+                {
+                    Assert.True(saved.HasValue(o.Name), $"{o.Name} in the save");
+                    if (o.IsNumber)
+                    {
+                        Assert.Equal(o.Number, double.Parse(saved.GetValue(o.Name), System.Globalization.CultureInfo.InvariantCulture), $"{o.Name}'s value in the save");
+                        flipped.AddValue(o.Name, Flip(o).ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                        continue;
+                    }
+
+                    Assert.Equal(o.Value, bool.Parse(saved.GetValue(o.Name)), $"{o.Name}'s value in the save");
+                    flipped.AddValue(o.Name, !o.Value);
+                }
+
+                Dictionary<string, object> before2 = options.ToDictionary(o => o.Name, o => o.IsNumber ? (object)Flip(o) : !o.Value);
+                ModelOptions.Load(flipped);
+                foreach (ModelOption o in options)
+                    Assert.Equal(before2[o.Name], o.IsNumber ? (object)o.Number : o.Value, $"{o.Name} loaded flipped");
+                ModelOptions.Load(new ConfigNode("SCENARIO"));
+                foreach (ModelOption o in options)
+                    Assert.Equal(o.IsNumber ? (object)o.DefaultNumber : o.Default, o.IsNumber ? (object)o.Number : o.Value,
+                                 $"{o.Name} at its default from a save without it");
+
+                foreach (ModelOptionGroup g in ModelOptions.Groups.Where(g => g.Info.Switch))
+                {
+                    ctx.Step($"The {g.Info.Title} group switched off and on, in the window and through the save");
+                    Assert.True(g.On, $"{g.Info.Title} on from a save without its switch");
+                    // its options' own settings, alternating, so both kinds are kept
+                    var own = new Dictionary<string, bool>();
+                    for (int i = 0; i < g.Options.Count; i++)
+                    {
+                        g.Options[i].Load(i % 2 == 0);
+                        own[g.Options[i].Name] = i % 2 == 0;
+                    }
+
+                    int before = modelChanges;
+                    yield return Imgui.Toggle(g.Info.Title, false, ModelWindow);
+                    Assert.False(g.On, $"{g.Info.Title} off by its toggle");
+                    Assert.True(modelChanges > before, $"{g.Info.Title}'s switch announced");
+                    if (!string.IsNullOrEmpty(g.Info.NoteOff))
+                        yield return Imgui.WaitVisible(g.Info.NoteOff, ModelWindow, 5);
+                    foreach (ModelOption o in g.Options)
+                    {
+                        Assert.False(o.Value, $"{o.Name} off with its group");
+                        Assert.Equal(own[o.Name], o.Chosen, $"{o.Name}'s own setting kept while its group is off");
+                    }
+
+                    var off = new ConfigNode("SCENARIO");
+                    ModelOptions.Save(off);
+                    Assert.Equal("False", off.GetValue(g.SaveKey), $"{g.Info.Title}'s switch in the save ({g.SaveKey})");
+                    foreach (ModelOption o in g.Options)
+                        Assert.Equal(own[o.Name], bool.Parse(off.GetValue(o.Name)), $"{o.Name}'s own setting in the save");
+
+                    ModelOptions.Load(new ConfigNode("SCENARIO"));
+                    ModelOptions.Load(off);
+                    Assert.False(g.On, $"{g.Info.Title} off after loading the save");
+                    foreach (ModelOption o in g.Options)
+                    {
+                        Assert.False(o.Value, $"{o.Name} off after loading the save");
+                        Assert.Equal(own[o.Name], o.Chosen, $"{o.Name}'s own setting after loading the save");
+                    }
+
+                    yield return Imgui.Toggle(g.Info.Title, true, ModelWindow);
+                    Assert.True(g.On, $"{g.Info.Title} on again by its toggle");
+                    foreach (ModelOption o in g.Options)
+                        Assert.Equal(own[o.Name], o.Value, $"{o.Name} back to its own setting");
+                }
+            }
+            finally
+            {
+                FARDebugValues.ModelChanged -= onModelChanged;
+                ModelOptions.Load(start);
+                FARWingInteraction.InvalidateWingGroups();
+                FARDebugValues.OnModelChanged();
+                if (ModelOptionsOpen != modelWindowAtStart)
+                    FARDebugAndSettings.ToggleModelOptions();
+            }
+        }
+
         // ------------------------------------------------------------------------------------------ Aerodynamic Failure tab
 
         /// <summary>
@@ -841,7 +989,7 @@ namespace FerramAerospaceResearch.KspTests
             n.AddValue("showMomentArrows", FARDebugValues.showMomentArrows);
             n.AddValue("useBlizzyToolbar", FARDebugValues.useBlizzyToolbar);
             n.AddValue("aeroFailureExplosions", FARDebugValues.aeroFailureExplosions);
-            n.AddValue("wholeWingAspectRatio", FARDebugValues.wholeWingAspectRatio);
+            ModelOptions.Save(n);
             return n;
         }
 
