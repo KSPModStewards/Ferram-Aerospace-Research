@@ -210,6 +210,100 @@ namespace ferram4
         public double EffectiveUpstreamInfluence => _scratch.EffectiveUpstreamInfluence;
         public bool HasWingsUpstream => _scratch.HasWingsUpstream;
 
+        /// <summary>
+        ///     The mean chord of the wings right behind this one (a control surface behind its panel): each one's mean chord
+        ///     by the share of this one's trailing edge it covers. Main thread (the lists change when the interactions update).
+        /// </summary>
+        /// <summary>
+        ///     The chord of the wings in line with this one along the flow (each one's MAC by the share of this panel's
+        ///     edge it covers, shielded ones apart): ahead, upstream as the flow comes (wingForwardDir, the flow's
+        ///     component along the part's forward axis), and behind. A wing cut chordwise into panels - a wing and the
+        ///     control surface on its trailing edge - is one section of their chords together. Any thread: the lists are
+        ///     only read.
+        /// </summary>
+        internal void ChordsInLine(double wingForwardDir, out double ahead, out double behind)
+        {
+            bool fromFront = wingForwardDir > 0;
+            ahead = ChordOf(fromFront ? nearbyWingModulesForwardList : nearbyWingModulesBackwardList,
+                            fromFront ? nearbyWingModulesForwardInfluence : nearbyWingModulesBackwardInfluence);
+            behind = ChordOf(fromFront ? nearbyWingModulesBackwardList : nearbyWingModulesForwardList,
+                             fromFront ? nearbyWingModulesBackwardInfluence : nearbyWingModulesForwardInfluence);
+        }
+
+        private static double ChordOf(List<FARWingAerodynamicModel> wings, List<double> influence)
+        {
+            if (wings == null || influence == null)
+                return 0;
+            double chord = 0;
+            for (int i = 0; i < wings.Count && i < influence.Count; i++)
+            {
+                FARWingAerodynamicModel w = wings[i];
+                if (IsGone(w) || w.GetShielded())
+                    continue;
+                chord += influence[i] * w.MAC_actual;
+            }
+
+            return chord;
+        }
+
+        public double DownstreamChord()
+        {
+            double chord = 0;
+            if (nearbyWingModulesBackwardList == null)
+                return 0;
+            for (int i = 0; i < nearbyWingModulesBackwardList.Count; i++)
+                chord += nearbyWingModulesBackwardInfluence[i] * nearbyWingModulesBackwardList[i].MAC_actual;
+            return chord;
+        }
+
+        /// <summary>
+        ///     The thickness ratio of the section this wing is the back of: the wings right ahead of it (a control surface's
+        ///     panel) by the share of its leading edge each covers, its own over the rest. Main thread.
+        /// </summary>
+        public double SectionThicknessRatio(double own)
+        {
+            if (nearbyWingModulesForwardList == null || nearbyWingModulesForwardInfluence == null)
+                return own;
+            double tc = 0, covered = 0;
+            for (int i = 0; i < nearbyWingModulesForwardList.Count && i < nearbyWingModulesForwardInfluence.Count; i++)
+            {
+                FARWingAerodynamicModel w = nearbyWingModulesForwardList[i];
+                if (w is null)
+                    continue;
+                double influence = nearbyWingModulesForwardInfluence[i];
+                tc += influence * w.ThicknessRatio;
+                covered += influence;
+            }
+
+            covered = covered.Clamp(0, 1);
+            return covered > 0 ? tc + (1 - covered) * own : own;
+        }
+
+        /// <summary>The wings right behind this one, main thread.</summary>
+        public List<FARWingAerodynamicModel> DownstreamWings => nearbyWingModulesBackwardList;
+
+        /// <summary>
+        ///     The wings whose state on the slot a force call of this one reads, added to into: the neighbours in the four
+        ///     directions (CalculateEffectsOfUpstreamWing) and the wing whose downwash it takes (DownwashAngle). Everything
+        ///     else it reads of other wings is their geometry.
+        /// </summary>
+        internal void AddStateSources(List<FARWingAerodynamicModel> into)
+        {
+            AddSources(into, nearbyWingModulesForwardList);
+            AddSources(into, nearbyWingModulesBackwardList);
+            AddSources(into, nearbyWingModulesLeftwardList);
+            AddSources(into, nearbyWingModulesRightwardList);
+            DownwashSource src = DownwashFrom();
+            if (src != null)
+                into.AddRange(src.Wings);
+        }
+
+        private static void AddSources(List<FARWingAerodynamicModel> into, List<FARWingAerodynamicModel> wings)
+        {
+            if (wings != null)
+                into.AddRange(wings);
+        }
+
         public double ARFactor => _scratch.ARFactor;
 
         // Set from the neighboring parts when the vessel changes (UpdateWingInteraction), not per evaluation, so
@@ -401,6 +495,7 @@ namespace ferram4
         internal static void InvalidateWingGroups()
         {
             globalGeneration++;
+            BumpLookups();
         }
 
         /// <summary>
@@ -409,6 +504,7 @@ namespace ferram4
         /// </summary>
         internal static void InvalidateWingGroups(Part part)
         {
+            BumpLookups();
             if (part == null)
             {
                 globalGeneration++;
@@ -420,6 +516,15 @@ namespace ferram4
                 ForgetVessels();
             vesselGenerations[key] = g + 1;
         }
+
+        // bumped whenever a panel's group, or what its group reads of the body, may have changed: a generation, a group
+        // built, a vessel's planform sections made again (VehicleAerodynamics, on a voxelization's thread). The panels'
+        // lookups below are kept for the frame they were made in while it holds
+        private static int lookupStamp;
+
+        internal static void BumpLookups() => Interlocked.Increment(ref lookupStamp);
+
+        private static int LookupStamp => Volatile.Read(ref lookupStamp);
 
         // the groups' generation: one count for each vessel (by its root part), plus one for all of them
         private static int globalGeneration;
@@ -436,6 +541,7 @@ namespace ferram4
                 most = Math.Max(most, g);
             globalGeneration += most + 1;
             vesselGenerations.Clear();
+            BumpLookups();
         }
 
         private static int GenerationOf(Part part)
@@ -1081,8 +1187,20 @@ namespace ferram4
             // off-thread prediction takes the group the main thread last found (ResolveWingGroup before either)
             if (!MainThread.IsMainThread)
                 return arGroup;
-            return arGroup = FindGroupForAR();
+            // a panel asks for its group several times a frame (its lift, its centre, the wing-body factor's lookups):
+            // found once a frame while nothing has changed (lookupStamp)
+            int frame = Time.frameCount, stamp = LookupStamp;
+            if (arFrame == frame && arStamp == stamp)
+                return arGroup;
+            // the stamp as it was before the lookup: a change during it (a group built, another thread's planform) makes
+            // the next call look again
+            WingGroup g = FindGroupForAR();
+            arFrame = frame;
+            arStamp = stamp;
+            return arGroup = g;
         }
+
+        private int arFrame = -1, arStamp = -1;
 
         private WingGroup FindGroupForAR()
         {
@@ -1108,7 +1226,132 @@ namespace ferram4
         ///     Finds this panel's group on the main thread for the threads that cannot: before a parallel sweep or a vessel
         ///     snapshot
         /// </summary>
-        internal void ResolveWingGroup() => GroupForAR();
+        internal void ResolveWingGroup()
+        {
+            GroupForAR();
+            DownwashFrom();
+            StripFrom();
+        }
+
+        /// <summary>
+        ///     The wing ahead of a tail panel, as downwash at the tail needs it (WingGroup.DownwashFor). Found on the main
+        ///     thread; read by any
+        /// </summary>
+        internal sealed class DownwashSource
+        {
+            // each half's largest panel, whose angle of attack is the half's, and +-1 as its normal and the tail's agree
+            public FARWingAerodynamicModel[] Wings;
+            public double[] Signs;
+            // d(eps)/d(alpha) at low speed (WingDownwash.LowSpeedGradient), and the wing and tail as the supersonic charts
+            // read them: the halves' means, as the rest
+            public double LowSpeedGradient;
+            public WingDownwash.Planform Planform;
+            // from the wing's centroid to the tail's, in the tail part's frame: the tail is behind the wing when this
+            // points against the flight
+            public Vector3 Offset;
+            // the tail's arm and height and the wing's span (m), for the record
+            public double Arm, Height, Span;
+        }
+
+        /// <summary>
+        ///     The strip of body between a wing's root and the center, whose lift the panels carry (WingGroup.StripRoot):
+        ///     its leading edge's middle and forward direction in the panel's centroid frame
+        ///     (FARWingAerodynamicModel.LocalOfPoint), its chord and its share of the panels' lift. Main thread finds it.
+        /// </summary>
+        internal sealed class StripSource
+        {
+            public Vector3 LeadingEdge, Forward;
+            public double Chord, Share;
+            // the body's width at the wing's root (m) and the tangent of the wing's leading-edge sweep, for the
+            // supersonic carry-over centre (WingAerodynamicCenter.CarryoverCenterFraction)
+            public double BodyWidth, TanLE;
+        }
+
+        private volatile StripSource strip;
+        private int stripGeneration = int.MinValue;
+        private Transform stripFrame;
+
+        /// <summary>The strip this panel's wing carries the lift of (its group's, a control surface's host's); null for none</summary>
+        internal StripSource StripFrom()
+        {
+            if (!MainThread.IsMainThread)
+                return strip;
+            if (parentWingPart == null || vesselParts == null || !FARDebugValues.wholeWingAspectRatio)
+                return strip = null;
+            Transform frame = WingGroup.FrameOf(parentWingPart);
+            int generation = GenerationOf(parentWingPart);
+            if (generation == stripGeneration && frame == stripFrame)
+                return strip;
+            stripGeneration = generation;
+            stripFrame = frame;
+            WingGroup g = GroupForAR();
+            if (g == null || !g.StripRoot(out Vector3 le, out Vector3 fwd, out double chord))
+                return strip = null;
+            return strip = new StripSource
+            {
+                LeadingEdge = parentWingModule.LocalOfPoint(frame.TransformPoint(le)),
+                Forward = parentWingModule.LocalOfDirection(frame.TransformDirection(fwd)),
+                Chord = chord,
+                Share = g.StripShare,
+                BodyWidth = g.StripBodyWidth,
+                TanLE = double.IsNaN(g.ChartLeadingEdgeTan) ? Math.Abs(g.LeadingEdgeTan) : Math.Abs(g.ChartLeadingEdgeTan)
+            };
+        }
+
+        private volatile DownwashSource downwash;
+        private int downwashGeneration = int.MinValue;
+        private Transform downwashFrame;
+
+        /// <summary>
+        ///     The wing this panel flies in the downwash of, found again with the vessel's groups; null for none, or with
+        ///     whole-wing aspect ratios off (the groups it is found from)
+        /// </summary>
+        internal DownwashSource DownwashFrom()
+        {
+            if (!MainThread.IsMainThread)
+                return downwash;
+            if (parentWingPart == null || vesselParts == null || !FARDebugValues.wholeWingAspectRatio)
+                return downwash = null;
+            Transform frame = WingGroup.FrameOf(parentWingPart);
+            int generation = GenerationOf(parentWingPart);
+            if (generation == downwashGeneration && frame == downwashFrame)
+                return downwash;
+            downwashGeneration = generation;
+            downwashFrame = frame;
+            return downwash = WingGroup.DownwashFor(parentWingModule, vesselParts, GroupForAR());
+        }
+
+        /// <summary>
+        ///     The downwash angle at this panel (rad), by which its angle of attack falls: d(eps)/d(alpha) at the Mach
+        ///     (WingDownwash) times the angle of attack of the wing ahead, up to its stall. 0 with no wing ahead, or when
+        ///     flying the other way (the tail ahead of the wing).
+        /// </summary>
+        /// <param name="velocityLocal">The panel's velocity through the air, in its part's frame</param>
+        internal double DownwashAngle(Vector3 velocityLocal, double mach)
+        {
+            DownwashSource src = DownwashFrom();
+            if (src == null || Vector3.Dot(src.Offset, velocityLocal) >= 0)
+                return 0;
+            // the halves' angle of attack, as the tail's normal has it
+            double alpha = 0;
+            int count = 0;
+            for (int i = 0; i < src.Wings.Length; i++)
+            {
+                FARWingAerodynamicModel w = src.Wings[i];
+                if (IsGone(w))
+                    continue;
+                double a = w.CalculateAoA(w.GetVelocity());
+                double aoaMax = w.GetRawAoAmax();
+                if (aoaMax > 0)
+                    a = a.Clamp(-aoaMax, aoaMax);
+                alpha += src.Signs[i] * a;
+                count++;
+            }
+
+            if (count == 0)
+                return 0;
+            return WingDownwash.Gradient(src.LowSpeedGradient, mach, src.Planform) * alpha / count;
+        }
 
         /// <summary>
         ///     The wing this panel takes its aspect ratio from (a control surface: the wing it is on), one object for every
@@ -1129,10 +1372,12 @@ namespace ferram4
         /// <param name="bodyLiftFactor">For a wing on a bare body, its lift slope's factor for the body between the roots; else 1</param>
         /// <param name="groupTanSweep">For a wing on a bare body, the tangent of the whole wing's half-chord sweep, which
         ///     replaces the panel's own; else NaN (the panel's)</param>
-        internal double SpanChainedAR(double transformedAR, out double bodyLiftFactor, out double groupTanSweep)
+        internal double SpanChainedAR(double transformedAR, out double bodyLiftFactor, out double groupTanSweep,
+                                      out double groupTanSweepLE)
         {
             bodyLiftFactor = 1;
             groupTanSweep = double.NaN;
+            groupTanSweepLE = double.NaN;
             WingGroup g = GroupForAR();
             if (g == null)
                 return transformedAR * ARFactor;
@@ -1140,10 +1385,98 @@ namespace ferram4
             // the lift of the wing's planform: overlaps once, and the strip of body between the roots
             bodyLiftFactor = g.BodyLiftFactor;
             if (g.RootOnBody)
+            {
                 // the whole wing through the body: its sweep
                 groupTanSweep = g.HalfChordTan;
+                groupTanSweepLE = g.LeadingEdgeTan;
+            }
 
             return g.AspectRatio();
+        }
+
+        /// <summary>
+        ///     For a panel of a wing whose root is on a body (not an all-moving surface: a control surface on no wing), what
+        ///     the supersonic wing-body interference needs (FARDebugValues.supersonicWingBody): the body's width at the root
+        ///     (m), the span tip to tip across it (m), the root chord (m), the body's length behind the root (m), the area of
+        ///     this side's panels (m^2), the wing's taper and the tangent of the root panel's leading-edge sweep (NaN for
+        ///     none). False otherwise
+        /// </summary>
+        internal bool WingOnBody(out double bodyWidth, out double tipToTip, out double rootChord, out double afterbody,
+                                 out double exposedArea, out double taper, out double rootTanLE)
+        {
+            bodyWidth = tipToTip = rootChord = afterbody = exposedArea = taper = 0;
+            rootTanLE = double.NaN;
+            WingGroup g = GroupForAR();
+            if (g == null || !g.RootOnBody || !(g.StripChord > 0) || !(g.StripBodyWidth > 0))
+                return false;
+            // an all-moving tail is a control surface whose group is its own, not a wing's it is on
+            if (parentWingModule is FARControllableSurface && g != hostWing)
+                return false;
+            bodyWidth = g.StripBodyWidth;
+            tipToTip = g.TipToTip;
+            rootChord = g.StripChord;
+            afterbody = g.Afterbody;
+            exposedArea = g.LiftArea + g.ControlArea;
+            taper = double.IsNaN(g.Taper) ? 0 : g.Taper;
+            rootTanLE = g.RootLeadingEdgeTan;
+            return exposedArea > 0 && tipToTip > bodyWidth;
+        }
+
+        /// <summary>
+        ///     The planform of the whole wing this panel is part of, for its aerodynamic centre (WingAerodynamicCenter): the
+        ///     tangent of the leading-edge sweep and the taper of the trapezoid with its area, span, MAC and mid-chord line
+        ///     (see WingGroup.ChartTaper). False when the panel is a wing of its own (SpanChainedAR keeps its own aspect
+        ///     ratio): the panel's own planform then
+        /// </summary>
+        /// <summary>
+        ///     The lifting planform's leading-edge sweep (tangent) for the supersonic edge, chines and strakes ahead of the
+        ///     wing's root included (WingGroup.PlanformEdgeTan); NaN for none
+        /// </summary>
+        internal double PlanformEdgeTan()
+        {
+            bool main = MainThread.IsMainThread;
+            int frame = main ? Time.frameCount : -1, stamp = LookupStamp;
+            if (main && edgeFrame == frame && edgeStamp == stamp)
+                return edgeTan;
+            WingGroup g = GroupForAR();
+            double tan = g == null || parentWingModule == null ? double.NaN : g.PlanformEdgeTan(parentWingModule.vessel);
+            if (main)
+            {
+                edgeFrame = frame;
+                edgeStamp = stamp;
+                edgeTan = tan;
+            }
+            return tan;
+        }
+
+        // PlanformEdgeTan's and RootBodyFlatness's last values, for the frame they were found in (as GroupForAR's group)
+        private int edgeFrame = -1, edgeStamp = -1, flatFrame = -1, flatStamp = -1;
+        private double edgeTan, flatRatio;
+
+        /// <summary>How flat the body is along this panel's wing's root (WingGroup.RootBodyFlatness); NaN for none</summary>
+        internal double RootBodyFlatness()
+        {
+            bool main = MainThread.IsMainThread;
+            int frame = main ? Time.frameCount : -1, stamp = LookupStamp;
+            if (main && flatFrame == frame && flatStamp == stamp)
+                return flatRatio;
+            WingGroup g = GroupForAR();
+            double ratio = g == null || parentWingModule == null ? double.NaN : g.RootBodyFlatness(parentWingModule.vessel);
+            if (main)
+            {
+                flatFrame = frame;
+                flatStamp = stamp;
+                flatRatio = ratio;
+            }
+            return ratio;
+        }
+
+        internal bool GroupPlanform(out double tanLE, out double taper)
+        {
+            WingGroup g = GroupForAR();
+            tanLE = g?.ChartLeadingEdgeTan ?? double.NaN;
+            taper = g?.ChartTaper ?? double.NaN;
+            return g != null && !double.IsNaN(tanLE) && !double.IsNaN(taper);
         }
 
         // whether a group is measured as a wing: several panels, or one with its root on the body its mirror meets it at
@@ -1391,6 +1724,258 @@ namespace ferram4
             private bool controlAreaFound;
             // the tangent of the whole wing's half-chord sweep, from its mid-chord line fitted across the span
             public double HalfChordTan;
+            // and of its leading edge, the trapezoid's with that mid-chord line and the chords at its ends: an ogee or a
+            // wing of chordwise strips lifts supersonic as that wing, not as each strip's own edge
+            public double LeadingEdgeTan;
+            // and its taper: that trapezoid's shorter end chord over its longer
+            public double Taper = double.NaN;
+            // the trapezoid DATCOM's aerodynamic-centre charts read the wing as: its area, span and mid-chord line, and the
+            // taper that gives its MAC (WingAerodynamicCenter.TaperForMacRatio). The same as the one through the end chords
+            // for a straight-tapered wing; an ogee's chord falls off from the root faster than its end chords say
+            public double ChartTaper = double.NaN, ChartLeadingEdgeTan = double.NaN;
+            // for a wing on a bare body, the strip of body between its root and the center's share of the lift its panels
+            // carry, and its root chord (along FlowInPlane: its ends), across the flow (AcrossFlow) and the plane's height
+            // (PlaneNormal) of its middle, in Frame (StripRoot)
+            public double StripShare;
+            // and the body's width at the wing's root (m): twice the root's distance from the body's center
+            public double StripBodyWidth;
+            // and the body's length behind the root's trailing edge (m), for the lift the wing carries onto it supersonic
+            // (FARDebugValues.supersonicWingBody)
+            public double Afterbody;
+            // and the tangent of the leading edge's sweep of the panel at the root (the glove of a double delta), whose
+            // loading the body's interference raises (FARDebugValues.supersonicWingBody)
+            public double RootLeadingEdgeTan = double.NaN;
+
+            // the root's foremost leading-edge corner, the flow's forward direction and the span's across it, in Frame
+            // (PlanformEdgeTan); PlanForward zero when not measured
+            public Vector3 PlanRootLE, PlanForward, PlanSpan;
+            // PlanformEdgeTan's last value and the body sections it was found on
+            private object planformFor;
+            private double planformTan = double.NaN;
+            // RootBodyFlatness's last value and the body sections it was found on
+            private object flatnessFor;
+            private double flatness = double.NaN;
+            private float stripLo, stripHi, stripV, stripH;
+
+            /// <summary>The root's chord along the flow (m), 0 when there is no strip. Call after Measure</summary>
+            public double StripChord => StripShare > 0 ? stripHi - stripLo : 0;
+
+            /// <summary>
+            ///     For a wing on a bare body, the strip of body between its root and the center (whose lift the panels
+            ///     carry, see BodyLiftFactor) as a wing of the root's chord: its leading edge's point midway across it, its
+            ///     forward direction (Frame), and its chord. The forward way along the flow is the one the panels' own
+            ///     forward (their part's up) points. False when there is no strip. Main thread; call after Measure.
+            /// </summary>
+            public bool StripRoot(out Vector3 leadingEdge, out Vector3 forward, out double chord)
+            {
+                leadingEdge = forward = Vector3.zero;
+                chord = stripHi - stripLo;
+                if (!RootOnBody || !(StripShare > 0) || !(chord > 0) || Frame == null || panels.Count == 0)
+                    return false;
+                Vector3 up = Frame.InverseTransformDirection(panels[0].Wing.part.partTransform.up);
+                float sign = Vector3.Dot(up, FlowInPlane) >= 0 ? 1 : -1;
+                forward = sign * FlowInPlane;
+                leadingEdge = (sign > 0 ? stripHi : stripLo) * FlowInPlane + stripV * AcrossFlow + stripH * PlaneNormal;
+                return true;
+            }
+
+            // in Frame: the planform's centroid (its MAC's mid-chord point), its plane's normal, the vessel's forward axis
+            // in that plane and the axis across it; and its MAC (m)
+            public Vector3 Centroid, PlaneNormal, FlowInPlane, AcrossFlow;
+            public double Mac;
+
+            /// <summary>The whole wing's span, tip to tip (m). Call after Measure.</summary>
+            public double FullSpan => RootOnBody ? TipToTip : Straddles ? B2 : 2 * B2;
+
+            /// <summary>
+            ///     The wing a panel flies in the downwash of (DownwashSource), on the main thread: the largest wing ahead
+            ///     of it, in about its plane, larger than the panel's own wing (ownArea), whose span covers it, and the
+            ///     wing's mirror half when that is a group of its own (the halves either side of a fuselage): each half of
+            ///     the tail sees both, so the two meet the same downwash with dihedral or anhedral too. A tail
+            ///     behind its wing; a wing behind a canard or a strake of its own, a fin, or the wing a control surface
+            ///     is on, has none. Null for none.
+            /// </summary>
+            public static DownwashSource DownwashFor(FARWingAerodynamicModel tail, List<Part> parts, WingGroup own)
+            {
+                if (tail == null || tail.part == null || !(tail.MAC_actual > 0))
+                    return null;
+                double ownArea = own != null ? own.Area + own.ControlArea : tail.S;
+                parts = PartsNow(tail.part, parts);
+                Transform frame = FrameOf(tail.part), t = tail.part.partTransform;
+                Vector3 normal = frame.InverseTransformDirection(t.forward);
+                Vector3 at = frame.InverseTransformPoint(tail.WingCentroid());
+                var tested = new HashSet<WingGroup>();
+                var ahead = new List<WingGroup>();
+                double most = ownArea;
+                foreach (Part p in parts)
+                {
+                    if (p == null || p == tail.part || FrameOf(p) != frame)
+                        continue;
+                    FARWingAerodynamicModel w = WingOf(p);
+                    if (w == null || w is FARControllableSurface || w.ShieldedAtRest || w.WingInteraction == null)
+                        continue;
+                    if (!Current(w.WingInteraction.wingGroup, p))
+                        Build(w, parts);
+                    WingGroup g = w.WingInteraction.wingGroup;
+                    if (g == null || !tested.Add(g) || g.Members.Contains(tail) || !AsWing(g))
+                        continue;
+                    if (tail is FARControllableSurface && g.Holds(tail))
+                        continue;
+                    if (Math.Abs(Vector3.Dot(normal, g.PlaneNormal)) < MinCos)
+                        continue;
+                    // inside the wing's span (the frame, the root part, on the centerline), and its leading edge a quarter
+                    // of the wing's MAC or more behind the wing's trailing edge where it is across the flow: a flap or
+                    // aileron on that edge the hinge test missed is no tail, however far the swept wing's edge lies
+                    // behind the wing's centroid there
+                    Vector3 d = at - g.Centroid;
+                    double side = Math.Sign(Vector3.Dot(d, g.FlowInPlane));
+                    if (side == 0 || Math.Abs(Vector3.Dot(at, g.AcrossFlow)) > 0.5 * g.FullSpan)
+                        continue;
+                    double gap = side * Vector3.Dot(at, g.FlowInPlane) - 0.5 * tail.MAC_actual -
+                                 g.TrailingEdgeAt(Vector3.Dot(at, g.AcrossFlow), side);
+                    if (!(gap >= 0.25 * g.Mac))
+                        continue;
+                    double area = g.Area + g.ControlArea;
+                    if (area <= ownArea)
+                        continue;
+                    ahead.Add(g);
+                    most = Math.Max(most, area);
+                }
+
+                // the largest, and its mirror half (within 10 % of its area)
+                ahead.RemoveAll(g => g.Area + g.ControlArea < 0.9 * most);
+                var wings = new List<FARWingAerodynamicModel>();
+                var signs = new List<double>();
+                double low = 0, arm = 0, height = 0, span = 0;
+                Vector3 offset = Vector3.zero;
+                var planform = new WingDownwash.Planform();
+                // the tail as the supersonic charts read it: its own wing (the panel alone when it is none), its centroid,
+                // semispan, leading edge's tangent, and its apex ahead of its centroid
+                Vector3 tailAt = at;
+                double tailSemiSpan = tail.b_2_actual, tailApexAhead = 0.5 * tail.MAC_actual, tailTanLE = 0;
+                if (own != null && own.Measure() && own.AspectRatio() > 0)
+                {
+                    tailAt = own.Centroid;
+                    tailSemiSpan = 0.5 * own.FullSpan;
+                    Trapezoid(own.AspectRatio(), TaperOf(own), own.HalfChordTan, own.FullSpan, out tailApexAhead, out tailTanLE);
+                }
+                foreach (WingGroup g in ahead)
+                {
+                    // the wing's largest panel: its angle of attack is the wing's
+                    FARWingAerodynamicModel largest = null;
+                    foreach (FARWingAerodynamicModel m in g.Members)
+                        if (!m.ShieldedAtRest && (largest == null || m.S > largest.S))
+                            largest = m;
+                    if (largest == null)
+                        continue;
+                    // the arm between the quarter-chord MAC points, a quarter of each MAC ahead of the centroids
+                    Vector3 d = at - g.Centroid;
+                    double gArm = Math.Abs(Vector3.Dot(d, g.FlowInPlane)) + 0.25 * (g.Mac - tail.MAC_actual);
+                    double gHeight = Math.Abs(Vector3.Dot(d, g.PlaneNormal));
+                    double gSpan = g.FullSpan, gAr = g.AspectRatio();
+                    double taper = TaperOf(g);
+                    wings.Add(largest);
+                    signs.Add(Math.Sign(Vector3.Dot(t.forward, largest.part.partTransform.forward)));
+                    low += WingDownwash.LowSpeedGradient(gAr, taper, WingDownwash.QuarterChordTan(g.HalfChordTan, gAr, taper),
+                                                         gHeight / gSpan, gArm / gSpan);
+                    arm += gArm;
+                    height += gHeight;
+                    span += gSpan;
+                    offset += d;
+                    // the supersonic charts' wing and tail: the tail's leading edge behind the wing's apex at its root and
+                    // tip, its height (at its centroid) above the wing's plane
+                    Trapezoid(gAr, taper, g.HalfChordTan, gSpan, out double wingApexAhead, out _);
+                    Vector3 dt = tailAt - g.Centroid;
+                    double rootX = Math.Abs(Vector3.Dot(dt, g.FlowInPlane)) - tailApexAhead + wingApexAhead;
+                    planform.AspectRatio += gAr;
+                    planform.Taper += taper;
+                    planform.TanHalfChord += g.HalfChordTan;
+                    planform.SemiSpan += 0.5 * gSpan;
+                    planform.TailRootX += rootX;
+                    planform.TailTipX += rootX + tailTanLE * tailSemiSpan;
+                    planform.TailSpanRatio += tailSemiSpan / (0.5 * gSpan);
+                    planform.HeightRatio += Math.Abs(Vector3.Dot(dt, g.PlaneNormal)) / (0.5 * gSpan);
+                }
+
+                int count = wings.Count;
+                if (count == 0 || !(low > 0))
+                    return null;
+                planform.AspectRatio /= count;
+                planform.Taper /= count;
+                planform.TanHalfChord /= count;
+                planform.SemiSpan /= count;
+                planform.TailRootX /= count;
+                planform.TailTipX /= count;
+                planform.TailSpanRatio /= count;
+                planform.HeightRatio /= count;
+                return new DownwashSource
+                {
+                    Wings = wings.ToArray(),
+                    Signs = signs.ToArray(),
+                    LowSpeedGradient = low / count,
+                    Planform = planform,
+                    Offset = t.InverseTransformDirection(frame.TransformDirection(offset / count)),
+                    Arm = arm / count,
+                    Height = height / count,
+                    Span = span / count
+                };
+            }
+
+            /// <summary>
+            ///     The wing's trailing edge at a station across the flow (v, along AcrossFlow): the farthest point of its
+            ///     panels along the flow in the direction side (+-1, along FlowInPlane), times side. A station the
+            ///     panels do not cover is taken on the other side of the centerline (the mirror half's tail over this
+            ///     half), else at the nearer end of the span. Call after Measure.
+            /// </summary>
+            public double TrailingEdgeAt(double v, double side)
+            {
+                float vMin = float.MaxValue, vMax = float.MinValue;
+                foreach (Panel p in panels)
+                    foreach (Vector3 c in p.Corners)
+                    {
+                        float cv = Vector3.Dot(c, AcrossFlow);
+                        vMin = Math.Min(vMin, cv);
+                        vMax = Math.Max(vMax, cv);
+                    }
+
+                double at = v >= vMin && v <= vMax ? v : -v >= vMin && -v <= vMax ? -v : v < vMin ? vMin : vMax;
+                double edge = double.NegativeInfinity;
+                foreach (Panel p in panels)
+                {
+                    int n = p.Corners.Length;
+                    for (int k = 0; k < n; k++)
+                    {
+                        Vector3 a = p.Corners[k], b = p.Corners[(k + 1) % n];
+                        double va = Vector3.Dot(a, AcrossFlow), vb = Vector3.Dot(b, AcrossFlow);
+                        if ((va - at) * (vb - at) > 0)
+                            continue;
+                        double ua = side * Vector3.Dot(a, FlowInPlane), ub = side * Vector3.Dot(b, FlowInPlane);
+                        double u = Math.Abs(vb - va) < 1e-6 ? Math.Max(ua, ub) : ua + (at - va) / (vb - va) * (ub - ua);
+                        edge = Math.Max(edge, u);
+                    }
+                }
+
+                return edge;
+            }
+
+            // a group's taper as DATCOM's charts take it (ChartTaper), 1 when unmeasured
+            private static double TaperOf(WingGroup g) =>
+                double.IsNaN(g.ChartTaper) ? double.IsNaN(g.Taper) ? 1 : g.Taper : g.ChartTaper;
+
+            /// <summary>
+            ///     The whole wing as the trapezoid of its aspect ratio, taper, half-chord sweep and span: how far its apex
+            ///     (the leading edge at the centerline) lies ahead of its centroid along the flow (m), and its leading
+            ///     edge's tangent
+            /// </summary>
+            private static void Trapezoid(double ar, double taper, double tanHalf, double span, out double apexAhead,
+                                          out double tanLE)
+            {
+                double cr = 2 * span / (ar * (1 + taper));
+                tanLE = tanHalf + (1 - taper) / (1 + taper) * 2 / ar;
+                double mac = 2.0 / 3 * cr * (1 + taper + taper * taper) / (1 + taper);
+                double yMac = span / 6 * (1 + 2 * taper) / (1 + taper);
+                apexAhead = yMac * tanLE + 0.5 * mac;
+            }
 
             /// <summary>
             ///     For a wing on a bare body, how much more lift the wing makes than its own panels would alone: the wing and
@@ -1408,6 +1993,7 @@ namespace ferram4
 
             public static void Build(FARWingAerodynamicModel start, List<Part> parts)
             {
+                BumpLookups();
                 parts = PartsNow(start.part, parts);
                 var g = new WingGroup { Generation = GenerationOf(start.part), Frame = FrameOf(start.part), vesselParts = parts };
                 g.flow = FlowAxis(g.Frame, parts, g.Generation);
@@ -2111,8 +2697,14 @@ namespace ferram4
                 }
 
                 // the chord the panels cover together at stations across the flow; where no member reaches, a shielded
-                // panel's
-                double span = 0, area = 0, memberArea = 0, chordAtMin = 0, chordAtMax = 0;
+                // panel's. The end chords are read a little inboard of each end (1 % of the span): the panels' edges there
+                // differ by millimetres, and a sample in such a sliver read one small panel's chord as the whole wing's
+                // (Concorde's root chord 3.3 m for 25.8 m, its leading edge 52 deg for 66, as the joints happened to flex
+                // when it was measured)
+                double span = 0, area = 0, areaChord = 0, memberArea = 0, chordAtMin = 0, chordAtMax = 0;
+                float endIn = 0.01f * (vMax - vMin);
+                bool minSet = false;
+                double firstChord = 0, lastChord = 0;
                 double sw = 0, swv = 0, swu = 0, swvv = 0, swvu = 0;
                 for (int j = 1; j < stations.Count; j++)
                 {
@@ -2131,10 +2723,19 @@ namespace ferram4
                         if (chord <= 0)
                             continue;
                         if (span <= 0)
-                            chordAtMin = chord;
-                        chordAtMax = chord;
+                            firstChord = chord;
+                        lastChord = chord;
+                        //(FARDebugValues.modelFixes: the end chords 1 % in from the ends; off the first and last)
+                        if (!FARDebugValues.modelFixes || at - vMin >= endIn && vMax - at >= endIn)
+                        {
+                            if (!minSet)
+                                chordAtMin = chord;
+                            minSet = true;
+                            chordAtMax = chord;
+                        }
                         span += w / steps;
                         area += chord * w / steps;
+                        areaChord += chord * chord * w / steps;
                         // the mid-chord line, fitted across the span weighted by chord
                         double mid = 0.5 * (lo.Min() + hi.Max()), wt = chord * w / steps;
                         sw += wt;
@@ -2148,8 +2749,32 @@ namespace ferram4
                 // (not a number when a panel's own geometry is not: the panels keep their own aspect ratios, as before)
                 if (!(span > 0) || !(area > 0) || double.IsNaN(trapezoidArea))
                     return false;
+                if (!minSet)
+                {
+                    // no sample inboard of both ends (a sliver of a wing): its ends as they are
+                    chordAtMin = firstChord;
+                    chordAtMax = lastChord;
+                }
                 double det = sw * swvv - swv * swv;
                 HalfChordTan = det > 1e-9 ? Math.Abs((sw * swvu - swv * swu) / det) : 0;
+                // the leading edge of the trapezoid with that mid-chord line and the end chords
+                LeadingEdgeTan = HalfChordTan + Math.Abs(chordAtMin - chordAtMax) / (2 * span);
+                double longer = Math.Max(chordAtMin, chordAtMax);
+                Taper = longer > 0 ? Math.Min(chordAtMin, chordAtMax) / longer : double.NaN;
+                // MAC (the chord-weighted chord) over the mean chord
+                ChartTaper = WingAerodynamicCenter.TaperForMacRatio(areaChord * span / (area * area));
+                ChartLeadingEdgeTan = HalfChordTan + area / (span * span) * (1 - ChartTaper) / (1 + ChartTaper);
+                // where the planform lies, for the downwash behind it (DownwashFor): its centroid (the MAC's mid-chord
+                // point, on the panels' mean plane), its MAC and its axes
+                double height = 0;
+                foreach (Panel p in panels)
+                    height += Vector3.Dot(p.Center, n);
+                height /= panels.Count;
+                Centroid = (float)(swu / sw) * f + (float)(swv / sw) * s + (float)height * n;
+                Mac = areaChord / area;
+                PlaneNormal = n;
+                FlowInPlane = f;
+                AcrossFlow = s;
                 // the share of the members' planforms that overlaps: FAR's trapezoids of panels that only abut can overlap
                 // a little at the joint, so the first 3 % counts as abutting, not stacked
                 double overlap = Math.Max(0, 1 - memberArea / Math.Max(trapezoidArea, 1e-6) - 0.03);
@@ -2167,6 +2792,8 @@ namespace ferram4
                 RootOnCenter = false;
                 TipToTip = span;
                 BodyStrip = 0;
+                Afterbody = 0;
+                RootLeadingEdgeTan = double.NaN;
                 if (!controlAreaFound)
                 {
                     controlAreaFound = true;
@@ -2190,6 +2817,27 @@ namespace ferram4
                         TipToTip = tipToTip;
                         double strip = RootStrip(rootAtMin ? bodyMin : bodyMax, c, f, s, n, u, v);
                         BodyStrip = strip > 0 ? strip : (rootAtMin ? chordAtMin : chordAtMax) * (0.5 * tipToTip - span);
+                        // the strip's share of the lift the panels carry (BodyLiftFactor), and where it is: the root
+                        // chord's ends along the flow just inboard of the root's end, midway from the root to the body's
+                        // center across it, on the panels' plane (StripRoot)
+                        StripShare = BodyStrip / Math.Max(LiftArea + ControlArea + BodyStrip, 1e-6);
+                        ChordAt(rootAtMin ? vMin + endIn : vMax - endIn, 0, count);
+                        if (lo.Count > 0)
+                        {
+                            stripLo = lo.Min();
+                            stripHi = hi.Max();
+                        }
+                        else
+                            StripShare = 0;
+                        stripV = 0.5f * (rootEnd + c);
+                        StripBodyWidth = 2 * Math.Abs(rootEnd - c);
+                        stripH = (float)height;
+                        if (StripShare > 0)
+                        {
+                            Afterbody = AfterbodyLength(rootAtMin ? bodyMin : bodyMax, c, f, s, n);
+                            RootLeadingEdgeTan = RootPanelLeadingEdgeTan(c, f, u, v, count);
+                            MeasurePlanformRoot(c, f, s, u, v, count);
+                        }
                     }
                 }
                 measured = true;
@@ -2330,6 +2978,171 @@ namespace ferram4
             {
                 Box box = BoxOf(p, f, s, n);
                 return box.VMax < box.VMin ? 0 : Math.Max(Math.Abs(box.VMax - c), Math.Abs(c - box.VMin));
+            }
+
+            /// <summary>
+            ///     How far the body holding the root reaches aft of the root's trailing edge along the flow (m): the parts
+            ///     joined to it that are not wings and lie across the center c, their boxes (BoxOf). Call from Measure
+            /// </summary>
+            private double AfterbodyLength(Part rootBody, float c, Vector3 f, Vector3 s, Vector3 n)
+            {
+                if (rootBody == null || panels.Count == 0 || !(stripHi > stripLo))
+                    return 0;
+                Vector3 up = Frame.InverseTransformDirection(panels[0].Wing.part.partTransform.up);
+                bool forwardIsF = Vector3.Dot(up, f) >= 0;
+                float te = forwardIsF ? stripLo : stripHi, end = te;
+                foreach (Part body in BodiesJoined(rootBody))
+                {
+                    Box box = BoxOf(body, f, s, n);
+                    if (box.VMax < box.VMin || box.VMin > c || box.VMax < c)
+                        continue;
+                    end = forwardIsF ? Math.Min(end, box.UMin) : Math.Max(end, box.UMax);
+                }
+
+                return Math.Abs(te - end);
+            }
+
+            /// <summary>
+            ///     The tangent of the leading edge's sweep of the member panel nearest the center c: the line from its
+            ///     root end's foremost corner to its other end's. NaN for none. Call from Measure
+            /// </summary>
+            private double RootPanelLeadingEdgeTan(float c, Vector3 f, float[][] u, float[][] v, int count)
+            {
+                if (count == 0 || panels.Count == 0)
+                    return double.NaN;
+                Vector3 up = Frame.InverseTransformDirection(panels[0].Wing.part.partTransform.up);
+                float fwd = Vector3.Dot(up, f) >= 0 ? 1 : -1;
+                int root = -1;
+                float nearest = float.MaxValue;
+                for (int i = 0; i < count; i++)
+                    for (int k = 0; k < v[i].Length; k++)
+                        if (Math.Abs(v[i][k] - c) < nearest)
+                        {
+                            nearest = Math.Abs(v[i][k] - c);
+                            root = i;
+                        }
+                if (root < 0)
+                    return double.NaN;
+                float[] pu = u[root], pv = v[root];
+                float lo = float.MaxValue, hi = float.MinValue;
+                for (int k = 0; k < pv.Length; k++)
+                {
+                    float d = Math.Abs(pv[k] - c);
+                    lo = Math.Min(lo, d);
+                    hi = Math.Max(hi, d);
+                }
+                if (!(hi - lo > 1e-3f))
+                    return double.NaN;
+                // the foremost corner at each end (the corners within a quarter of the span of that end)
+                float mid = 0.5f * (lo + hi), rootLe = float.MinValue, tipLe = float.MinValue;
+                for (int k = 0; k < pv.Length; k++)
+                {
+                    float x = fwd * pu[k];
+                    if (Math.Abs(pv[k] - c) < mid)
+                        rootLe = Math.Max(rootLe, x);
+                    else
+                        tipLe = Math.Max(tipLe, x);
+                }
+                return Math.Abs(rootLe - tipLe) / (hi - lo);
+            }
+
+            /// <summary>
+            ///     The root's foremost leading-edge corner among the members' (those within a quarter of the span of the
+            ///     root's end), the forward direction along the flow and the span's: PlanformEdgeTan's. Call from Measure
+            /// </summary>
+            private void MeasurePlanformRoot(float c, Vector3 f, Vector3 s, float[][] u, float[][] v, int count)
+            {
+                PlanForward = Vector3.zero;
+                if (count == 0 || panels.Count == 0)
+                    return;
+                Vector3 up = Frame.InverseTransformDirection(panels[0].Wing.part.partTransform.up);
+                float fwd = Vector3.Dot(up, f) >= 0 ? 1 : -1;
+                float lo = float.MaxValue, hi = float.MinValue;
+                for (int i = 0; i < count; i++)
+                    foreach (float at in v[i])
+                    {
+                        lo = Math.Min(lo, Math.Abs(at - c));
+                        hi = Math.Max(hi, Math.Abs(at - c));
+                    }
+                if (!(hi - lo > 1e-3f))
+                    return;
+                float near = lo + 0.25f * (hi - lo), best = float.MinValue;
+                for (int i = 0; i < count; i++)
+                    for (int k = 0; k < v[i].Length; k++)
+                        if (Math.Abs(v[i][k] - c) <= near && fwd * u[i][k] > best)
+                        {
+                            best = fwd * u[i][k];
+                            PlanRootLE = panels[i].Corners[k];
+                        }
+                if (best == float.MinValue)
+                    return;
+                PlanForward = fwd * f;
+                PlanSpan = s;
+                planformFor = null;
+            }
+
+            /// <summary>
+            ///     The tangent of the lifting planform's leading-edge sweep for the supersonic edge (FARDebugValues.planformEdge):
+            ///     the wing's own (LeadingEdgeTan) when the body ahead of its root is round; past a flat body running on from it
+            ///     (a chine or strake, VehicleAerodynamics.FlatPlanformAhead), the edge from that flat body's foremost section on
+            ///     the centerline to the tip: LeadingEdgeTan plus how much farther forward that is than the wing's own edge
+            ///     carried in to the centre, over the tip's distance from it. The YF-12A's chines run 13 m ahead of its wing's
+            ///     root, its 57 deg edge 71 deg so (an ogee, whose edge stays subsonic to Mach 3). NaN when not measured, or
+            ///     no flat body reaches farther forward than the wing's own edge
+            /// </summary>
+            internal double PlanformEdgeTan(Vessel vessel)
+            {
+                if (!RootOnBody || PlanForward == Vector3.zero || vessel == null || Frame == null || double.IsNaN(LeadingEdgeTan))
+                    return double.NaN;
+                FerramAerospaceResearch.FARAeroComponents.VehicleAerodynamics aero =
+                    vessel.GetComponent<FerramAerospaceResearch.FARAeroComponents.FARVesselAero>()?.VehicleAero;
+                if (aero == null)
+                    return double.NaN;
+                object version = aero.PlanformVersion;
+                if (ReferenceEquals(version, planformFor))
+                    return planformTan;
+                planformFor = version;
+                planformTan = double.NaN;
+                Transform vt = vessel.vesselTransform;
+                double rootSpan = 0.5 * StripBodyWidth, tipSpan = 0.5 * TipToTip;
+                if (vt == null || !(tipSpan > rootSpan) || !(rootSpan > 0))
+                    return planformTan;
+                Vector3 root = vt.InverseTransformPoint(Frame.TransformPoint(PlanRootLE));
+                Vector3 forward = vt.InverseTransformDirection(Frame.TransformDirection(PlanForward));
+                Vector3 span = vt.InverseTransformDirection(Frame.TransformDirection(PlanSpan));
+                // a chine at least a quarter of the root's distance from the centre to each side
+                double ahead = aero.FlatPlanformAhead(root, forward, span, 0.25 * rootSpan);
+                double extra = ahead - LeadingEdgeTan * rootSpan;
+                if (extra > 0)
+                    planformTan = LeadingEdgeTan + extra / tipSpan;
+                return planformTan;
+            }
+
+            /// <summary>
+            ///     How flat the body is along the wing's root (FARDebugValues.flatBodyWing): its sections' breadth across the
+            ///     span over their depth, the median from the root's leading edge back one root chord
+            ///     (VehicleAerodynamics.BodyFlatnessAlong). The XB-70A's main wing sits on its duct box, about 1.9; a round
+            ///     fuselage 1. NaN when not measured
+            /// </summary>
+            internal double RootBodyFlatness(Vessel vessel)
+            {
+                if (!RootOnBody || PlanForward == Vector3.zero || vessel == null || Frame == null || !(StripChord > 0))
+                    return double.NaN;
+                FerramAerospaceResearch.FARAeroComponents.VehicleAerodynamics aero =
+                    vessel.GetComponent<FerramAerospaceResearch.FARAeroComponents.FARVesselAero>()?.VehicleAero;
+                if (aero == null)
+                    return double.NaN;
+                object version = aero.PlanformVersion;
+                if (ReferenceEquals(version, flatnessFor))
+                    return flatness;
+                flatnessFor = version;
+                Transform vt = vessel.vesselTransform;
+                if (vt == null)
+                    return flatness = double.NaN;
+                Vector3 root = vt.InverseTransformPoint(Frame.TransformPoint(PlanRootLE));
+                Vector3 forward = vt.InverseTransformDirection(Frame.TransformDirection(PlanForward));
+                Vector3 span = vt.InverseTransformDirection(Frame.TransformDirection(PlanSpan));
+                return flatness = aero.BodyFlatnessAlong(root, forward, span, StripChord);
             }
 
             /// <summary>A part's model's extent in the wing's frame: along the flow (u), across it (v), along the normal (h)</summary>
@@ -2547,6 +3360,13 @@ namespace ferram4
                     return false;
                 float half = Math.Abs(root - c) - 0.05f;
                 var members = new HashSet<FARWingAerodynamicModel>(Members);
+                // the mirror wing is the other end of that span, not a panel between: its root only 5 cm inside it, a
+                // tilt of a few degrees put it in (Concorde's drooped root panels, 1.19 m out, 2.7 deg)
+                //(FARDebugValues.modelFixes)
+                foreach (FARWingAerodynamicModel m in FARDebugValues.modelFixes ? Members : Enumerable.Empty<FARWingAerodynamicModel>())
+                    foreach (Part mirror in m.part.symmetryCounterparts)
+                        if (WingOf(mirror) is FARWingAerodynamicModel mw)
+                            members.Add(mw);
                 foreach (Part p in vesselParts)
                 {
                     FARWingAerodynamicModel w = p == null ? null : WingOf(p);

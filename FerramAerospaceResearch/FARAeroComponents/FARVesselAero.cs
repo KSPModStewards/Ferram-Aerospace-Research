@@ -520,17 +520,171 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 foreach (FARWingAerodynamicModel w in wings)
                     w?.BeginPredictionState();
 
-            var last = new double[3 * n];
-            var discard = new FARCenterQuery();
-            for (int pass = 0; pass < MaxPredictionPasses; pass++)
+            var offsets = new int[n + 1];
+            for (int i = 0; i < n; i++)
+                offsets[i + 1] = offsets[i] + (IsMissing(wings[i], live) ? 0 : wings[i].PredictionStateLength);
+            var solve = new WingSolve(wings, live, offsets, velocity, machNumber, density);
+            if (!VerifyPasses)
             {
-                bool changed = pass == 0;
+                solve.Run(false);
+                solve.AddForces(center);
+                return;
+            }
+
+            // FAR_VERIFY_PASSES: the same solve again calling every wing in every pass, from the same start, and the two
+            // compared bit for bit (forces, points and every wing's end state); the selective answer is the one used
+            double[] start = solve.Snapshot();
+            solve.Run(false);
+            double[] selective = solve.Snapshot();
+            int calls = solve.Calls;
+            var check = new WingSolve(wings, live, offsets, velocity, machNumber, density);
+            check.Load(start);
+            check.Run(true);
+            bool same = SameBits(selective, check.Snapshot(), 0, selective.Length) && solve.SameForces(check);
+            check.Load(selective);
+            solve.AddForces(center);
+            lock (VerifyLock)
+            {
+                verifyCount++;
+                verifyCalls += calls;
+                verifyFullCalls += check.Calls;
+                if (!same)
+                    verifyMismatches++;
+                if (!same || verifyCount % 100 == 0)
+                    FARLogger.Info($"Prediction pass check: {verifyCount} predictions, {verifyMismatches} differ; wing calls " +
+                                   $"{verifyCalls} selective, {verifyFullCalls} calling every wing" +
+                                   (same ? "" : $" (this one differs, {n} wings)"));
+            }
+        }
+
+        private static readonly bool VerifyPasses = Environment.GetEnvironmentVariable("FAR_VERIFY_PASSES") == "1";
+        private static readonly object VerifyLock = new object();
+        private static long verifyCount, verifyMismatches, verifyCalls, verifyFullCalls;
+
+        /// <summary>
+        /// The wings solved at one condition (SimulateWings). Pass after pass until no wing's Cl, Cd or stall changes (at
+        /// most MaxPredictionPasses), then one more for the forces. A wing's call reads its own state, the state of the
+        /// wings ahead of it in the list as this pass left them and of those behind it as the pass before left them
+        /// (its neighbours and the wing whose downwash it takes: AddStateSources). After the first pass a wing is called
+        /// only when one of those changed since its last call; otherwise the call would give its last answer again bit
+        /// for bit, so that answer is kept, and its state is unchanged.
+        /// </summary>
+        private sealed class WingSolve
+        {
+            private readonly IList<FARWingAerodynamicModel> wings;
+            private readonly bool live;
+            private readonly int[] offsets;
+            private readonly Vector3 velocity;
+            private readonly float machNumber;
+            private readonly double density;
+            private readonly int n;
+            private readonly bool[] skip;
+            // each wing's sources by index; null: one is outside the list (no record of it), so always call the wing
+            private readonly int[][] sources;
+            private readonly double[] state, fresh, last;
+            private readonly Vector3d[] forces, points;
+            private readonly bool[] took;
+            public int Calls;
+
+            public WingSolve(IList<FARWingAerodynamicModel> wings, bool live, int[] offsets, Vector3 velocity, float machNumber,
+                             double density)
+            {
+                this.wings = wings;
+                this.live = live;
+                this.offsets = offsets;
+                this.velocity = velocity;
+                this.machNumber = machNumber;
+                this.density = density;
+                n = wings.Count;
+                skip = new bool[n];
+                var index = new Dictionary<FARWingAerodynamicModel, int>(n, ByReference.Instance);
                 for (int i = 0; i < n; i++)
                 {
-                    FARWingAerodynamicModel w = wings[i];
-                    if (IsMissing(w, live) || w.GetShielded())
+                    skip[i] = IsMissing(wings[i], live) || wings[i].GetShielded();
+                    if (!IsMissing(wings[i], live))
+                        index[wings[i]] = i;
+                }
+
+                sources = new int[n][];
+                var found = new List<FARWingAerodynamicModel>();
+                var ids = new List<int>();
+                for (int i = 0; i < n; i++)
+                {
+                    if (skip[i])
                         continue;
-                    w.PrecomputeCenterOfLift(velocity, machNumber, density, discard);
+                    found.Clear();
+                    ids.Clear();
+                    wings[i].AddStateSources(found);
+                    bool known = true;
+                    foreach (FARWingAerodynamicModel src in found)
+                    {
+                        if (ReferenceEquals(src, null) || ReferenceEquals(src, wings[i]))
+                            continue;
+                        if (!index.TryGetValue(src, out int j))
+                        {
+                            known = false;
+                            break;
+                        }
+
+                        if (!ids.Contains(j))
+                            ids.Add(j);
+                    }
+
+                    sources[i] = known ? ids.ToArray() : null;
+                }
+
+                state = new double[offsets[n]];
+                fresh = new double[offsets[n]];
+                last = new double[3 * n];
+                forces = new Vector3d[n];
+                points = new Vector3d[n];
+                took = new bool[n];
+                // the state each wing starts from: what its first call reads
+                for (int i = 0; i < n; i++)
+                    if (!IsMissing(wings[i], live))
+                        wings[i].PredictionState(state, offsets[i], false);
+            }
+
+            /// <summary>The passes and the last one's forces; every wing called in every pass when all.</summary>
+            public void Run(bool all)
+            {
+                // moved: whether a wing's state changed at its call in the pass before (prev) and in this one (now)
+                var prev = new bool[n];
+                var now = new bool[n];
+                for (int pass = 0; pass < MaxPredictionPasses; pass++)
+                {
+                    bool changed = Pass(all || pass == 0, prev, now) || pass == 0;
+                    bool[] t = prev;
+                    prev = now;
+                    now = t;
+                    if (!changed)
+                        break;
+                }
+
+                Pass(all, prev, now);
+            }
+
+            /// <summary>One pass; whether any wing's Cl, Cd or stall changed.</summary>
+            private bool Pass(bool all, bool[] prev, bool[] now)
+            {
+                bool changed = false;
+                for (int i = 0; i < n; i++)
+                {
+                    now[i] = false;
+                    if (skip[i])
+                        continue;
+                    if (!all && !prev[i] && !SourceMoved(i, prev, now))
+                        continue;
+                    FARWingAerodynamicModel w = wings[i];
+                    Calls++;
+                    took[i] = w.PredictionForce(velocity, machNumber, density, out forces[i], out points[i]);
+                    w.PredictionState(fresh, offsets[i], false);
+                    if (!SameBits(fresh, state, offsets[i], offsets[i + 1]))
+                    {
+                        now[i] = true;
+                        Array.Copy(fresh, offsets[i], state, offsets[i], offsets[i + 1] - offsets[i]);
+                    }
+
                     w.GetPredictionState(out double cl, out double cd, out double stallFraction);
                     if (cl != last[3 * i] || cd != last[3 * i + 1] || stallFraction != last[3 * i + 2])
                         changed = true;
@@ -539,15 +693,81 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     last[3 * i + 2] = stallFraction;
                 }
 
-                if (!changed)
-                    break;
+                return changed;
             }
 
-            // PrecomputeCenterOfLift adds the wing's force at its aerodynamic center, as the flight path does;
-            // adding it again at the part's transform origin put every wing's lift at its attach point.
-            foreach (FARWingAerodynamicModel w in wings)
-                if (!IsMissing(w, live) && !w.GetShielded())
-                    w.PrecomputeCenterOfLift(velocity, machNumber, density, center);
+            private bool SourceMoved(int i, bool[] prev, bool[] now)
+            {
+                int[] src = sources[i];
+                if (src == null)
+                    return true;
+                foreach (int j in src)
+                    if (j > i ? prev[j] : now[j])
+                        return true;
+                return false;
+            }
+
+            public void AddForces(FARCenterQuery center)
+            {
+                for (int i = 0; i < n; i++)
+                    if (!skip[i] && took[i])
+                        center.AddForce(points[i], forces[i]);
+            }
+
+            /// <summary>Every wing's state as it stands on the slot now.</summary>
+            public double[] Snapshot()
+            {
+                var buf = new double[offsets[n]];
+                for (int i = 0; i < n; i++)
+                    if (!IsMissing(wings[i], live))
+                        wings[i].PredictionState(buf, offsets[i], false);
+                return buf;
+            }
+
+            /// <summary>Every wing's state on the slot set to buf's, and this solve's start with it.</summary>
+            public void Load(double[] buf)
+            {
+                for (int i = 0; i < n; i++)
+                    if (!IsMissing(wings[i], live))
+                        wings[i].PredictionState(buf, offsets[i], true);
+                Array.Copy(buf, state, buf.Length);
+            }
+
+            public bool SameForces(WingSolve other)
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    if (skip[i])
+                        continue;
+                    if (took[i] != other.took[i])
+                        return false;
+                    if (took[i] && !(SameVector(forces[i], other.forces[i]) && SameVector(points[i], other.points[i])))
+                        return false;
+                }
+
+                return true;
+            }
+
+            private static bool SameVector(Vector3d a, Vector3d b) =>
+                BitConverter.DoubleToInt64Bits(a.x) == BitConverter.DoubleToInt64Bits(b.x) &&
+                BitConverter.DoubleToInt64Bits(a.y) == BitConverter.DoubleToInt64Bits(b.y) &&
+                BitConverter.DoubleToInt64Bits(a.z) == BitConverter.DoubleToInt64Bits(b.z);
+        }
+
+        private static bool SameBits(double[] a, double[] b, int from, int to)
+        {
+            for (int i = from; i < to; i++)
+                if (BitConverter.DoubleToInt64Bits(a[i]) != BitConverter.DoubleToInt64Bits(b[i]))
+                    return false;
+            return true;
+        }
+
+        /// <summary>Wings by reference (a Unity object's own equality is a main-thread call).</summary>
+        private sealed class ByReference : IEqualityComparer<FARWingAerodynamicModel>
+        {
+            public static readonly ByReference Instance = new ByReference();
+            public bool Equals(FARWingAerodynamicModel a, FARWingAerodynamicModel b) => ReferenceEquals(a, b);
+            public int GetHashCode(FARWingAerodynamicModel w) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(w);
         }
 
         private static bool IsMissing(FARWingAerodynamicModel w, bool live)
@@ -966,7 +1186,11 @@ namespace FerramAerospaceResearch.FARAeroComponents
                                              _voxelCount,
                                              vessel.Parts,
                                              _currentGeoModules,
-                                             !setup,
+                                             // the meshes' places are taken at the first voxelization only (later ones
+                                             // reuse them: the flex at load stays in every model after); from the
+                                             // as-built shape (FARDebugValues.rigidVoxelPose) they are taken each time,
+                                             // the same whatever the craft's flex then
+                                             !setup || FARDebugValues.rigidVoxelPose,
                                              vessel))
             {
                 _updateRateLimiter = FARSettingsScenarioModule.VoxelSettings.minPhysTicksPerUpdate - 2;

@@ -49,7 +49,8 @@ namespace FerramAerospaceResearch.KspTests
         /// switch FAR's FARDebugValues and back; a colour typed into the Cl line's red field becomes the Cl colour FAR's
         /// graphs use, the other components and lines untouched. The toolbar button's right click opens the model
         /// options window: its whole-wing aspect ratio toggle switches the option, tells the editor and flight views
-        /// (FARDebugValues.ModelChanged) and explains the new setting; its Close button closes it.
+        /// (FARDebugValues.ModelChanged) and explains the new setting. The Recommended group's own toggle turns all of
+        /// its options off, each one's setting kept, and on again as they were set. Its Close button closes it.
         /// </summary>
         [UITest(Kind = "Check", StartsAt = StartState.SpaceCenter, TimeoutSec = 600)]
         public static IEnumerator Settings_DebugTabTogglesAndColors(TestContext ctx)
@@ -62,6 +63,7 @@ namespace FerramAerospaceResearch.KspTests
             ConfigNode options = Far.ModelOptionsNow();
             ModelOptions.GetGroup(typeof(RecommendedOptions))?.Switch(true);
             bool whole = FARDebugValues.wholeWingAspectRatio;
+            bool newton = FARDebugValues.newtonianBodyCrossflow;
             Color cl = FARConfig.GUIColors.ClColor, cd = FARConfig.GUIColors.CdColor;
             bool modelWindowAtStart = ModelOptionsOpen;
             int modelChanges = 0;
@@ -105,6 +107,19 @@ namespace FerramAerospaceResearch.KspTests
                 if (!ModelOptionsOpen)
                     FARDebugAndSettings.ToggleModelOptions();
                 yield return Imgui.WaitWindow(ModelWindow);
+                // the options in two groups: the recommended (on by default) and the experimental, scrolled to
+                yield return Imgui.WaitVisible("Recommended", ModelWindow, 5);
+                yield return Imgui.WaitVisible("Experimental", ModelWindow, 5);
+                ScreenCapture.CaptureScreenshot(Path.Combine(ctx.ResultsDir, "model_options_top.png"));
+                for (int f = 0; f < 5; f++)
+                    yield return null;
+                StaticField(typeof(FARDebugAndSettings), "modelScroll").SetValue(null, new Vector2(0, 100000));
+                for (int f = 0; f < 5; f++)
+                    yield return null;
+                ScreenCapture.CaptureScreenshot(Path.Combine(ctx.ResultsDir, "model_options_bottom.png"));
+                for (int f = 0; f < 5; f++)
+                    yield return null;
+                StaticField(typeof(FARDebugAndSettings), "modelScroll").SetValue(null, Vector2.zero);
                 yield return Imgui.Toggle("Whole-wing aspect ratio", !whole, ModelWindow);
                 Assert.Equal(!whole, FARDebugValues.wholeWingAspectRatio, "the whole-wing aspect ratio option after its toggle");
                 Assert.True(modelChanges >= 1, $"the change was announced (FARDebugValues.ModelChanged fired {modelChanges} times)");
@@ -114,6 +129,33 @@ namespace FerramAerospaceResearch.KspTests
                 yield return Imgui.Toggle("Whole-wing aspect ratio", whole, ModelWindow);
                 Assert.Equal(whole, FARDebugValues.wholeWingAspectRatio, "the whole-wing aspect ratio option toggled back");
                 Assert.True(modelChanges > changesBefore, "toggling it back was announced too");
+
+                ctx.Step("The Recommended group off and on again, one of its options set off on its own");
+                yield return Imgui.Toggle("Body crossflow by shape", false, ModelWindow);
+                ModelOptionGroup recommended = ModelOptions.GetGroup(typeof(RecommendedOptions));
+                List<ModelOption> group = recommended.Options;
+                bool[] set = group.Select(o => o.Chosen).ToArray();
+                changesBefore = modelChanges;
+                yield return Imgui.Toggle("Recommended", false, ModelWindow, exact: true);
+                Assert.False(recommended.On, "the group off by its own toggle");
+                Assert.True(modelChanges > changesBefore, "the group's switch was announced");
+                for (int i = 0; i < group.Count; i++)
+                {
+                    Assert.False(group[i].Value, $"{group[i].Name} off with its group");
+                    Assert.Equal(set[i], group[i].Chosen, $"{group[i].Name}'s own setting kept while the group is off");
+                }
+
+                yield return Imgui.WaitVisible("All off: the old model throughout", ModelWindow, 5);
+                ScreenCapture.CaptureScreenshot(Path.Combine(ctx.ResultsDir, "model_options_group_off.png"));
+                for (int f = 0; f < 5; f++)
+                    yield return null;
+                yield return Imgui.Toggle("Recommended", true, ModelWindow, exact: true);
+                Assert.True(recommended.On, "the group on again");
+                for (int i = 0; i < group.Count; i++)
+                    Assert.Equal(set[i], group[i].Value, $"{group[i].Name} back as it was set");
+                Assert.False(FARDebugValues.newtonianBodyCrossflow, "the option set off on its own still off");
+                yield return Imgui.Toggle("Body crossflow by shape", newton, ModelWindow);
+                Assert.Equal(newton, FARDebugValues.newtonianBodyCrossflow, "body crossflow by shape toggled back");
                 yield return Imgui.Click("Close", ModelWindow, exact: true);
                 yield return Imgui.WaitWindowClosed(ModelWindow);
                 Assert.False(ModelOptionsOpen, "the model options window closed by its Close button");

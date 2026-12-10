@@ -126,6 +126,28 @@ namespace ferram4
 
         [KSPField(isPersistant = false)] public double MidChordSweep;
 
+        /// <summary>
+        ///     The vessel body model's critical Mach (VehicleAerodynamics.CriticalMach, set as it updates): where its pressure
+        ///     drag, the area rule's with this wing's volume in it, starts rising to its sonic value. This wing's own drag
+        ///     divergence (TransonicWaveDrag) hands over to it from there to Mach 1, by its rise (TransonicRise).
+        /// </summary>
+        public double BodyCriticalMach = 0.85;
+
+        //thickness / chord: the meshes' depth normal to the wing over the root chord with the wings right behind it (a
+        //control surface's), from UpdateThicknessRatio on the main thread
+        private double thicknessRatio = DefaultThicknessRatio;
+        //the thickness ratio of the section this panel is part of: the wing's ahead of it for a control surface behind its
+        //panel (FARWingInteraction.SectionThicknessRatio), its own otherwise - the skin friction's form factor's
+        private double sectionThicknessRatio = DefaultThicknessRatio;
+        private bool hasWingsDownstream;
+
+        internal double ThicknessRatio => thicknessRatio;
+        internal double SectionThicknessRatio => sectionThicknessRatio;
+        private const double DefaultThicknessRatio = 0.1;
+
+        //Korn's airfoil technology factor (0.87 a conventional section, 0.95 a supercritical one)
+        private const double KornTechnologyFactor = 0.95;
+
         private double MidChordSweepSideways;
 
         private ArrowPointer liftArrow;
@@ -202,6 +224,13 @@ namespace ferram4
 
         protected double NUFAR_areaExposedFactor;
         protected double NUFAR_totalExposedAreaFactor;
+
+        /// <summary>
+        ///     The share of the panel's two faces the air reaches, from the voxels: its exposed top and bottom over twice its
+        ///     area, at most 1 - the skin friction's. A root inside a fuselage or the underside over a nacelle has no flow of
+        ///     its own (that part's surface takes the friction there). 1 until the voxels give it.
+        /// </summary>
+        internal double WettedFraction { get; private set; } = 1;
 
         // Per-call mutable state, thread-local so the parallel heatmap sweep can evaluate
         // independent (Mach, altitude) cells against the same wing module concurrently.
@@ -361,6 +390,8 @@ namespace ferram4
         public void NUFAR_UpdateShieldingStateFromAreaFactor()
         {
             isShielded = NUFAR_areaExposedFactor < 0.1 * S;
+            double faces = NUFAR_areaExposedFactor + NUFAR_totalExposedAreaFactor;
+            WettedFraction = faces > 0 && S > 0 ? Math.Min(faces / (2 * S), 1) : 1;
             FARWingInteraction.InvalidateWingGroups(part);
         }
 
@@ -680,24 +711,55 @@ namespace ferram4
             FARCenterQuery center
         )
         {
+            if (!PredictionForce(velocity, MachNumber, density, out Vector3d force, out Vector3d at))
+                return Vector3.zero;
+            center.AddForce(at, force);
+            return force;
+        }
+
+        /// <summary>
+        /// The force on the calling thread's slot and the point PrecomputeCenterOfLift adds it at (the slot's own
+        /// aerodynamic center: the instance field is the flight's, slot 0, and a prediction does not write it). False,
+        /// and nothing to add, when the force could not be taken.
+        /// </summary>
+        internal bool PredictionForce(Vector3d velocity, double machNumber, double density, out Vector3d force, out Vector3d at)
+        {
             try
             {
                 double AoA = CalculateAoA(velocity);
-
-                Vector3d force = CalculateForces(velocity, MachNumber, AoA, density, double.PositiveInfinity, false);
-                // The slot's own aerodynamic center: the instance field is the flight's (slot 0) and a prediction
-                // does not write it.
-                center.AddForce(_scratch.AerodynamicCenter, force);
-
-                return force;
+                force = CalculateForces(velocity, machNumber, AoA, density, double.PositiveInfinity, false);
+                at = _scratch.AerodynamicCenter;
+                return true;
             }
             catch
             {
                 //FIX ME!!!
                 //Yell at KSP devs so that I don't have to engage in bad code practice
-                return Vector3.zero;
+                force = at = Vector3d.zero;
+                return false;
             }
         }
+
+        /// <summary>The number of values <see cref="PredictionState" /> writes.</summary>
+        internal virtual int PredictionStateLength =>
+            WingScratch.StateLength + (wingInteraction != null ? WingInteractionScratch.StateLength : 0);
+
+        /// <summary>
+        /// The wing's state on the calling thread's slot, everything a later force call (its own or a neighbour's) can
+        /// read, into buf from k on, or with load, set from there: a flight prediction compares it pass to pass
+        /// (FARVesselAero.SimulateWings). Returns the index after the last value.
+        /// </summary>
+        internal virtual int PredictionState(double[] buf, int k, bool load)
+        {
+            k = _scratch.State(buf, k, load);
+            return wingInteraction != null ? wingInteraction._scratch.State(buf, k, load) : k;
+        }
+
+        /// <summary>
+        /// The wings whose state on the slot this one's force call reads (its neighbours and the wing whose downwash it
+        /// takes), added to into; nothing without interactions.
+        /// </summary>
+        internal void AddStateSources(List<FARWingAerodynamicModel> into) => wingInteraction?.AddStateSources(into);
 
 
         public void EditorClClear(bool reset_stall)
@@ -727,6 +789,36 @@ namespace ferram4
                 WC += -MAC_actual * 0.7 * Vector3d.up;
 
             localWingCentroid = WC;
+        }
+
+        /// <summary>A point and a direction (world) in the frame WingCentroid's offset is in: main thread</summary>
+        internal Vector3 LocalOfPoint(Vector3 world) => part_transform.InverseTransformDirection(world - part.partTransform.position);
+
+        internal Vector3 LocalOfDirection(Vector3 world) => part_transform.InverseTransformDirection(world);
+
+        // and back, as WingCentroid takes its offset
+        private Vector3 PointOfLocal(Vector3 local)
+        {
+            if (!SimThreadContext.LiveOnly)
+            {
+                FrozenPartTransform? g = SolveGeom;
+                if (g.HasValue)
+                    return g.Value.TransformDirection(local) + g.Value.Position;
+            }
+
+            return part_transform.TransformDirection(local) + part.partTransform.position;
+        }
+
+        private Vector3 DirectionOfLocal(Vector3 local)
+        {
+            if (!SimThreadContext.LiveOnly)
+            {
+                FrozenPartTransform? g = SolveGeom;
+                if (g.HasValue)
+                    return g.Value.TransformDirection(local);
+            }
+
+            return part_transform.TransformDirection(local);
         }
 
         public Vector3 WingCentroid()
@@ -777,7 +869,43 @@ namespace ferram4
         private Vector3d CalculateAerodynamicCenter(double MachNumber, double AoA, Vector3d WC)
         {
             Vector3d AC_offset = Vector3d.zero;
-            if (nonSideAttach <= 0)
+            if (nonSideAttach <= 0 && FARDebugValues.datcomAerodynamicCenter)
+            {
+                // DATCOM's wing-alone centre for the whole wing's planform, as a fraction of this panel's chord ahead of
+                // its centroid (mid-chord)
+                double tmp = Math.Cos(AoA);
+                double f = DatcomCenterFraction(MachNumber);
+                AC_offset = _scratch.effective_MAC * (0.5 - f) * tmp * tmp * _scratch.ParallelInPlane;
+                // the share of the lift that is the body strip's between the wing's roots (BodyLiftFactor) at the strip's
+                // own centre (the root's chord, midway in to the center), not this panel's: a swept wing's exposed
+                // panels' centre lies well aft of the strip's
+                FARWingInteraction.StripSource strip = wingInteraction?.StripFrom();
+                if (strip != null)
+                {
+                    Vector3d le = PointOfLocal(strip.LeadingEdge), fwd = DirectionOfLocal(strip.Forward);
+                    // subsonic the strip as a wing of the root's chord, its centre the wing's fraction of it; supersonic
+                    // DATCOM's carry-over centre (Figure 4.3.2.2-37A), faired in from Mach 1 to 1.2
+                    double behind = 0.5 - (0.5 - f) * tmp * tmp;
+                    if (MachNumber > 1)
+                    {
+                        // the chart read at beta 0.98 whatever the Mach, as Digital DATCOM reads it (its BETA=.98 before
+                        // the look-up)
+                        const double beta = 0.98;
+                        double carry = WingAerodynamicCenter.CarryoverCenterFraction(beta * strip.BodyWidth / strip.Chord,
+                                                                                    beta / Math.Max(strip.TanLE, 1e-3));
+                        behind += Math.Min((MachNumber - 1) / 0.2, 1) * (carry - behind);
+                    }
+
+                    Vector3d stripCentre = le - fwd * (strip.Chord * behind);
+                    // the share the lift carries onto the body: the strip's, or with the supersonic wing-body interference
+                    // what it carries past Mach 0.8 (CarryShare: supersonic the panels' lift has no strip without it)
+                    double share = CarryShare(MachNumber, AoA, strip.Share);
+                    if (double.IsNaN(share))
+                        share = strip.Share;
+                    AC_offset += share * (stripCentre - (WC + AC_offset));
+                }
+            }
+            else if (nonSideAttach <= 0)
             {
                 double tmp = Math.Cos(AoA);
                 tmp *= tmp;
@@ -806,9 +934,46 @@ namespace ferram4
                 AC_offset *= tmp;
             }
 
+            // the panels in line along the flow (a wing and the control surface on its trailing edge) lift as one section:
+            // its centre the same fraction f of their chord together, f the share of this panel's own chord its centre
+            // above is behind its leading edge (DATCOM's, or 0.5 less FAR's forward offset). From this panel's centre
+            // that is chordAhead (1 - f) - f chordBehind forward: a trailing-edge flap's moves up by (1 - f) of the wing's
+            // chord, the wing's back by f of the flap's
+            _scratch.CombinedChordShift = 0;
+            if (nonSideAttach <= 0 && FARDebugValues.combinedChordCenter && wingInteraction != null && _scratch.effective_MAC > 0)
+            {
+                double tmp = Math.Cos(AoA);
+                tmp *= tmp;
+                double f = 0.5 - Vector3d.Dot(AC_offset, _scratch.ParallelInPlane) / (_scratch.effective_MAC * Math.Max(tmp, 1e-6));
+                wingInteraction.ChordsInLine(_scratch.ParallelInPlaneLocal.y, out double ahead, out double behind);
+                if (ahead > 0 || behind > 0)
+                {
+                    _scratch.CombinedChordShift = (ahead * (1 - f) - f * behind) * tmp;
+                    AC_offset += _scratch.CombinedChordShift * _scratch.ParallelInPlane;
+                }
+            }
+
             WC += AC_offset;
 
             return WC; //WC updated to AC
+        }
+
+        /// <summary>
+        ///     The aerodynamic centre behind the MAC's leading edge (a fraction of it) DATCOM gives the wing this panel is part
+        ///     of at the Mach: that wing's aspect ratio, leading-edge sweep and taper (FARWingInteraction.GroupPlanform), or
+        ///     the panel's own when it is a wing of its own
+        /// </summary>
+        private double DatcomCenterFraction(double machNumber)
+        {
+            double ar = _scratch.effective_AR, tanLE, taper;
+            if (wingInteraction == null || !wingInteraction.GroupPlanform(out tanLE, out taper))
+            {
+                taper = TaperRatio > 1 ? 1 / TaperRatio : TaperRatio;
+                double tanMid = Math.Abs(Math.Tan(MidChordSweep * FARMathUtil.deg2rad));
+                tanLE = tanMid + 2 / Math.Max(ar, 0.25) * (1 - taper) / (1 + taper);
+            }
+
+            return WingAerodynamicCenter.FractionOfMac(machNumber, ar, tanLE, taper, thicknessRatio);
         }
 
         public override void Initialization()
@@ -961,11 +1126,110 @@ namespace ferram4
                     wingInteraction = new FARWingInteraction(this, part, rootMidChordOffsetFromOrig, srfAttachNegative);
 
                 wingInteraction.UpdateWingInteraction(VesselPartList, nonSideAttach == 1);
+                UpdateThicknessRatio();
             }
             finally
             {
                 BumpGeometryVersion();
             }
+        }
+
+        /// <summary>
+        ///     The wing's thickness ratio for its drag divergence: its meshes' depth along the part's normal (z) over the root
+        ///     chord, the wings right behind it (a control surface) counted in the chord as the one section they make.
+        /// </summary>
+        private void UpdateThicknessRatio()
+        {
+            double lo = double.MaxValue, hi = double.MinValue;
+            Transform frame = part_transform != null ? part_transform : part.partTransform;
+            foreach (MeshFilter mf in part.FindModelComponents<MeshFilter>())
+            {
+                Mesh mesh = mf.sharedMesh;
+                if (mesh is null)
+                    continue;
+                Matrix4x4 toWing = frame.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                Bounds b = mesh.bounds;
+                for (int k = 0; k < 8; k++)
+                {
+                    Vector3 corner = b.center + Vector3.Scale(b.extents,
+                                                              new Vector3((k & 1) == 0 ? -1 : 1,
+                                                                          (k & 2) == 0 ? -1 : 1,
+                                                                          (k & 4) == 0 ? -1 : 1));
+                    double z = toWing.MultiplyPoint3x4(corner).z;
+                    lo = Math.Min(lo, z);
+                    hi = Math.Max(hi, z);
+                }
+            }
+
+            double downstream = wingInteraction?.DownstreamChord() ?? 0;
+            hasWingsDownstream = downstream > 0.05 * MAC_actual;
+            double rootChord = 2 * MAC_actual / (1 + TaperRatio) * (1 + downstream / Math.Max(MAC_actual, 1e-3));
+            thicknessRatio = hi > lo && rootChord > 0
+                                 ? ((hi - lo) / rootChord).Clamp(0.01, 0.3)
+                                 : DefaultThicknessRatio;
+            chordWithDownstream = 1 + downstream / Math.Max(MAC_actual, 1e-3);
+
+            //this one's section, and the ones behind it, which take theirs from this one
+            UpdateSectionThicknessRatio();
+            List<FARWingAerodynamicModel> behind = wingInteraction?.DownstreamWings;
+            if (behind != null)
+                foreach (FARWingAerodynamicModel w in behind)
+                    w?.UpdateSectionThicknessRatio();
+        }
+
+        private void UpdateSectionThicknessRatio()
+        {
+            sectionThicknessRatio = wingInteraction?.SectionThicknessRatio(thicknessRatio) ?? thicknessRatio;
+        }
+
+        /// <summary>
+        ///     The skin friction's form factor, its rise over a flat plate's from the section's thickness (the speed-up
+        ///     over it and the pressure drag of its boundary layer): Torenbeek's 1 + 2.7 t/c + 100 (t/c)^4 (1.31 at 11 %,
+        ///     1.08 at 3 %) subsonic. Supersonic the thickness's pressure drag is wave drag, the body model's (the wing is
+        ///     voxelized with the vessel): 1 from Mach 1.2, blended from Mach 1.
+        /// </summary>
+        internal static double FormFactor(double thicknessRatio, double machNumber)
+        {
+            double tc = thicknessRatio.Clamp(0, 0.3);
+            double subsonic = 1 + 2.7 * tc + 100 * tc * tc * tc * tc;
+            double supersonic = ((machNumber - 1) / 0.2).Clamp(0, 1);
+            return subsonic + (1 - subsonic) * supersonic;
+        }
+
+        //the section's chord (this wing's and the ones behind it) over this wing's own
+        private double chordWithDownstream = 1;
+
+        /// <summary>
+        ///     The wing's own drag divergence below Mach 1: Korn's equation for the drag divergence Mach (its half-chord sweep,
+        ///     thickness ratio and lift), Lock's law above the critical Mach (20 (M - Mcrit)^4, Mcrit = Mdd - (0.1 / 80)^1/3,
+        ///     0.002 at Mdd) up to DATCOM 4.1.5.1's transonic peak (0.025 cos^2.5 sweep at 10 % thick, by transonic similarity
+        ///     (t/c)^5/3). It hands over to the body model's area-rule wave drag (with this wing's volume in it) as that
+        ///     rises from its critical Mach to its sonic value, and is gone by Mach 1. A control surface behind a panel is that
+        ///     panel's section: the panel carries the section's (by its chord over its own), the surface none.
+        /// </summary>
+        private double TransonicWaveDrag(double M, double cl)
+        {
+            if (M >= 1)
+                return 0;
+            if (wingInteraction != null && wingInteraction.HasWingsUpstream && wingInteraction.EffectiveUpstreamInfluence > 0.5)
+                return 0;
+            double cosSweep = Math.Max(_scratch.cosSweepAngle, 0.1);
+            double cos2 = cosSweep * cosSweep;
+            double dragDivergenceMach = KornTechnologyFactor / cosSweep - thicknessRatio / cos2 - cl / (10 * cos2 * cosSweep);
+            double criticalMach = dragDivergenceMach - 0.10772173450159418;
+            if (M <= criticalMach)
+                return 0;
+            double x = M - criticalMach;
+            x *= x;
+            double cd = 20 * x * x;
+            double peak = 0.025 * Math.Pow(cosSweep, 2.5) * Math.Pow(thicknessRatio / 0.1, 5.0 / 3.0);
+            if (cd > peak)
+                cd = peak;
+            double bodyCriticalMach = BodyCriticalMach.Clamp(0.5, 0.99);
+            if (M > bodyCriticalMach)
+                cd *= 1 - VehicleAerodynamics.TransonicRise((M - bodyCriticalMach) / (1 - bodyCriticalMach));
+
+            return cd * chordWithDownstream;
         }
 
         public virtual void FixedUpdate()
@@ -1308,6 +1572,24 @@ namespace ferram4
             bool snapshot = SnapshotInstalled(out WingScratch captured);
             FrozenPartTransform? geom = snapshot ? captured.CapturedGeom : SweepGeom;
             Vector3 forward = geom.HasValue ? geom.Value.Forward : part_transform.forward;
+
+            // a tail in the downwash of the wing ahead (FARDebugValues.wingDownwash): its angle of attack less the
+            // downwash angle, and the flow it meets turned down with it, so that its lift stays normal to that flow
+            if (FARDebugValues.wingDownwash && wingInteraction != null && v_scalar > 0)
+            {
+                Vector3 local = geom.HasValue
+                                    ? geom.Value.InverseTransformDirection((Vector3)velocity)
+                                    : part_transform.InverseTransformDirection((Vector3)velocity);
+                double eps = wingInteraction.DownwashAngle(local, MachNumber);
+                Vector3d inPlane = Vector3d.Exclude(forward, velocity);
+                if (eps != 0 && inPlane.sqrMagnitude > 1e-12 * v_scalar * v_scalar)
+                {
+                    AoA -= eps;
+                    double flowAngle = Math.Asin(Vector3d.Dot(forward, velocity / v_scalar).Clamp(-1, 1)) - eps;
+                    velocity = v_scalar * (Math.Cos(flowAngle) * inPlane.normalized + Math.Sin(flowAngle) * (Vector3d)forward);
+                }
+            }
+
             Vector3d velocity_normalized = velocity / v_scalar;
 
             double q = density * v_scalar * v_scalar * 0.0005; //dynamic pressure, q
@@ -1347,7 +1629,8 @@ namespace ferram4
                                            : 0.005);
 
 
-            skinFrictionDrag *= 1.1; //account for thickness
+            //account for thickness: the section's (FARDebugValues.wettedFriction), else a flat tenth
+            skinFrictionDrag *= FARDebugValues.wettedFriction ? FormFactor(sectionThicknessRatio, MachNumber) : 1.1;
 
             CalculateCoefficients(MachNumber, AoA, skinFrictionDrag);
 
@@ -1752,12 +2035,47 @@ namespace ferram4
 
             double TanSweep = Math.Sqrt((1 - _scratch.cosSweepAngle * _scratch.cosSweepAngle).Clamp(0, 1)) / _scratch.cosSweepAngle;
             double beta_TanSweep = beta / TanSweep;
+            //supersonic, a panel of a wing on a body lifts as that whole wing: its leading edge with its aspect ratio
+            //(DATCOM's charts are for the wing's planform, not a strip of it, whose edge on an ogee runs from 60 to 80 deg)
+            //(FARDebugValues.supersonicWingLift; off the panel's own half-chord sweep, as before). A panel of no such wing
+            //(a T-tail's halves across the fin, a wing of its own) its own leading edge's: cosSweepAngle's sweep is the
+            //half-chord's plus 2 (1 - taper) / ((1 + taper) A) on the panel's semispan aspect ratio, twice the leading
+            //edge's (the F-104's stabilator 40 deg for its 24.5: its supersonic lift 1.13 times 2-D for 1.03)
+            double TanSweepLE = !FARDebugValues.supersonicWingLift
+                                    ? TanSweep
+                                    : !double.IsNaN(_scratch.groupTanSweepLE)
+                                        ? Math.Max(_scratch.groupTanSweepLE, 1e-3)
+                                        : Math.Max(TanSweep - (1 - TaperRatio) / ((1 + TaperRatio) * Math.Max(_scratch.transformed_AR, 1e-3)), 1e-3);
+            double beta_TanSweepLE = beta / TanSweepLE;
+            //the supersonic lift's edge: the lifting planform's, chines and strakes ahead of the root in it (LiftEdgeTan)
+            double liftTanSweepLE = LiftEdgeTan(TanSweepLE, beta);
+            double beta_LiftTanSweepLE = beta / liftTanSweepLE;
 
 
-            double Cd0 = CdCompressibilityZeroLiftIncrement(MachNumber, _scratch.cosSweepAngle, TanSweep, beta_TanSweep, beta) +
-                         2 * skinFrictionCoefficient;
-            _scratch.CdProfile = Cd0; // zero-lift + skin friction; the induced part is captured per branch
-            double CdMax = CdMaxFlatPlate(MachNumber, beta);
+            //no thickness wave drag here (CdCompressibilityZeroLiftIncrement): the wing is voxelized with the vessel,
+            //so its volume is in the body model's area distribution and its wave drag is counted there - all but the
+            //sections' own past a supersonic leading edge, SupersonicWaveDrag below
+            //(FARDebugValues.wingWaveDrag; off DATCOM's compressibility increment, as before)
+            double Cd0 = 2 * skinFrictionCoefficient;
+            //the friction on the faces the air reaches (a root inside the fuselage has none; FARDebugValues.wettedFriction);
+            //the whole panel's sets e below
+            double CdFriction = FARDebugValues.wettedFriction ? Cd0 * WettedFraction : Cd0;
+            if (FARDebugValues.wingWaveDrag)
+                _scratch.zeroLiftCdIncrement = 0;
+            else
+            {
+                double increment = CdCompressibilityZeroLiftIncrement(MachNumber, _scratch.cosSweepAngle, TanSweep, beta_TanSweep, beta);
+                Cd0 += increment;
+                CdFriction += increment;
+            }
+            _scratch.CdProfile = CdFriction; // zero-lift + skin friction; the induced part is captured per branch
+            //the floor below is the plate's crossflow drag (CdMax sin^2 AoA): its Mach is the crossflow's, M sin(AoA), as the
+            //body model's crossflow drag takes it; the freestream Mach raised it with speed at any angle (+18 % at Mach 0.93)
+            //(FARDebugValues.supersonicWingLift; off the freestream Mach's, the floor CdMax sin^2 AoA)
+            double crossflowMach = FARDebugValues.supersonicWingLift ? MachNumber * Math.Abs(Math.Sin(AoA)) : 0;
+            double CdMax = FARDebugValues.supersonicWingLift
+                               ? CdMaxFlatPlate(crossflowMach, Math.Sqrt(Math.Max(crossflowMach * crossflowMach - 1, 0.44)))
+                               : CdMaxFlatPlate(MachNumber, beta);
             _scratch.e = FARAeroUtil.CalculateOswaldsEfficiencyNitaScholz(_scratch.effective_AR, _scratch.cosSweepAngle, Cd0, TaperRatio);
             _scratch.piARe = _scratch.effective_AR * _scratch.e * Math.PI;
 
@@ -1790,7 +2108,7 @@ namespace ferram4
                 ACshift += AoALiftShift(ACshiftAoA, ClAoA);
                 _scratch.Cd = _scratch.Cl * _scratch.Cl / _scratch.piARe; //Drag due to 3D effects on wing and base constant
                 _scratch.CdInduced = _scratch.Cd;
-                _scratch.Cd += Cd0;
+                _scratch.Cd += CdFriction;
             }
             /*
              * Supersonic nonlinear lift / drag code
@@ -1800,16 +2118,19 @@ namespace ferram4
             {
                 double coefMult = 2 / (FARAeroUtil.CurrentAdiabaticIndex * MachNumber * MachNumber);
 
-                double supersonicLENormalForceFactor = CalculateSupersonicLEFactor(beta, TanSweep, beta_TanSweep);
+                double supersonicLENormalForceFactor = SupersonicWingBody(LiftEdgeFactor(beta, TanSweepLE, liftTanSweepLE) * SupersonicBodyStrip(),
+                                                                          MachNumber, AoA, beta, beta_LiftTanSweepLE);
 
-                double normalForce = GetSupersonicPressureDifference(MachNumber, AoA);
+                double normalForce = GetSupersonicPressureDifference(MachNumber, AoA, DetachmentSweepTan(TanSweepLE));
                 _scratch.FinalLiftSlope = coefMult * normalForce * supersonicLENormalForceFactor;
 
                 _scratch.Cl = _scratch.FinalLiftSlope * CosAoA * Math.Sign(AoA);
-                _scratch.Cd = beta * _scratch.Cl * _scratch.Cl / _scratch.piARe;
+                //no more than the plate's normal force gives, as below
+                _scratch.Cd = DragDueToLift(beta * _scratch.Cl * _scratch.Cl / _scratch.piARe,
+                                            Math.Abs(_scratch.Cl) * Math.Tan(Math.Min(Math.Abs(AoA), 1.5)), beta_TanSweepLE, 1);
                 _scratch.CdInduced = _scratch.Cd;
 
-                _scratch.Cd += Cd0;
+                _scratch.Cd += CdFriction;
             }
             /*
              * Transonic nonlinear lift / drag code
@@ -1846,9 +2167,16 @@ namespace ferram4
 
                 double coefMult = 2 / (FARAeroUtil.CurrentAdiabaticIndex * M * M);
 
-                double supersonicLENormalForceFactor = CalculateSupersonicLEFactor(beta, TanSweep, beta_TanSweep);
+                double supersonicLENormalForceFactor = SupersonicWingBody(LiftEdgeFactor(beta, TanSweepLE, liftTanSweepLE) * SupersonicBodyStrip(),
+                                                                          M, AoA, beta, beta_LiftTanSweepLE);
 
-                double normalForce = GetSupersonicPressureDifference(M, AoA);
+                //at least linear theory's: near Mach 1.2 the diamond's lower-surface shock detaches past ~4 deg of turn
+                //and the shock-expansion pressures fall 27 % short of it at 5 deg (38 % at 8) - the lift this blend takes
+                //for all of Mach 0.8-1.2 - where the leading-edge factor above is fitted to linear theory; from Mach 1.3 the
+                //shock-expansion pressures are the larger, as above Mach 1.4
+                double normalForce = GetSupersonicPressureDifference(M, AoA, DetachmentSweepTan(TanSweepLE));
+                if (FARDebugValues.supersonicWingLift)
+                    normalForce = Math.Max(normalForce, LinearSupersonicPressureDifference(M, AoA));
 
                 double supersonicLiftSlope = coefMult * normalForce * supersonicLENormalForceFactor * supScale;
                 _scratch.FinalLiftSlope += supersonicLiftSlope;
@@ -1858,10 +2186,15 @@ namespace ferram4
 
                 double effectiveBeta = beta * supScale + (1 - supScale);
 
-                _scratch.Cd = effectiveBeta * _scratch.Cl * _scratch.Cl / _scratch.piARe;
+                //linear theory's drag due to lift grows with beta, past what the panel's normal force can give: no more
+                //than Cl tan(AoA), the force normal to a plate without leading-edge suction (at Mach 20 and 40 deg the
+                //linear term was 2.5 times it: the orbiter's L/D half the real one)
+                _scratch.Cd = DragDueToLift(effectiveBeta * _scratch.Cl * _scratch.Cl / _scratch.piARe,
+                                            Math.Abs(_scratch.Cl) * Math.Tan(Math.Min(Math.Abs(AoA), 1.5)), beta_TanSweepLE,
+                                            supScale);
                 _scratch.CdInduced = _scratch.Cd;
 
-                _scratch.Cd += Cd0;
+                _scratch.Cd += CdFriction;
             }
 
             //AC shift due to flaps
@@ -1870,6 +2203,11 @@ namespace ferram4
                 ACShiftVec = ACshift * _scratch.ParallelInPlane;
             else
                 ACShiftVec = Vector3d.zero;
+
+            // the deflection's share of the lift (the flap interaction's, ACweight) stays where the flap effect puts it:
+            // only the angle of attack's moves to the combined chord's centre (CalculateAerodynamicCenter)
+            if (_scratch.CombinedChordShift != 0 && MachNumber <= 1 && Math.Abs(_scratch.Cl) > 1e-9)
+                ACShiftVec -= Math.Min(Math.Abs(ACweight / _scratch.Cl), 1) * _scratch.CombinedChordShift * _scratch.ParallelInPlane;
 
             //Stalling effects
             _scratch.stall = _scratch.stall.Clamp(_scratch.minStall, 1);
@@ -1880,7 +2218,42 @@ namespace ferram4
 
             _scratch.Cl -= _scratch.Cl * _scratch.stall * 0.769;
             _scratch.Cd += _scratch.Cd * _scratch.stall * 3;
-            _scratch.Cd = Math.Max(_scratch.Cd, CdMax * (1 - CosAoA * CosAoA));
+            //the plate's normal force taken as drag (no leading-edge suction): a stalled plate's, CdMax sin AoA, in a
+            //subsonic crossflow; a supersonic crossflow's is Newtonian, CdMax sin^2 AoA (the orbiter's wings at Mach 20 and
+            //40 deg: 0.75 for the shock-expansion pressures' 0.47), blended over crossflow Mach 1 to 2
+            double sinAbsAoA = Math.Sqrt(Math.Max(1 - CosAoA * CosAoA, 0));
+            double newtonian = (crossflowMach - 1).Clamp(0, 1);
+            newtonian *= newtonian * (3 - 2 * newtonian);
+            //with FARDebugValues.supersonicPlateDrag only where the flow round the panel is subsonic or stalled: past
+            //Mach 1 (faded out to 1.4) a panel under an attached shock has its shock-expansion pressures' normal force,
+            //its drag DragDueToLift's (the X-15's wing at Mach 5.3 and 10 deg: crossflow Mach 0.9, the subsonic plate's
+            //CdMax sin^2 a 0.066 for the attached normal force's 0.028); past the shock's detachment (the 5 deg before
+            //Mach's maximum deflection; the orbiter at Mach 2 and 30-45 deg) the flow behind it is subsonic: the floor.
+            //The shock is the leading edge's, in the plane normal to it (AttachedLeadingEdgeShock): behind a subsonic edge
+            //(a 60 deg delta at Mach 2) there is none, and the floor holds as below Mach 1
+            //with no Newtonian share, the released expression, for its rounding
+            double plateFloor = newtonian > 0
+                                    ? CdMax * sinAbsAoA * sinAbsAoA * Math.Pow(sinAbsAoA, newtonian)
+                                    : CdMax * (1 - CosAoA * CosAoA);
+            if (FARDebugValues.supersonicPlateDrag && _scratch.stall <= 0 && MachNumber > 1)
+            {
+                double supersonicFlow = ((MachNumber - 1) / 0.4).Clamp(0, 1);
+                supersonicFlow *= supersonicFlow * (3 - 2 * supersonicFlow);
+                //the diamond section's front face (GetSupersonicPressureDifference)
+                double attached = AttachedLeadingEdgeShock(MachNumber, Math.Abs(AoA) + 0.05, PanelSweepTan(TanSweepLE));
+                plateFloor *= 1 - supersonicFlow * attached;
+            }
+            _scratch.Cd = Math.Max(_scratch.Cd, plateFloor);
+
+            //the wing's own drag divergence (its sections' shocks), beside the crossflow floor; supersonic, the thickness
+            //wave drag of its sections past a supersonic leading edge, which the body model's area rule does not see
+            //(FARDebugValues.wingWaveDrag; off the compressibility increment in Cd0 above)
+            if (FARDebugValues.wingWaveDrag)
+            {
+                _scratch.zeroLiftCdIncrement = TransonicWaveDrag(MachNumber, Math.Abs(_scratch.Cl)) +
+                                               SupersonicWaveDrag(MachNumber, beta, TanSweepLE);
+                _scratch.Cd += _scratch.zeroLiftCdIncrement;
+            }
 
             _scratch.AerodynamicCenter += ACShiftVec;
 
@@ -1892,6 +2265,27 @@ namespace ferram4
                 FinalLiftSlope = _scratch.FinalLiftSlope;
 
             _scratch.ClIncrementFromRear = 0;
+        }
+
+        /// <summary>
+        ///     The drag due to lift supersonic: linear theory's (beta Cl^2 / pi A e, which takes the leading edge's suction)
+        ///     no more than the plate's (Cl tan a, the normal force's tilt back, none). With FARDebugValues.supersonicPlateDrag
+        ///     the plate's where the leading edge is supersonic (beta cot(sweep) past 1, faded in from 0.8 to 1.2): ahead of
+        ///     a supersonic edge the air cannot turn round it, so no suction (the X-15's wing at Mach 5.3 and 22 deg: 0.11 for
+        ///     the plate's 0.18; flight's axial force grew with the angle, FAR's fell to nothing); behind a subsonic one,
+        ///     as before (Concorde at Mach 2: 0.47). supersonicShare: the supersonic flow's share of the panel's lift
+        /// </summary>
+        private static double DragDueToLift(double linear, double plate, double betaCotSweep, double supersonicShare)
+        {
+            //linear theory's alone with neither FARDebugValues.supersonicWingLift nor supersonicPlateDrag (as before)
+            if (!FARDebugValues.supersonicWingLift && !FARDebugValues.supersonicPlateDrag)
+                return linear;
+            double cd = Math.Min(linear, plate);
+            if (!FARDebugValues.supersonicPlateDrag)
+                return cd;
+            double edge = ((betaCotSweep - 0.8) / 0.4).Clamp(0, 1);
+            edge *= edge * (3 - 2 * edge);
+            return cd + edge * supersonicShare.Clamp(0, 1) * (plate - cd);
         }
 
         //Calculates effect of the Mach cone being in front of, along, or behind the leading edge of the wing
@@ -1931,7 +2325,59 @@ namespace ferram4
 
         //This models the wing using a symmetric diamond airfoil
 
-        private static double GetSupersonicPressureDifference(double M, double AoA)
+        /// <summary>
+        ///     The thickness wave drag the body model misses supersonic. Its area rule takes the cross-sections normal to
+        ///     the flight path, Mach 1's: right for a slender wing behind a subsonic leading edge (beta cot(sweep) &lt; 1,
+        ///     as Concorde's at Mach 2), whose sections see subsonic flow normal to it, short of the sections' own shocks
+        ///     past a supersonic one. There linear theory's sheared (infinite swept) wing of diamond section: the
+        ///     two-dimensional 4 (t/c)^2 / beta at the Mach normal to the edge, Mn = M cos(sweep), on its thickness there
+        ///     and turned back to the stream, 4 (t/c)^2 cos(sweep) / sqrt(Mn^2 - 1) (DATCOM 4.1.5.1-C's 0.009216 / beta at
+        ///     4.8 % thick, unswept). The sonic edge's singular peak held at its Mn 1.2 value (beta 0.663, as the lift's);
+        ///     faded in from Mn 0.95 to 1.05, and from Mach 1 to 1.2, where the body model's sonic peak holds the wing's
+        ///     volume. The XF-104 (thin straight wing, T-tail) measured about twice its area rule's wave drag at Mach
+        ///     1.1-1.4 (NACA RM SL54E14), the tails half the rise over the wing-body's (RM SL54K19a): an apex-cone share
+        ///     of the sections' drag left a trapezoid wing and its tails next to none. A control surface behind a panel is
+        ///     that panel's section, as in TransonicWaveDrag.
+        ///     With FARDebugValues.wholeWingAspectRatio off, that apex-cone share as before: 4 (t/c)^2 / beta on the share
+        ///     1 - tan(sweep) / beta outside the Mach cone from a delta's apex, the same faded in from Mach 1 to 1.2.
+        /// </summary>
+        private double SupersonicWaveDrag(double M, double beta, double tanSweep)
+        {
+            if (M <= 1)
+                return 0;
+            if (wingInteraction != null && wingInteraction.HasWingsUpstream && wingInteraction.EffectiveUpstreamInfluence > 0.5)
+                return 0;
+            double onset = ((M - 1) / 0.2).Clamp(0, 1);
+            onset *= onset * (3 - 2 * onset);
+            double tc2 = thicknessRatio * thicknessRatio;
+            if (!FARDebugValues.wholeWingAspectRatio)
+            {
+                double outside = 1 - tanSweep / beta;
+                return outside <= 0 ? 0 : 4 * tc2 / beta * outside * onset * chordWithDownstream;
+            }
+
+            double cosSweep = 1 / Math.Sqrt(1 + tanSweep * tanSweep);
+            double normalMach = M * cosSweep;
+            double edge = ((normalMach - 0.95) / 0.1).Clamp(0, 1);
+            if (edge <= 0)
+                return 0;
+            edge *= edge * (3 - 2 * edge);
+            double betaNormal = Math.Max(Math.Sqrt(Math.Max(normalMach * normalMach - 1, 0)), 0.66332495807107996982298654733414);
+            return 4 * tc2 * cosSweep / betaNormal * edge * onset * chordWithDownstream;
+        }
+
+        /// <summary>
+        ///     Linear (Ackeret) theory's pressure difference across a flat plate, over the freestream pressure: the
+        ///     pressure coefficients +-2 AoA / beta on its faces, by gamma M^2 / 2 - GetSupersonicPressureDifference's
+        ///     units (its lift coefficient 4 AoA / beta by 2 / (gamma M^2)).
+        /// </summary>
+        private static double LinearSupersonicPressureDifference(double M, double AoA)
+        {
+            double beta = Math.Sqrt(Math.Max(M * M - 1, 1e-4));
+            return FARAeroUtil.CurrentAdiabaticIndex * M * M * 2 * Math.Abs(AoA) / beta;
+        }
+
+        private static double GetSupersonicPressureDifference(double M, double AoA, double tanSweepLE = double.NaN)
         {
             double maxSinBeta = FARAeroUtil.CalculateSinMaxShockAngle(M, FARAeroUtil.CurrentAdiabaticIndex);
             double minSinBeta = 1 / M;
@@ -1960,9 +2406,80 @@ namespace ferram4
             //Region 4 is the lower surface behind the max thickness
             double p4 = PMExpansionCalculation(2 * halfAngle, M3) * p3;
 
+            //past the leading edge shock's detachment, modified Newtonian on the lower surface (below)
+            double newtonian = DetachedLeadingEdgeShare(M, AbsAoA + halfAngle, tanSweepLE);
+            if (newtonian > 0)
+            {
+                double q = 0.5 * FARAeroUtil.CurrentAdiabaticIndex * M * M;
+                double cpMax = (FARAeroUtil.RayleighPitotTubeStagPressure(M) - 1) / q;
+                double s3 = Math.Sin(angle3);
+                double s4 = Math.Sin(Math.Max(AbsAoA - halfAngle, 0));
+                p3 += newtonian * (1 + cpMax * s3 * s3 * q - p3);
+                p4 += newtonian * (1 + cpMax * s4 * s4 * q - p4);
+            }
+
             double pRatio = (p3 + p4 - (p1 + p2)) * 0.5;
 
             return pRatio;
+        }
+
+        /// <summary>
+        ///     The share of a panel's lower surface past the detachment of its leading edge's shock, which takes modified
+        ///     Newtonian pressures (Cp max sin^2 of the surface's angle to the stream) for the two-dimensional wedge's, as
+        ///     hypersonic impact methods do (Gentry's HABP: tangent wedge while the shock is attached, Newtonian past):
+        ///     the oblique shock of a strip is a swept wing's only while the leading edge's is attached. In the plane
+        ///     normal to the edge the surface turns the flow through atan(tan(angle) / cos(sweep)) at the normal Mach
+        ///     M sqrt(sin^2 a + cos^2 a cos^2 sweep); faded in over the 5 deg before that Mach's maximum deflection, and
+        ///     over crossflow Mach 1 to 2 (Newtonian holds only hypersonic: a highly swept edge at Mach 3 and 5 deg has a
+        ///     subsonic normal Mach - the leading edge factor's). The orbiter's wings (45 deg edge) at Mach 20 detach
+        ///     between 30 and 40 deg, where the 2D pressures gave its panels a normal force of 0.95 on their area, its
+        ///     ADDB 0.75 on its planform (modified Newtonian 0.76). NaN sweep: none.
+        /// </summary>
+        internal static double DetachedLeadingEdgeShare(double M, double angle, double tanSweepLE)
+        {
+            if (double.IsNaN(tanSweepLE) || angle <= 0)
+                return 0;
+            double hypersonic = (M * Math.Sin(Math.Min(angle, 0.5 * Math.PI)) - 1).Clamp(0, 1);
+            if (hypersonic <= 0)
+                return 0;
+            hypersonic *= hypersonic * (3 - 2 * hypersonic);
+
+            double cosSweep = 1 / Math.Sqrt(1 + tanSweepLE * tanSweepLE);
+            double sinA = Math.Sin(angle), cosA = Math.Cos(angle);
+            double normalMach = M * Math.Sqrt(sinA * sinA + cosA * cosA * cosSweep * cosSweep);
+            double turn = Math.Atan(Math.Tan(Math.Min(angle, 1.5)) / cosSweep);
+            double maxTurn = MaxDeflection(normalMach, FARAeroUtil.CurrentAdiabaticIndex);
+            double detached = ((turn - maxTurn) / (5 * FARMathUtil.deg2rad) + 1).Clamp(0, 1);
+            detached *= detached * (3 - 2 * detached);
+            return detached * hypersonic;
+        }
+
+        /// <summary>
+        ///     How far a panel's leading-edge shock is attached (1) or detached (0): in the plane normal to the edge, the
+        ///     surface's turn atan(tan(angle) / cos(sweep)) against the maximum deflection at the normal Mach
+        ///     M sqrt(sin^2 a + cos^2 a cos^2 sweep), faded over the 5 deg before it (as DetachedLeadingEdgeShare); a
+        ///     subsonic edge (normal Mach 1 or less) has no attached shock: 0
+        /// </summary>
+        internal static double AttachedLeadingEdgeShock(double M, double angle, double tanSweepLE)
+        {
+            double cosSweep = 1 / Math.Sqrt(1 + tanSweepLE * tanSweepLE);
+            double sinA = Math.Sin(angle), cosA = Math.Cos(angle);
+            double normalMach = M * Math.Sqrt(sinA * sinA + cosA * cosA * cosSweep * cosSweep);
+            double turn = Math.Atan(Math.Tan(Math.Min(angle, 1.5)) / cosSweep);
+            double attached = ((MaxDeflection(normalMach, FARAeroUtil.CurrentAdiabaticIndex) - turn) /
+                               (5 * FARMathUtil.deg2rad)).Clamp(0, 1);
+            return attached * attached * (3 - 2 * attached);
+        }
+
+        /// <summary>The largest deflection (rad) an attached oblique shock turns a stream of Mach M through; 0 subsonic</summary>
+        internal static double MaxDeflection(double M, double gamma)
+        {
+            if (M <= 1)
+                return 0;
+            double sinBeta = FARAeroUtil.CalculateSinMaxShockAngle(M, gamma);
+            double beta = Math.Asin(sinBeta.Clamp(0, 1));
+            double m2s2 = M * M * sinBeta * sinBeta;
+            return Math.Atan(2 / Math.Tan(beta) * (m2s2 - 1) / (M * M * (gamma + Math.Cos(2 * beta)) + 2));
         }
 
         //Calculates pressure ratio of turning a supersonic flow through a particular angle using a shockwave
@@ -1979,16 +2496,29 @@ namespace ferram4
             if (double.IsNaN(sinBeta))
                 sinBeta = maxSinBeta;
 
-            sinBeta.Clamp(minSinBeta, maxSinBeta);
+            //(FARDebugValues.modelFixes: the old call dropped its result)
+            if (FARDebugValues.modelFixes)
+                sinBeta = sinBeta.Clamp(minSinBeta, maxSinBeta);
 
             double normalInM = sinBeta * inM;
             normalInM = normalInM.Clamp(1, double.PositiveInfinity);
 
-            double tanM = inM * Math.Sqrt((1 - sinBeta * sinBeta).Clamp(0, 1));
-
-            double normalOutM = FARAeroUtil.MachBehindShockCalc(normalInM);
-
-            outM = Math.Sqrt(normalOutM * normalOutM + tanM * tanM);
+            //sqrt(Mn2^2 + (M cos beta)^2) took the tangential Mach as unchanged through the shock: hypersonic, a Mach
+            //behind it several times too high, and the expansion over the diamond's back half took most of the lower
+            //face's pressure (at 40 deg a normal force of 0.91 at Mach 10 and 0.71 at Mach 20, for 1.09 and 1.05: it
+            //fell with Mach where it should hold). The corrected Mach (Mn2 / sin(beta - theta)) with
+            //FARDebugValues.newtonianDetachedWing, whose Newtonian past detachment it was set with: alone it took the
+            //orbiter's lift from 0.87 to 1.10 of its ADDB's at Mach 20 and 40 deg
+            if (FARDebugValues.newtonianDetachedWing)
+            {
+                outM = FARAeroUtil.ObliqueShockDownstreamMach(inM, sinBeta);
+            }
+            else
+            {
+                double tanM = inM * Math.Sqrt((1 - sinBeta * sinBeta).Clamp(0, 1));
+                double normalOutM = FARAeroUtil.MachBehindShockCalc(normalInM);
+                outM = Math.Sqrt(normalOutM * normalOutM + tanM * tanM);
+            }
 
             double pRatio = FARAeroUtil.PressureBehindShockCalc(normalInM);
 
@@ -2073,7 +2603,8 @@ namespace ferram4
 
             _scratch.effective_AR = wingInteraction.SpanChainedAR(_scratch.transformed_AR,
                                                                   out double bodyLiftFactor,
-                                                                  out double groupTanSweep);
+                                                                  out double groupTanSweep,
+                                                                  out _scratch.groupTanSweepLE);
 
             //Even this range of effective ARs is large, but it keeps the Oswald's Efficiency numbers in check
             _scratch.effective_AR = _scratch.effective_AR.Clamp(0.25, 30d);
@@ -2096,7 +2627,233 @@ namespace ferram4
             tmp *= 2 * Math.PI;
 
             // and the panels carry that wing's lift on the body between its roots
+            _scratch.bodyLiftFactor = bodyLiftFactor;
             return tmp * _scratch.effective_AR * bodyLiftFactor;
+        }
+
+        /// <summary>
+        ///     The body strip's lift on the supersonic lift too (FARDebugValues.supersonicBodyStrip): the panels carry the lift
+        ///     of the body between the wing's roots at any Mach (slender-body theory's carry-over), not only below Mach 1,
+        ///     where the subsonic lift slope takes it (bodyLiftFactor); 1 without
+        /// </summary>
+        private double SupersonicBodyStrip() => FARDebugValues.supersonicBodyStrip ? _scratch.bodyLiftFactor : 1;
+
+        /// <summary>
+        ///     The supersonic lift factor of a panel of a wing on a body (FARDebugValues.supersonicWingBody; else farFactor,
+        ///     FAR's leading-edge factor): linear theory's for the whole wing through the body, its leading edge's (1 past a
+        ///     supersonic edge, a delta's m (pi/2) / E(sqrt(1 - m^2)) behind a subsonic one) less the tips' Mach cones'
+        ///     half lift, times the wing-body interference K_W(B) + K_B(W) (Pitts, Nielsen and Kaattari, NACA TR 1307):
+        ///     slender-body theory's K_W on the body's width over the span, and the lift the wing carries onto the body
+        ///     no more than slender-body theory's, nor than the planar field behind the root's leading edge, between its
+        ///     Mach lines and over the body that is there behind it, gives. FAR's leading-edge factor on swept wings
+        ///     carried part of that (the orbiter's panels at 1.27 times 2-D, linear theory's 0.9), on straight ones none
+        ///     (the X-15's 1.11 for its 1.6 at Mach 1.9). Faded back to farFactor as the crossflow turns supersonic (M sin
+        ///     AoA 0.6 to 1.4), where the panel's normal force is the plate's, not linear theory's
+        /// </summary>
+        private double SupersonicWingBody(double farFactor, double machNumber, double AoA, double beta, double m) =>
+            WingBodyLift(farFactor, machNumber, AoA, beta, m, out _);
+
+        /// <summary>
+        ///     SupersonicWingBody's factor, and carryShare: the share of it the wing carries onto the body (K_B(W)'s), whose
+        ///     lift acts at the carry-over's centre (CalculateAerodynamicCenter); NaN when the wing is not one on a body
+        /// </summary>
+        private double WingBodyLift(double farFactor, double machNumber, double AoA, double beta, double m, out double carryShare)
+        {
+            carryShare = double.NaN;
+            if (!FARDebugValues.supersonicWingBody || wingInteraction == null ||
+                !wingInteraction.WingOnBody(out double d, out double b, out double cr, out double afterbody,
+                                            out double exposed, out double taper, out double rootTanLE))
+                return farFactor;
+            // a wing on a flat body that runs on ahead of its root (a chine, a blended body: FARDebugValues.planformEdge's
+            // PlanformEdgeTan): that body is part of the lifting planform, not a body of revolution beside the wing whose
+            // upwash and carry-over K_W(B), K_B(W) give - counted again on it they double its share (the SR-71A's flight
+            // CNalpha x1.13-1.21 at Mach 1.8-3 with them, x0.86-1.15 without; its Cmalpha three times too stable)
+            if (FARDebugValues.planformEdge && !double.IsNaN(wingInteraction.PlanformEdgeTan()))
+                return farFactor;
+            // a wing whose root sits on a flat body (FARDebugValues.flatBodyWing: the XB-70A's duct box under its wing,
+            // the body there 2.6 times as broad as deep): the same - wing and body lift as one planform
+            if (FARDebugValues.flatBodyWing &&
+                wingInteraction.RootBodyFlatness() >= FerramAerospaceResearch.FARAeroComponents.VehicleAerodynamics.FlatBodyRatio)
+                return farFactor;
+            carryShare = 0;
+            double fade = ((machNumber * Math.Abs(Math.Sin(AoA)) - 0.6) / 0.8).Clamp(0, 1);
+            fade *= fade * (3 - 2 * fade);
+            if (fade >= 1)
+                return farFactor;
+
+            // linear theory: the leading edge, then the tips' Mach cones (half the lift over c_t^2 / 2 beta each)
+            double linear = LinearEdgeFactor(m);
+            double tipLoss = 2 * taper * taper / (Math.Max(_scratch.effective_AR, 0.25) * (1 + taper) * (1 + taper) * beta);
+            linear *= 1 - Math.Min(tipLoss, 0.5);
+
+            double tau = (d / b).Clamp(0, 0.9);
+            double kw = SlenderKWingBody(tau);
+            double kbSlender = (1 + tau) * (1 + tau) - kw;
+            double kbPlanar = cr * cr * PlanarCarryover(beta * d / cr, afterbody / cr) / (beta * exposed);
+            // the interference raises the loading near the root, as the root panel's own edge loads it: a double delta's
+            // glove, its edge far behind the Mach cone, carries a small part of 2-D (the orbiter's 81 deg glove 0.4 at
+            // Mach 2), as the planar carry-over's root chord of 2-D loading does not
+            double root = double.IsNaN(rootTanLE) ? 1 : LinearEdgeFactor(beta / Math.Max(rootTanLE, 1e-3));
+            double carried = root * Math.Max(Math.Min(kbSlender, kbPlanar), 0);
+            double k = 1 + root * (kw - 1) + carried;
+            double total = linear * k + fade * (farFactor - linear * k);
+            if (total > 0)
+                carryShare = (1 - fade) * linear * carried / total;
+            return total;
+        }
+
+        /// <summary>
+        ///     The share of a panel's lift that is the lift its wing carries onto the body: subsonic the body strip's
+        ///     (stripShare, the lift slope's BodyLiftFactor), past Mach 0.8 the supersonic lift's - with
+        ///     FARDebugValues.supersonicWingBody its K_B(W) (WingBodyLift), else none - blended in as the transonic lift
+        ///     blends the two; NaN subsonic or with supersonicBodyStrip (the strip's share as before). Read from the
+        ///     geometry the last lift found, as the centre's charts are
+        /// </summary>
+        private double CarryShare(double machNumber, double AoA, double stripShare)
+        {
+            // with supersonicBodyStrip the supersonic lift carries the strip's too: its share as before
+            if (machNumber <= 0.8 || FARDebugValues.supersonicBodyStrip)
+                return double.NaN;
+            // without the wing-body interference the supersonic lift carries none onto the body (the strip's fades out
+            // with the subsonic lift's share of the transonic blend): the F-104's panels at M1.8 had 35 % of their lift
+            // at the carry-over's centre for none carried, the wing's centre at 59 % MAC for DATCOM's 47.5
+            double carry = 0;
+            if (FARDebugValues.supersonicWingBody && !double.IsNaN(_scratch.groupTanSweepLE))
+            {
+                double mach = Math.Max(machNumber, 1.2);
+                double beta = Math.Sqrt(mach * mach - 1);
+                double tanLE = LiftEdgeTan(Math.Max(_scratch.groupTanSweepLE, 1e-3), beta);
+                WingBodyLift(CalculateSupersonicLEFactor(beta, tanLE, beta / tanLE), machNumber > 1.4 ? machNumber : mach, AoA,
+                             beta, beta / tanLE, out carry);
+                if (double.IsNaN(carry))
+                    carry = 0;
+            }
+
+            double sup = TransonicSupersonicWeight(machNumber);
+            return (1 - sup) * stripShare + sup * carry;
+        }
+
+        /// <summary>
+        ///     The leading-edge sweep (tangent) the supersonic lift takes: with FARDebugValues.planformEdge the lifting
+        ///     planform's when a flat body (chine, strake) ahead of the root makes it the more swept
+        ///     (FARWingInteraction.PlanformEdgeTan), else the wing's own, tanLE. Faded in as the wing's own edge turns
+        ///     supersonic (beta cot(sweep) 0.6 to 1): behind a subsonic edge of its own the wing already lifts as a slender
+        ///     wing, whose lift its span sets, not its sweep; the chine's sweep counts where it keeps subsonic an edge that
+        ///     would be supersonic (the YF-12A's from Mach 1.8: x0.70-0.85 at Mach 1.1-1.6 when taken there too). Only the
+        ///     lift: the drag due to lift and the sections' wave drag keep the wing's edge
+        /// </summary>
+        private double LiftEdgeTan(double tanLE, double beta)
+        {
+            if (!FARDebugValues.planformEdge || wingInteraction == null)
+                return tanLE;
+            double planform = wingInteraction.PlanformEdgeTan();
+            if (double.IsNaN(planform) || planform <= tanLE)
+                return tanLE;
+            double fade = ((beta / Math.Max(tanLE, 1e-3) - 0.6) / 0.4).Clamp(0, 1);
+            fade *= fade * (3 - 2 * fade);
+            return tanLE + fade * (planform - tanLE);
+        }
+
+        /// <summary>
+        ///     The supersonic leading-edge lift factor at the lift's edge (LiftEdgeTan): with the planform's edge, no more
+        ///     than the wing's own edge gives - in linear theory a more swept, subsonic edge never lifts more than a
+        ///     supersonic one (4 / beta is the most). FAR's factor behind a supersonic edge falls below the near-sonic
+        ///     subsonic edge's, so the planform's edge, near sonic itself by Mach 3 (the YF-12A's 71 deg), had lifted the
+        ///     wing above its own: the SR-71A's CNalpha x1.14 at Mach 3 for x1.01 on its own edge
+        /// </summary>
+        private double LiftEdgeFactor(double beta, double tanLE, double liftTanLE)
+        {
+            double f = CalculateSupersonicLEFactor(beta, liftTanLE, beta / liftTanLE);
+            if (FARDebugValues.planformEdge && liftTanLE > tanLE)
+                f = Math.Min(f, CalculateSupersonicLEFactor(beta, tanLE, beta / tanLE));
+            return f;
+        }
+
+        /// <summary>The supersonic lift's weight in the transonic blend (CalculateCoefficients' supScale): 0 to Mach 0.8, 1 past 1.4</summary>
+        private static double TransonicSupersonicWeight(double M)
+        {
+            if (M <= 0.8)
+                return 0;
+            if (M >= 1.4)
+                return 1;
+            double s = 2 * M;
+            s -= 6.6;
+            s *= M;
+            s += 6.72;
+            s *= M;
+            s += -2.176;
+            s *= -4.6296296296296296296296296296296;
+            return s.Clamp(0, 1);
+        }
+
+        /// <summary>
+        ///     Linear theory's lift of a wing behind its leading edge over 2-D (4 / beta): 1 past a supersonic edge
+        ///     (m = beta cot(sweep) of 1 or more), a delta's m (pi/2) / E(sqrt(1 - m^2)) behind a subsonic one
+        /// </summary>
+        private static double LinearEdgeFactor(double m) => m >= 1 ? 1 : m * (0.5 * Math.PI) / EllipticE(m * m);
+
+        /// <summary>Slender-body theory's K_W(B), the wing's lift beside a body over its own alone; tau the body's width over the span</summary>
+        private static double SlenderKWingBody(double tau)
+        {
+            if (tau <= 1e-6)
+                return 1;
+            double inv = 1 / tau, t2 = tau * tau;
+            double num = 2 / Math.PI *
+                         ((1 + t2 * t2) * (0.5 * Math.Atan(0.5 * (inv - tau)) + 0.25 * Math.PI) -
+                          t2 * ((inv - tau) + 2 * Math.Atan(tau)));
+            return num / ((1 - tau) * (1 - tau));
+        }
+
+        /// <summary>
+        ///     The lift one wing half carries onto the body, in root chords squared over beta: the 2-D loading's share
+        ///     acos(beta y / x) / pi behind the root's leading edge (the field of a lifting edge's end), over the body's width
+        ///     (p = beta d / c_r, both sides of the center) and from each point's Mach line from the root to one root chord
+        ///     behind it, or the body's end (q = afterbody / c_r) when that is sooner. The chordwise integral in closed form
+        /// </summary>
+        private static double PlanarCarryover(double p, double q)
+        {
+            if (!(p > 0))
+                return 0;
+            const int n = 24;
+            double sum = 0;
+            for (int i = 0; i < n; i++)
+            {
+                double u = (i + 0.5) / n * p;
+                double hi = Math.Min(u + 1, 1 + Math.Max(q, 0));
+                if (hi <= u)
+                    continue;
+                double top = hi * Math.Acos(Math.Min(1, u / hi)) - u * Math.Log(hi + Math.Sqrt(Math.Max(hi * hi - u * u, 0)));
+                sum += (top + u * Math.Log(u)) / Math.PI;
+            }
+
+            return sum * p / n;
+        }
+
+        /// <summary>The complete elliptic integral of the second kind E, of m1 = 1 - k^2 (Hastings' fit, 4e-5)</summary>
+        private static double EllipticE(double m1)
+        {
+            if (m1 <= 0)
+                return 1;
+            m1 = Math.Min(m1, 1);
+            return 1 + m1 * (0.4630151 + 0.1077812 * m1) + m1 * (0.2452727 + 0.0412496 * m1) * Math.Log(1 / m1);
+        }
+
+        /// <summary>
+        ///     The leading edge sweep (tangent) whose shock's detachment DetachedLeadingEdgeShare takes, with
+        ///     FARDebugValues.newtonianDetachedWing (NaN without): the panel's own edge - a strip of a double delta has
+        ///     the strake's or the wing's, not the whole wing's - from its mid-chord sweep and taper; a control surface,
+        ///     the wing's (fallback)
+        /// </summary>
+        private double DetachmentSweepTan(double fallback) =>
+            FARDebugValues.newtonianDetachedWing ? PanelSweepTan(fallback) : double.NaN;
+
+        /// <summary>The panel's own leading edge sweep (tangent): see DetachmentSweepTan</summary>
+        private double PanelSweepTan(double fallback)
+        {
+            if (nonSideAttach > 0 || b_2_actual <= 0)
+                return fallback;
+            double rootChord = 2 * MAC_actual / (1 + TaperRatio);
+            return Math.Abs(Math.Tan(MidChordSweep * FARMathUtil.deg2rad) + rootChord * (1 - TaperRatio) / (2 * b_2_actual));
         }
 
         //Transforms cos sweep of the midchord to cosine(sweep of the leading edge)
@@ -2114,7 +2871,7 @@ namespace ferram4
         /// <summary>
         ///     Calculates Cd at 90 degrees AoA so that the numbers are done correctly
         /// </summary>
-        private static double CdMaxFlatPlate(double M, double beta)
+        internal static double CdMaxFlatPlate(double M, double beta)
         {
             if (M < 0.5)
                 return 2;
