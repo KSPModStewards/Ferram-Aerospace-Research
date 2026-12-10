@@ -72,7 +72,11 @@ namespace FerramAerospaceResearch
         // the model options window (the toolbar button's right click)
         private static bool modelOptions;
         private static bool modelOptionsLocked;
-        private static Rect modelWinPos = new Rect(80, 120, 380, 100);
+        private static Rect modelWinPos = new Rect(80, 120, 520, 100);
+        private static Vector2 modelScroll;
+
+        // the options' height as last drawn (0: not yet): the scroll view takes it, up to most of the screen
+        private static float modelContentHeight;
 
         private static readonly string[] MenuTab_str =
         {
@@ -263,39 +267,41 @@ namespace FerramAerospaceResearch
             }
 
             GUI.skin = HighLogic.Skin;
+            // the window fits its content each frame, shrinking too when the options take less room: its height let go at
+            // layout, where GUILayout.Window sizes it (the other events keep the rect it got there)
+            if (Event.current.type == EventType.Layout)
+                modelWinPos.height = 0;
             modelWinPos = GUILayout.Window("FARModelOptions".GetHashCode(),
                                            modelWinPos,
                                            ModelOptionsWindow,
                                            "FAR Model Options",
-                                           GUILayout.Width(380));
+                                           GUILayout.Width(520));
             modelWinPos = GUIUtils.ClampToScreen(modelWinPos);
             ModelOptionsLock(modelWinPos.Contains(GUIUtils.GetMousePos()));
         }
 
         private static void ModelOptionsWindow(int windowID)
         {
-            bool whole = OptionToggle(FARDebugValues.wholeWingAspectRatio,
-                                      "Whole-wing aspect ratio",
-                                      "Each wing panel takes the aspect ratio of the whole wing it is part of.",
-                                      "Each wing panel keeps its own aspect ratio (old behavior).");
-            if (whole != FARDebugValues.wholeWingAspectRatio)
-            {
-                FARDebugValues.wholeWingAspectRatio = whole;
-                FARWingInteraction.InvalidateWingGroups();
-                FARDebugValues.OnModelChanged();
-            }
+            // a set height (an auto-sized window gives a scroll view only its least): the options' own as last drawn, up
+            // to 70 % of the screen, past which they scroll; the first frame, before they are measured, the most
+            float most = Screen.height * 0.7f;
+            float height = modelContentHeight > 0 ? Mathf.Min(modelContentHeight + 4, most) : most;
+            modelScroll = GUILayout.BeginScrollView(modelScroll, GUILayout.Height(height));
+
+            // every model option (ModelOptionAttribute), wherever it is declared
+            GUILayout.BeginVertical();
+            ModelOptions.Draw();
+            GUILayout.EndVertical();
+            // measured at repaint (layout's rects are not final yet), used from the next frame on, so both passes of
+            // one frame lay out the same
+            if (Event.current.type == EventType.Repaint)
+                modelContentHeight = GUILayoutUtility.GetLastRect().height;
+
+            GUILayout.EndScrollView();
 
             if (GUILayout.Button("Close"))
                 modelOptions = false;
             GUI.DragWindow();
-        }
-
-        // a model option's toggle and what its current setting does
-        private static bool OptionToggle(bool value, string title, string whenOn, string whenOff)
-        {
-            value = GUILayout.Toggle(value, title);
-            GUILayout.Label(value ? whenOn : whenOff);
-            return value;
         }
 
         // the editor (or KSC) not clicked through the window
@@ -682,10 +688,7 @@ namespace FerramAerospaceResearch
             else
                 FARDebugValues.aeroFailureExplosions = true;
 
-            if (node.HasValue("wholeWingAspectRatio") && bool.TryParse(node.GetValue("wholeWingAspectRatio"), out tmp))
-                FARDebugValues.wholeWingAspectRatio = tmp;
-            else
-                FARDebugValues.wholeWingAspectRatio = true;
+            ModelOptions.Load(node);
 
             FARAeroUtil.LoadAeroDataFromConfig();
             FARActionGroupConfiguration.LoadConfiguration();
@@ -708,7 +711,7 @@ namespace FerramAerospaceResearch
             node.AddValue("showMomentArrows", FARDebugValues.showMomentArrows);
             node.AddValue("useBlizzyToolbar", FARDebugValues.useBlizzyToolbar & ToolbarManager.ToolbarAvailable);
             node.AddValue("aeroFailureExplosions", FARDebugValues.aeroFailureExplosions);
-            node.AddValue("wholeWingAspectRatio", FARDebugValues.wholeWingAspectRatio);
+            ModelOptions.Save(node);
 
             FARActionGroupConfiguration.SaveConfiguration();
             // save in off thread so that it doesn't delay scene changes
@@ -742,7 +745,12 @@ namespace FerramAerospaceResearch
         public static bool aeroFailureExplosions = true;
 
         // the aspect ratio of the whole wing a panel is part of (and that wing's sweep and the lift of the body between
-        // its roots); off: each panel's own, as before. Set in the model options window
+        // its roots); off: each panel's own, as before
+        [ModelOption("Whole-wing aspect ratio",
+                     "Each wing panel takes the aspect ratio of the whole wing it is part of.",
+                     "Each wing panel keeps its own aspect ratio (old behavior).",
+                     Group = typeof(RecommendedOptions), Order = 10,
+                     ChangedIn = typeof(FARWingInteraction), Changed = nameof(FARWingInteraction.InvalidateWingGroups))]
         public static bool wholeWingAspectRatio = true;
 
         /// <summary>A model option changed: the editor's analyses go stale</summary>

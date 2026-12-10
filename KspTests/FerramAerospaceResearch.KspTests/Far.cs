@@ -19,6 +19,24 @@ namespace FerramAerospaceResearch.KspTests
     /// </summary>
     internal static class Far
     {
+        /// <summary>FAR's model options as they are (ModelOptions.Save), to put back with ModelOptions.Restore.</summary>
+        public static ConfigNode ModelOptionsNow()
+        {
+            var n = new ConfigNode("MODEL_OPTIONS");
+            ModelOptions.Save(n);
+            return n;
+        }
+
+        /// <summary>
+        /// A model option set as from the window, its switched group (Recommended) turned on first so the model uses it.
+        /// </summary>
+        public static void SetModelOption(string name, bool on)
+        {
+            ModelOption o = ModelOptions.Get(name) ?? throw new UITestFailure($"no model option {name}");
+            o.GroupState?.Switch(true);
+            o.Switch(on);
+        }
+
         /// <summary>
         /// A mesh's points in world space: its vertices, or for a mesh that cannot be read (its data on the GPU only) the
         /// corners of its bounds, which can; never a point that is not finite. On Linux some drawn mesh of the ComSat Lx
