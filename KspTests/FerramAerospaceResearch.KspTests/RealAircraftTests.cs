@@ -835,12 +835,15 @@ namespace FerramAerospaceResearch.KspTests
         /// FAR's aerodynamic failures off on a vessel already flying: FAR reads allowStructuralFailures only when it
         /// sets a part's limits (its areas at a voxel update, a wing's at its setup), both done at launch, so the
         /// limits the vessel has are lifted too. And no part counted as resting on the ground: KSP destroys those when
-        /// the vessel goes on rails (Concorde's nacelles sit low on the runway).
+        /// the vessel goes on rails (Concorde's nacelles sit low on the runway). And the joints made unbreakable now:
+        /// KSP reads CheatOptions.UnbreakableJoints only as it resets a part's joints (off rails), so a vessel
+        /// already unpacked keeps its break forces (an XB-70 J58 tore off settling on the runway).
         /// </summary>
         private static void Unbreakable(Vessel v)
         {
             foreach (Part p in v.parts)
             {
+                if (CheatOptions.UnbreakableJoints && !p.packed) p.ResetJoints();
                 p.PermanentGroundContact = false;
                 foreach (FARAeroComponents.FARAeroPartModule m in p.Modules.OfType<FARAeroComponents.FARAeroPartModule>())
                 {
@@ -1368,6 +1371,7 @@ namespace FerramAerospaceResearch.KspTests
             Vessel v = FlightGlobals.ActiveVessel ?? throw new UITestFailure("no vessel in flight");
             Assert.True(v.vesselName.StartsWith(a.Craft), $"{a.Craft} in flight ({v.vesselName})");
             RecordParts(v);
+            Unbreakable(v);   // the joints too, before it sits through the voxelization below
             // the switches FAR reads as it builds the sections (the bases held open, the near-field pressure, the plumes,
             // the friction...) take only at the next voxelization: the craft was voxelized as it loaded, before the params
             // were set (and with the saved settings, which may differ either way)
