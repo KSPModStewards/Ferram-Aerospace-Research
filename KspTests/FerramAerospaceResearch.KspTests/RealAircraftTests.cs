@@ -27,7 +27,7 @@ namespace FerramAerospaceResearch.KspTests
     /// The engines run above half throttle in the aerodynamic holds: FAR's intake ram drag is zero there, as a real
     /// aircraft's drag polar (thrust and drag booked with the engine running) has it.
     /// </summary>
-    public static class RealAircraftTests
+    public static partial class RealAircraftTests
     {
         /// <summary>AJE for the engines, Kerbal Foundries for the gear, CustomProceduralParts for the Spine fuselages.</summary>
         public const string Mods = "AdvancedJetEngine;KerbalFoundriesContinued;CustomProceduralParts;" +
