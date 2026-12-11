@@ -24,9 +24,11 @@ diagonal at Xo 1317 / XT 2058, Yo +-96.5), and the orbiter's gear up. The orbite
 """
 import math
 import re
+import os
 import sys
 
-sys.path.insert(0, r"C:\Users\Matt\Downloads\ksp-claude\planecraft")
+# craftio and the planecraft helpers: the planecraft checkout, from PLANECRAFT
+sys.path.insert(0, os.environ.get("PLANECRAFT", r"C:\Users\Matt\Downloads\ksp-claude\planecraft"))
 import craftio as cio  # noqa: E402
 
 IN = 0.0254

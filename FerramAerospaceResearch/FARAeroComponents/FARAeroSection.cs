@@ -776,13 +776,6 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     //supersonic, the body past its nose lifts on (FARDebugValues.supersonicBodyLift, SupersonicBodyLoad)
                     //(its data are slopes at a few degrees: faded out over crossflow Mach 0.5 to 1, where the crossflow term
                     //below holds the body's lift past slender theory's, ahead of the hypersonic blend's)
-                    double slenderArea = slenderBodyNormalForce;
-                    if (FARDebugValues.supersonicBodyLift && hasSupersonicBody && machNumber > 1)
-                    {
-                        double past = ((machNumber * sinAoA - 0.5) / 0.5).Clamp(0, 1);
-                        past *= past * (3 - 2 * past);
-                        slenderArea += (1 - past) * (SupersonicBodyLoadAt(machNumber) - slenderBodyNormalForce);
-                    }
                     //about the section's axis with its tilt across the craft's plane of symmetry taken out (the
                     //vehicle's axis for a craft without one): a section's axis follows its centroid line, which tilts
                     //up to 10 deg at a tail where the voxels' centroids wander, and the tilt across the plane turned
@@ -793,9 +786,19 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     double cosBody = Vector3.Dot(axis, velLocalNorm);
                     //from the cross product: 1 - cos^2 in float loses a small angle
                     double sinBody = Math.Min(Vector3.Cross(axis, velLocalNorm).magnitude, 1);
+                    //the crossflow's Mach number (the blends below) about that axis too: about the section's own, a
+                    //tail section tilted 10 deg aside brought the potential-flow force back sideways past Mach 6 at zero
+                    //AoA and sideslip
+                    double slenderArea = slenderBodyNormalForce;
+                    if (FARDebugValues.supersonicBodyLift && hasSupersonicBody && machNumber > 1)
+                    {
+                        double past = ((machNumber * sinBody - 0.5) / 0.5).Clamp(0, 1);
+                        past *= past * (3 - 2 * past);
+                        slenderArea += (1 - past) * (SupersonicBodyLoadAt(machNumber) - slenderBodyNormalForce);
+                    }
                     double slender = slenderArea * Math.Sign(cosBody) * Math.Sqrt(0.5 + 0.5 * Math.Abs(cosBody)) *
                                      2 * sinBody * Math.Abs(cosBody);
-                    double hypersonic = (machNumber * sinAoA - 1).Clamp(0, 1);
+                    double hypersonic = (machNumber * sinBody - 1).Clamp(0, 1);
                     hypersonic *= hypersonic * (3 - 2 * hypersonic);
                     Vector3 slenderDir = Vector3.ProjectOnPlane(-velLocalNorm, axis).normalized;
                     //the flatness factor below by the slender force's own direction, not the section's crossflow (with

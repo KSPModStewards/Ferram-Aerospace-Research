@@ -19,9 +19,11 @@ data (CN about -0.06 at zero AoA, transonic); the ET-alone runs (T1P1) carry P1 
 ET alone compares without them.
 """
 import re
+import os
 import sys
 
-sys.path.insert(0, r"C:\Users\Matt\Downloads\ksp-claude\planecraft")
+# craftio and the planecraft helpers: the planecraft checkout, from PLANECRAFT
+sys.path.insert(0, os.environ.get("PLANECRAFT", r"C:\Users\Matt\Downloads\ksp-claude\planecraft"))
 import craftio as cio  # noqa: E402
 import shuttle_stack as ss  # noqa: E402
 

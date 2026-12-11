@@ -1206,6 +1206,7 @@ namespace FerramAerospaceResearch.KspTests
             ModelOptionGroup recommended = ModelOptions.GetGroup(typeof(RecommendedOptions));
             bool recommendedOn = ctx.ParamBool("recommended", savedRecommended);
             recommended?.Switch(true);
+            object[] optionsBefore = OptionValues();
             predictHolds = ctx.ParamBool("predict", false);
             predictOnly = ctx.ParamBool("predictOnly", !predictHolds);
             predSplitWarned = false;
@@ -1238,13 +1239,8 @@ namespace FerramAerospaceResearch.KspTests
             // param flatBody: no supersonic wing-body interference for a wing on a flat body (FARDebugValues.flatBodyWing)
             FARDebugValues.flatBodyWing = ctx.ParamBool("flatBody", savedFlatBody);
             // param linearFlap: a control surface hinged behind a wing adds its section's lift in proportion to its deflection
-            // (FARDebugValues.linearFlapLift); the wings' neighbours found again when it changes
-            bool linearFlap = ctx.ParamBool("linearFlap", savedLinearFlap);
-            if (linearFlap != FARDebugValues.linearFlapLift)
-            {
-                FARDebugValues.linearFlapLift = linearFlap;
-                FARDebugValues.UpdateWingInteractions();
-            }
+            // (FARDebugValues.linearFlapLift)
+            FARDebugValues.linearFlapLift = ctx.ParamBool("linearFlap", savedLinearFlap);
             // param rigidVoxels: the voxel model from the as-built shape, not the flexed one (FARDebugValues.rigidVoxelPose)
             FARDebugValues.rigidVoxelPose = ctx.ParamBool("rigidVoxels", savedRigidVoxels);
             // param intakeLift: slender-body lift on the body's outside, the intakes' area in (FARDebugValues.intakeBodyLift)
@@ -1290,6 +1286,7 @@ namespace FerramAerospaceResearch.KspTests
             FARDebugValues.supersonicWingLift = ctx.ParamBool("wingLift", savedSupersonicWingLift);
             // param fixes: fixes to the old model's bugs (FARDebugValues.modelFixes)
             FARDebugValues.modelFixes = ctx.ParamBool("fixes", savedModelFixes);
+            TellChanged(optionsBefore);
             if (!recommendedOn)
                 recommended?.Switch(false);
         }
@@ -1737,11 +1734,10 @@ namespace FerramAerospaceResearch.KspTests
         // FAR's model options put back as SaveSettings found them
         private static void RestoreModelSettings()
         {
-            // the options set with the Recommended group on, then the group as it was; the wings' neighbours found
-            // again if linear flap lift changes
+            // the options set with the Recommended group on, then the group as it was
             ModelOptionGroup recommended = ModelOptions.GetGroup(typeof(RecommendedOptions));
             recommended?.Switch(true);
-            bool linearFlap = FARDebugValues.linearFlapLift;
+            object[] optionsBefore = OptionValues();
             FARDebugValues.allowStructuralFailures = savedFailures;
             FARDebugValues.wholeWingAspectRatio = savedWholeWing;
             FARDebugValues.newtonianBodyCrossflow = savedNewtonBody;
@@ -1777,10 +1773,24 @@ namespace FerramAerospaceResearch.KspTests
             FARDebugValues.wingWaveDrag = savedWingWaveDrag;
             FARDebugValues.supersonicWingLift = savedSupersonicWingLift;
             FARDebugValues.modelFixes = savedModelFixes;
-            if (linearFlap != savedLinearFlap)
-                FARDebugValues.UpdateWingInteractions();
+            TellChanged(optionsBefore);
             if (!savedRecommended)
                 recommended?.Switch(false);
+        }
+
+        // every model option's value, for TellChanged
+        private static object[] OptionValues() =>
+            ModelOptions.All.Select(o => o.IsNumber ? (object)o.Number : o.Value).ToArray();
+
+        // the Changed method of each option set straight to its field since OptionValues (once per method), as the
+        // window's Switch would have called it: the wings' groups and neighbours found again
+        private static void TellChanged(object[] before)
+        {
+            var called = new HashSet<string>();
+            IReadOnlyList<ModelOption> all = ModelOptions.All;
+            for (int i = 0; i < all.Count; i++)
+                if (!Equals(all[i].IsNumber ? (object)all[i].Number : all[i].Value, before[i]))
+                    all[i].CallChanged(called);
         }
 
         /// <summary>FAR's settings put back, and the parts left on the vessel recorded (a part lost spoils what followed).</summary>
@@ -3160,9 +3170,9 @@ namespace FerramAerospaceResearch.KspTests
                 double potF = Math.Max(Num(s, "potentialFlowNormalForce") * shape, 0);
                 if (FARDebugValues.slenderBodyLift && Refl.Get<bool>(s, "hasSlenderBody"))
                 {
+#if FAR_UPSTREAM
                     double hyp = Math.Max(0, Math.Min(1, mach * sinA - 1));
                     hyp *= hyp * (3 - 2 * hyp);
-#if FAR_UPSTREAM
                     double slender = Num(s, "slenderBodyNormalForce") * shape;
                     potF = slender + hyp * (potF - slender);
 #else
@@ -3171,6 +3181,9 @@ namespace FerramAerospaceResearch.KspTests
                     // its share along this section's crossflow direction, which the sum below is along
                     Vector3 sAxis = t.TransformDirection(d.slenderAxisPartSpace).normalized;
                     double cosB = Vector3.Dot(sAxis, vel), sinB = Math.Min(Vector3.Cross(sAxis, vel).magnitude, 1);
+                    // the hypersonic blend by the crossflow about that axis too
+                    double hyp = Math.Max(0, Math.Min(1, mach * sinB - 1));
+                    hyp *= hyp * (3 - 2 * hyp);
                     double slender = Num(s, "slenderBodyNormalForce") * Math.Sign(cosB) * Math.Sqrt(0.5 + 0.5 * Math.Abs(cosB)) *
                                      2 * sinB * Math.Abs(cosB);
                     Vector3 sDir = Vector3.ProjectOnPlane(-vel, sAxis).normalized;
