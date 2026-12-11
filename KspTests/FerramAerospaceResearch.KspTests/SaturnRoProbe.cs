@@ -3,7 +3,6 @@ using System.Collections;
 using System.Linq;
 using System.Reflection;
 using FerramAerospaceResearch;
-using FerramAerospaceResearch;
 using KspTest;
 using UnityEngine;
 using Object = UnityEngine.Object;
