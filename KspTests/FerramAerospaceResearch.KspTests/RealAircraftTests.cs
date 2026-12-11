@@ -3091,7 +3091,8 @@ namespace FerramAerospaceResearch.KspTests
         /// <summary>
         /// FAR's body model's normal force recomputed from its sections as FARAeroSection.CalculateAeroForces makes it, each
         /// section along its own axis, beside the body's normal force measured (the total less the wing model's): the
-        /// potential flow's (slender-body theory's blended to FAR's own with the crossflow Mach, times the flatness factor),
+        /// potential flow's (slender-body theory's, about the section's slender axis with its own flatness factor, blended
+        /// to FAR's own with the crossflow Mach; FAR's own times the flatness factor),
         /// the crossflow's (on the body's outline with FARDebugValues.newtonianBodyCrossflow, the cylinder's share and the flat
         /// faces' plate excess apart; else the equivalent diameter's times the flatness factor; times eta), and the part
         /// scalars the force is applied with (bodyLiftMultiplier, the flight integrator's pseudoReDragMult).
@@ -3132,10 +3133,25 @@ namespace FerramAerospaceResearch.KspTests
                 double potF = Math.Max(Num(s, "potentialFlowNormalForce") * shape, 0);
                 if (FARDebugValues.slenderBodyLift && Refl.Get<bool>(s, "hasSlenderBody"))
                 {
-                    double slender = Num(s, "slenderBodyNormalForce") * shape;
                     double hyp = Math.Max(0, Math.Min(1, mach * sinA - 1));
                     hyp *= hyp * (3 - 2 * hyp);
+#if FAR_UPSTREAM
+                    double slender = Num(s, "slenderBodyNormalForce") * shape;
                     potF = slender + hyp * (potF - slender);
+#else
+                    // about the section's slender axis (its tilt across the plane of symmetry taken out), with the flatness
+                    // factor by its own direction, apart from the potential flow's (FARAeroSection.CalculateAeroForces);
+                    // its share along this section's crossflow direction, which the sum below is along
+                    Vector3 sAxis = t.TransformDirection(d.slenderAxisPartSpace).normalized;
+                    double cosB = Vector3.Dot(sAxis, vel), sinB = Math.Min(Vector3.Cross(sAxis, vel).magnitude, 1);
+                    double slender = Num(s, "slenderBodyNormalForce") * Math.Sign(cosB) * Math.Sqrt(0.5 + 0.5 * Math.Abs(cosB)) *
+                                     2 * sinB * Math.Abs(cosB);
+                    Vector3 sDir = Vector3.ProjectOnPlane(-vel, sAxis).normalized;
+                    double sf = Vector3.Dot(sDir, nRef);
+                    sf *= sf;
+                    pot += (1 - hyp) * slender * ((1 / flat) * (1 - sf) + flat * sf) * Vector3.Dot(sDir, nVec);
+                    potF *= hyp;
+#endif
                 }
                 float mc = (float)(mach * sinA);
                 double cyl = (float)cross.Invoke(null, new object[] { mc, 1e7f });

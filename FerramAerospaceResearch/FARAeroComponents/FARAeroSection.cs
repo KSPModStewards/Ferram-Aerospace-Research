@@ -138,6 +138,12 @@ namespace FerramAerospaceResearch.FARAeroComponents
             public Vector3 centroidPartSpace;
             public Vector3 xRefVectorPartSpace;
             public Vector3 nRefVectorPartSpace;
+            //the vehicle's main axis (the section's own, xRefVectorPartSpace, follows its centroid line and tilts up to
+            //10 deg with it): the same for every section, so a merge keeps it
+            public Vector3 axisPartSpace;
+            //the section's axis with its tilt across the craft's plane of symmetry taken out (the vehicle's axis for a
+            //craft without one): the tilt in that plane can be the body's camber, the tilt across it only the voxels'
+            public Vector3 slenderAxisPartSpace;
             public float dragFactor; //sum of these should add up to 1
             //the section frame's in-plane axes the Newtonian widths are along
             public Vector3 sxPartSpace, syPartSpace;
@@ -191,6 +197,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
             Vector3 nRefVectorWorldSpace,
             Matrix4x4 vesselToWorldMatrix,
             Vector3 vehicleMainAxis,
+            Vector3 vehicleSpanAxis,
             List<FARAeroPartModule> moduleList,
             List<float> dragFactor,
             Dictionary<Part, PartTransformInfo> partWorldToLocalMatrixDict
@@ -220,6 +227,15 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 partData.Capacity = moduleList.Capacity;
 
             Vector3 worldVehicleAxis = vesselToWorldMatrix.MultiplyVector(vehicleMainAxis);
+            //VehicleAerodynamics' span axis: zero for a craft without a plane of symmetry
+            Vector3 worldSlenderAxis = worldVehicleAxis;
+            if (vehicleSpanAxis != Vector3.zero)
+            {
+                Vector3 inPlane = Vector3.ProjectOnPlane(xRefVectorWorldSpace,
+                                                         vesselToWorldMatrix.MultiplyVector(vehicleSpanAxis));
+                if (inPlane.sqrMagnitude > 0)
+                    worldSlenderAxis = inPlane;
+            }
 
             Vector3 centroidLocationAlongxRef = Vector3.Project(centroidWorldSpace, worldVehicleAxis);
             Vector3 centroidSansxRef = Vector3.ProjectOnPlane(centroidWorldSpace, worldVehicleAxis);
@@ -258,6 +274,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 data.centroidPartSpace = transformMatrix.MultiplyPoint3x4(forceCenterWorldSpace);
                 data.xRefVectorPartSpace = transformMatrix.MultiplyVector(xRefVectorWorldSpace);
                 data.nRefVectorPartSpace = transformMatrix.MultiplyVector(nRefVectorWorldSpace);
+                data.axisPartSpace = transformMatrix.MultiplyVector(worldVehicleAxis).normalized;
+                data.slenderAxisPartSpace = transformMatrix.MultiplyVector(worldSlenderAxis).normalized;
                 data.dragFactor = dragFactor[i];
 
                 if (i < partData.Count)
@@ -344,6 +362,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 oldData.dragFactor *= mergeFactor; //scale all of these up for the incoming data
                 oldData.centroidPartSpace *= mergeFactor;
                 oldData.xRefVectorPartSpace *= mergeFactor;
+                oldData.slenderAxisPartSpace *= mergeFactor;
                 oldData.nRefVectorPartSpace *= mergeFactor;
                 oldData.sxPartSpace *= mergeFactor;
                 oldData.syPartSpace *= mergeFactor;
@@ -360,6 +379,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     PartData tmpData = partData[index];
                     tmpData.centroidPartSpace += tmpOtherData.centroidPartSpace; //prep'd for averaging
                     tmpData.xRefVectorPartSpace += tmpOtherData.xRefVectorPartSpace;
+                    tmpData.slenderAxisPartSpace += tmpOtherData.slenderAxisPartSpace;
                     tmpData.nRefVectorPartSpace += tmpOtherData.nRefVectorPartSpace;
                     tmpData.sxPartSpace += tmpOtherData.sxPartSpace;
                     tmpData.syPartSpace += tmpOtherData.syPartSpace;
@@ -383,6 +403,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 newData.dragFactor *= invMergeFactorP1; //now scale everything back down to sane levels
                 newData.centroidPartSpace *= invMergeFactorP1;
                 newData.xRefVectorPartSpace.Normalize();
+                newData.slenderAxisPartSpace.Normalize();
                 newData.nRefVectorPartSpace.Normalize();
                 newData.sxPartSpace.Normalize();
                 newData.syPartSpace.Normalize();
@@ -732,6 +753,13 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 double cosHalfAoA = Math.Sqrt(0.5 + 0.5 * Math.Abs(cosAoA));
 
 
+                //slender-body theory's normal force (FARDebugValues.slenderBodyLift), apart from nForce's: about the
+                //section's axis in the craft's plane of symmetry
+                Vector3 slenderForce = Vector3.zero;
+                //the bases' drag (FARDebugValues.subsonicBaseDrag, supersonicBases), apart from xForce's: along the
+                //vehicle's axis
+                double baseForce = 0;
+
                 //potential flow normal force
                 double nForce = potentialFlowNormalForce * Math.Sign(cosAoA) * cosHalfAoA * sin2AoA;
                 //potential flow is not significant over the rear face of things
@@ -755,10 +783,28 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         past *= past * (3 - 2 * past);
                         slenderArea += (1 - past) * (SupersonicBodyLoadAt(machNumber) - slenderBodyNormalForce);
                     }
-                    double slender = slenderArea * Math.Sign(cosAoA) * cosHalfAoA * sin2AoA;
+                    //about the section's axis with its tilt across the craft's plane of symmetry taken out (the
+                    //vehicle's axis for a craft without one): a section's axis follows its centroid line, which tilts
+                    //up to 10 deg at a tail where the voxels' centroids wander, and the tilt across the plane turned
+                    //the theory's large tail coefficients into side force (the Aeris 4A's yawing moment 2.7 % apart
+                    //either side in sideslip, its tail sections tilted 2-4 deg). The tilt in the plane stays: it can be
+                    //the body's camber (the XB-70's and F-104's supersonic lift and drag lost it on the vehicle's axis)
+                    Vector3 axis = data.slenderAxisPartSpace;
+                    double cosBody = Vector3.Dot(axis, velLocalNorm);
+                    //from the cross product: 1 - cos^2 in float loses a small angle
+                    double sinBody = Math.Min(Vector3.Cross(axis, velLocalNorm).magnitude, 1);
+                    double slender = slenderArea * Math.Sign(cosBody) * Math.Sqrt(0.5 + 0.5 * Math.Abs(cosBody)) *
+                                     2 * sinBody * Math.Abs(cosBody);
                     double hypersonic = (machNumber * sinAoA - 1).Clamp(0, 1);
                     hypersonic *= hypersonic * (3 - 2 * hypersonic);
-                    nForce = slender + hypersonic * (nForce - slender);
+                    Vector3 slenderDir = Vector3.ProjectOnPlane(-velLocalNorm, axis).normalized;
+                    //the flatness factor below by the slender force's own direction, not the section's crossflow (with
+                    //the section's axis tilted aside that turns from sideways at zero AoA to up at 8 deg)
+                    float slenderFactor = Vector3.Dot(slenderDir, nRefVector);
+                    slenderFactor *= slenderFactor;
+                    slenderFactor = invFlatnessRatio * (1 - slenderFactor) + flatnessRatio * slenderFactor;
+                    slenderForce = (float)((1 - hypersonic) * slender * slenderFactor) * slenderDir;
+                    nForce *= hypersonic;
                 }
 
                 float normalForceFactor = Math.Abs(Vector3.Dot(localNormalForceVec, nRefVector));
@@ -840,15 +886,20 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 if (cosAoA > 0)
                 {
                     xForce += cosSqrAoA * xForceAoA0;
+                    //a base faces back along the vehicle's axis: its drag along it, by the flow's angle to it (a
+                    //section's own axis tilts up to 10 deg at a tail, with the voxels' centroids: the Kerbal 1's
+                    //engine base 10 deg off to one side, its side force 23 % apart either side in sideslip)
+                    double cosBase = Vector3.Dot(data.axisPartSpace, velLocalNorm);
+                    double cosSqrBase = cosBase > 0 ? cosBase * cosBase : 0;
                     if (subsonicBaseDrag != 0 && FARDebugValues.subsonicBaseDrag && machNumber < 1)
                     {
                         double fade = ((machNumber - baseDragCriticalMach) / Math.Max(1 - baseDragCriticalMach, 1e-3)).Clamp(0, 1);
-                        xForce += cosSqrAoA * PowerOffBaseDrag() * (1 - fade * fade * (3 - 2 * fade));
+                        baseForce += cosSqrBase * PowerOffBaseDrag() * (1 - fade * fade * (3 - 2 * fade));
                     }
                     if (baseArea > 0 && FARDebugValues.supersonicBases && machNumber > baseDragCriticalMach)
                     {
                         double fade = ((machNumber - baseDragCriticalMach) / Math.Max(1 - baseDragCriticalMach, 1e-3)).Clamp(0, 1);
-                        xForce += cosSqrAoA * SupersonicBaseDrag(machNumber, fade * fade * (3 - 2 * fade));
+                        baseForce += cosSqrBase * SupersonicBaseDrag(machNumber, fade * fade * (3 - 2 * fade));
                     }
                     float momentFactor;
                     if (machNumber > 6)
@@ -898,7 +949,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 //this is just an approximation for now
                 rollDampingMoment *= 0.75f + flatnessRatio * 0.25f;
 
-                Vector3 forceVector = (float)xForce * xRefVector + (float)nForce * localNormalForceVec + faceForce;
+                Vector3 forceVector = (float)xForce * xRefVector + (float)nForce * localNormalForceVec + faceForce +
+                                      slenderForce + (float)baseForce * data.axisPartSpace;
                 forceVector -= (float)localVelForce * velLocalNorm;
 
                 Vector3 torqueVector = Vector3.Cross(xRefVector, localNormalForceVec) * moment;

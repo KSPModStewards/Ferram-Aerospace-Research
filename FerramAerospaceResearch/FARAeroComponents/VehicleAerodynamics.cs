@@ -108,6 +108,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
         private double _sectionThickness;
 
         private Vector3 _vehicleMainAxis;
+        //CalculateVehicleSpanAxis's: zero for a craft without a plane of symmetry
+        private Vector3 _vehicleSpanAxis;
         private List<Part> _vehiclePartList;
 
         private List<GeometryPartModule> _currentGeoModules;
@@ -423,6 +425,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 }
 
                 _vehicleMainAxis = CalculateVehicleMainAxis();
+                _vehicleSpanAxis = CalculateVehicleSpanAxis();
                 //If the voxel still exists, cleanup everything so we can continue;
                 visualizing = false;
 
@@ -489,6 +492,41 @@ namespace FerramAerospaceResearch.FARAeroComponents
             }
         }
 
+
+        /// <summary>
+        /// The craft's span axis (vessel frame, across the main axis), the one of its two lateral axes its wings' area
+        /// lies along: where one holds twice the other's (CalculateVehicleMainAxis' rule), the craft has a plane of
+        /// symmetry across it, a plane's. Zero for none: a rocket, cruciform or three fins, no wings. Each panel counts
+        /// its area by how far its span (its part's x) points along each.
+        /// </summary>
+        private Vector3 CalculateVehicleSpanAxis()
+        {
+            Vector3 main = _vehicleMainAxis.normalized;
+            Vector3[] axes = { Vector3.right, Vector3.up, Vector3.forward };
+            int along = 0;
+            for (int k = 1; k < 3; k++)
+                if (Math.Abs(Vector3.Dot(axes[k], main)) > Math.Abs(Vector3.Dot(axes[along], main)))
+                    along = k;
+            Vector3 a = Vector3.ProjectOnPlane(axes[(along + 1) % 3], main).normalized;
+            Vector3 b = Vector3.Cross(main, a).normalized;
+
+            double sa = 0, sb = 0;
+            foreach (Part p in _vehiclePartList)
+            {
+                if (p == null || !(p.FindModuleImplementingFast<FARWingAerodynamicModel>() is FARWingAerodynamicModel w) ||
+                    !(w.S > 0))
+                    continue;
+                Vector3 span = _worldToLocalMatrix.MultiplyVector(p.partTransform.right).normalized;
+                sa += w.S * Math.Abs(Vector3.Dot(span, a));
+                sb += w.S * Math.Abs(Vector3.Dot(span, b));
+            }
+
+            if (sa > 2 * sb)
+                return a;
+            if (sb > 2 * sa)
+                return b;
+            return Vector3.zero;
+        }
 
         private Vector3 CalculateVehicleMainAxis()
         {
@@ -2580,6 +2618,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                                                  nRefVector,
                                                  _localToWorldMatrix,
                                                  _vehicleMainAxis,
+                                                 _vehicleSpanAxis,
                                                  includedModules,
                                                  weighting,
                                                  _partWorldToLocalMatrixDict);
