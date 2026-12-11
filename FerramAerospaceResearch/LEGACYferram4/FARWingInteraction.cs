@@ -1329,13 +1329,14 @@ namespace ferram4
 
         /// <summary>
         ///     The wing this panel flies in the downwash of, found again with the vessel's groups; null for none, or with
-        ///     whole-wing aspect ratios off (the groups it is found from)
+        ///     whole-wing aspect ratios off (the groups it is found from) or downwash off (so that a prediction finds none
+        ///     where the flight takes none)
         /// </summary>
         internal DownwashSource DownwashFrom()
         {
             if (!MainThread.IsMainThread)
                 return downwash;
-            if (parentWingPart == null || vesselParts == null || !FARDebugValues.wholeWingAspectRatio)
+            if (parentWingPart == null || vesselParts == null || !FARDebugValues.wholeWingAspectRatio || !FARDebugValues.wingDownwash)
                 return downwash = null;
             Transform frame = WingGroup.FrameOf(parentWingPart);
             int generation = GenerationOf(parentWingPart);
