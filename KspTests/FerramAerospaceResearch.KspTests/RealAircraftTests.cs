@@ -1200,6 +1200,12 @@ namespace FerramAerospaceResearch.KspTests
         /// </summary>
         private static void ApplyModelParams(TestContext ctx)
         {
+            // param recommended: the Recommended group on or off (the saved state by default). The options below are
+            // set with it on, as their own settings; it is switched off after them as from the window (each of its
+            // options off: master's model)
+            ModelOptionGroup recommended = ModelOptions.GetGroup(typeof(RecommendedOptions));
+            bool recommendedOn = ctx.ParamBool("recommended", savedRecommended);
+            recommended?.Switch(true);
             predictHolds = ctx.ParamBool("predict", false);
             predictOnly = ctx.ParamBool("predictOnly", !predictHolds);
             predSplitWarned = false;
@@ -1284,6 +1290,8 @@ namespace FerramAerospaceResearch.KspTests
             FARDebugValues.supersonicWingLift = ctx.ParamBool("wingLift", savedSupersonicWingLift);
             // param fixes: fixes to the old model's bugs (FARDebugValues.modelFixes)
             FARDebugValues.modelFixes = ctx.ParamBool("fixes", savedModelFixes);
+            if (!recommendedOn)
+                recommended?.Switch(false);
         }
 
         // the model options as the run has them, for the summary's model line
@@ -1322,6 +1330,7 @@ namespace FerramAerospaceResearch.KspTests
                             $", wing wave drag {(FARDebugValues.wingWaveDrag ? "from thickness" : "DATCOM's increment")}" +
                             $", supersonic wing lift {(FARDebugValues.supersonicWingLift ? "by its leading edge" : "FAR's")}" +
                             $", old-model fixes {(FARDebugValues.modelFixes ? "on" : "off")}" +
+                            $", Recommended {(ModelOptions.GetGroup(typeof(RecommendedOptions))?.On != false ? "on" : "off")}" +
                             "; aerodynamic failures off, " +
                             $"joints unbreakable; attitude held by {FarFlightProbe.HoldMode} (wn {FarFlightProbe.HoldWn:0.#} rad/s)";
 
@@ -1668,11 +1677,18 @@ namespace FerramAerospaceResearch.KspTests
 
         private static bool savedDetachedNewton, savedBaseDrag, savedPlateDrag, savedCrossflowEta, savedFaceNormal, savedRocketBells, savedSchlichting, savedSupBases, savedNearField,
                             savedLocalIncl, savedAirBreathingFlow, savedWettedFriction, savedBodySonicPressure, savedTransonicRise, savedWingWaveDrag, savedSupersonicWingLift, savedModelFixes;
+        private static bool savedRecommended = true;
         private static string savedHoldMode = FarFlightProbe.HoldMode;
         private static double savedHoldWn = FarFlightProbe.HoldWn;
 
         private static void SaveSettings()
         {
+            // the Recommended group's state; while it is off its options' own settings are saved, read with it on for a
+            // moment (Load: nothing else told)
+            ModelOptionGroup recommended = ModelOptions.GetGroup(typeof(RecommendedOptions));
+            savedRecommended = recommended == null || recommended.On;
+            if (!savedRecommended)
+                recommended.Load(true);
             savedFailures = FARDebugValues.allowStructuralFailures;
             savedWholeWing = FARDebugValues.wholeWingAspectRatio;
             savedNewtonBody = FARDebugValues.newtonianBodyCrossflow;
@@ -1714,11 +1730,18 @@ namespace FerramAerospaceResearch.KspTests
             savedCrash = CheatOptions.NoCrashDamage;
             savedHoldMode = FarFlightProbe.HoldMode;
             savedHoldWn = FarFlightProbe.HoldWn;
+            if (!savedRecommended)
+                recommended.Load(false);
         }
 
         // FAR's model options put back as SaveSettings found them
         private static void RestoreModelSettings()
         {
+            // the options set with the Recommended group on, then the group as it was; the wings' neighbours found
+            // again if linear flap lift changes
+            ModelOptionGroup recommended = ModelOptions.GetGroup(typeof(RecommendedOptions));
+            recommended?.Switch(true);
+            bool linearFlap = FARDebugValues.linearFlapLift;
             FARDebugValues.allowStructuralFailures = savedFailures;
             FARDebugValues.wholeWingAspectRatio = savedWholeWing;
             FARDebugValues.newtonianBodyCrossflow = savedNewtonBody;
@@ -1754,6 +1777,10 @@ namespace FerramAerospaceResearch.KspTests
             FARDebugValues.wingWaveDrag = savedWingWaveDrag;
             FARDebugValues.supersonicWingLift = savedSupersonicWingLift;
             FARDebugValues.modelFixes = savedModelFixes;
+            if (linearFlap != savedLinearFlap)
+                FARDebugValues.UpdateWingInteractions();
+            if (!savedRecommended)
+                recommended?.Switch(false);
         }
 
         /// <summary>FAR's settings put back, and the parts left on the vessel recorded (a part lost spoils what followed).</summary>
