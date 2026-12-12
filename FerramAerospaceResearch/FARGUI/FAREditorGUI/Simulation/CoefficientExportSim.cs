@@ -324,7 +324,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
         }
 
         /// <summary>A position in the editor, from the root part's origin along the body axes.</summary>
-        private static Vector3d FromRoot(Vector3d position)
+        internal static Vector3d FromRoot(Vector3d position)
         {
             return EditorToBody(position - (Vector3d)EditorLogic.RootPart.partTransform.position);
         }

@@ -12,8 +12,11 @@ The editor tab for CoefficientExportSim: the craft's aerodynamic coefficients, e
  */
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
+using ferram4;
 using FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation;
 using KSP.Localization;
 using UnityEngine;
@@ -31,12 +34,17 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         private readonly RangeInput pitch = new RangeInput("FAREditorStaticPitchSetting", "-1", "1", "5", -1, 1);
         private readonly RangeInput yaw = new RangeInput("FAREditorStaticYawSetting", "0", "0", "1", -1, 1);
         private readonly RangeInput roll = new RangeInput("FAREditorStaticRollSetting", "0", "0", "1", -1, 1);
+        private readonly RangeInput deflection = new RangeInput("FAREditorExportDeflection", "-1", "1", "5", -1, 1);
 
         private readonly EditorSimManager simManager;
         private readonly GUIDropDown<int> flapSettingDropdown;
         private readonly GUIDropDown<CelestialBody> bodySettingDropdown;
 
         private bool spoilers;
+        private bool surfacesAlone;
+        private readonly HashSet<uint> chosenSurfaces = new HashSet<uint>(); // their parts' persistent ids
+        private Vector2 surfacesScroll;
+        private Part litPart;
 
         // the last export started
         private string path;
@@ -69,11 +77,21 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             mach.Display();
             alpha.Display();
             beta.Display();
-            pitch.Display();
-            yaw.Display();
-            roll.Display();
+            surfacesAlone = GUILayout.Toggle(surfacesAlone, Localizer.Format("FAREditorExportSurfaces"));
+            List<ExportSurface> surfaces = FindSurfaces();
+            if (surfacesAlone)
+            {
+                deflection.Display();
+                SurfacesGUI(surfaces);
+            }
+            else
+            {
+                pitch.Display();
+                yaw.Display();
+                roll.Display();
+            }
 
-            ExportButtonGUI();
+            ExportButtonGUI(surfaces.Where(IsChosen).ToList());
             GUILayout.EndVertical();
         }
 
@@ -97,10 +115,90 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                 EditorSimManager.UseAccurateViscousCalc = viscous;
         }
 
-        private void ExportButtonGUI()
+        /// <summary>The craft's control surfaces that can deflect, numbered in the craft's part order.</summary>
+        private List<ExportSurface> FindSurfaces()
+        {
+            if (simManager.Wings == null || EditorLogic.RootPart == null)
+                return new List<ExportSurface>();
+            return simManager.Wings.OfType<FARControllableSurface>()
+                             .Where(module => module != null && !module.maxdeflect.NearlyEqual(0))
+                             .Select((module, index) => new ExportSurface
+                             {
+                                 Number = index + 1,
+                                 Module = module,
+                                 MaxDeflection = Math.Abs(module.maxdeflect)
+                             })
+                             .ToList();
+        }
+
+        private bool IsChosen(ExportSurface surface)
+        {
+            return chosenSurfaces.Contains(surface.Module.part.persistentId);
+        }
+
+        private void SurfacesGUI(List<ExportSurface> surfaces)
+        {
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(Localizer.Format("FAREditorExportAll"), GUILayout.Width(RangeInput.FieldWidth)))
+                chosenSurfaces.UnionWith(surfaces.Select(surface => surface.Module.part.persistentId));
+            if (GUILayout.Button(Localizer.Format("FAREditorExportNone"), GUILayout.Width(RangeInput.FieldWidth)))
+                chosenSurfaces.Clear();
+            GUILayout.EndHorizontal();
+
+            Part hovered = null;
+            surfacesScroll = GUILayout.BeginScrollView(surfacesScroll, GUILayout.Height(150));
+            foreach (ExportSurface surface in surfaces)
+            {
+                Part part = surface.Module.part;
+                Vector3d position = CoefficientExportSim.FromRoot(part.partTransform.position);
+                bool chosen = IsChosen(surface);
+                if (GUILayout.Toggle(chosen,
+                                     string.Format(CultureInfo.InvariantCulture,
+                                                   "{0}. {1} (x {2:F1}, y {3:F1}, z {4:F1} m)",
+                                                   surface.Number,
+                                                   part.partInfo.title,
+                                                   position.x,
+                                                   position.y,
+                                                   position.z)) != chosen)
+                {
+                    if (chosen)
+                        chosenSurfaces.Remove(part.persistentId);
+                    else
+                        chosenSurfaces.Add(part.persistentId);
+                }
+
+                if (GUILayoutUtility.GetLastRect().Contains(Event.current.mousePosition))
+                    hovered = part;
+            }
+
+            GUILayout.EndScrollView();
+            if (Event.current.type != EventType.Repaint)
+                return;
+            // a row scrolled out of the list is still under the mouse outside of it
+            LightUp(GUILayoutUtility.GetLastRect().Contains(Event.current.mousePosition) ? hovered : null);
+        }
+
+        /// <summary>The part of the row under the mouse lit in the editor, to tell the surfaces apart.</summary>
+        private void LightUp(Part part)
+        {
+            if (part == litPart)
+                return;
+            if (litPart != null)
+                litPart.SetHighlightDefault();
+            if (part != null)
+            {
+                part.SetHighlightType(Part.HighlightType.AlwaysOn);
+                part.SetHighlightColor(Color.white);
+                part.SetHighlight(true, false);
+            }
+
+            litPart = part;
+        }
+
+        private void ExportButtonGUI(List<ExportSurface> chosen)
         {
             CoefficientExportSim sim = simManager.CoefficientExport;
-            bool valid = TryReadInputs(out ExportGrid grid);
+            bool valid = TryReadInputs(chosen, out ExportGrid grid);
             GUILayout.Label(valid
                                 ? Localizer.Format("FAREditorExportRows", grid.RowCount.ToString())
                                 : Localizer.Format("FAREditorExportInvalid", RangeInput.MaxCount.ToString()));
@@ -126,7 +224,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                                                    path));
         }
 
-        private bool TryReadInputs(out ExportGrid grid)
+        private bool TryReadInputs(List<ExportSurface> chosen, out ExportGrid grid)
         {
             grid = new ExportGrid {Flaps = flapSettingDropdown.ActiveSelection, Spoilers = spoilers};
             if (EditorSimManager.UseAccurateViscousCalc)
@@ -137,10 +235,17 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                 grid.Altitude = new ExportRange(km.Min * 1000, km.Max * 1000, km.Count);
             }
 
-            return mach.TryRead(out grid.Mach) &&
-                   alpha.TryRead(out grid.Alpha) &&
-                   beta.TryRead(out grid.Beta) &&
-                   pitch.TryRead(out grid.Pitch) &&
+            if (!mach.TryRead(out grid.Mach) || !alpha.TryRead(out grid.Alpha) || !beta.TryRead(out grid.Beta))
+                return false;
+
+            if (surfacesAlone)
+            {
+                grid.Pitch = grid.Yaw = grid.Roll = new ExportRange(0, 0, 1);
+                grid.Surfaces = chosen;
+                return deflection.TryRead(out grid.Deflection) && chosen.Count > 0;
+            }
+
+            return pitch.TryRead(out grid.Pitch) &&
                    yaw.TryRead(out grid.Yaw) &&
                    roll.TryRead(out grid.Roll);
         }
