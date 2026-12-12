@@ -10,6 +10,8 @@ After an update, the first main menu shows the changes since the FAR version las
 
 The Model Options window's whole-wing aspect ratio is in a Recommended group, whose own toggle turns its options off together (the old model), keeping each one's setting for when it is turned on again. Model options are declared on the code they switch, so pull requests adding them no longer conflict [#201](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/201)  
 
+New editor Coefficient Export tab: the craft's force and moment coefficients over a grid of Mach, angle of attack, sideslip, altitude (with "More accurate aerodynamics") and pitch, yaw and roll inputs, or of chosen control surfaces deflected one at a time, written to a CSV file in `Logs/FerramAerospaceResearch`  
+
 0.17.0.0V "Maxwell"------------------------------------  
 
 Wing aspect ratio is computed from the whole wing a panel belongs to, so a wing split into several panels flies like the same wing as one panel. Turn off "whole-wing aspect ratio" in the Model Options window (right-click FAR's toolbar button) for the old behavior [#174](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/174)  
