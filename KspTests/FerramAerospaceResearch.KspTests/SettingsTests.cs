@@ -120,11 +120,47 @@ namespace FerramAerospaceResearch.KspTests
                 for (int f = 0; f < 5; f++)
                     yield return null;
                 StaticField(typeof(FARDebugAndSettings), "modelScroll").SetValue(null, Vector2.zero);
+                // the other models' options (hydrodynamics) on their own tabs
+                FarModel tabBefore = ModelOptions.Tab;
+                foreach (FarModel m in ModelOptions.Models.Where(m => m != tabBefore).ToList())
+                {
+                    ModelOptions.Tab = m;
+                    for (int f = 0; f < 5; f++)
+                        yield return null;
+                    ScreenCapture.CaptureScreenshot(Path.Combine(ctx.ResultsDir, $"model_options_{m.ToString().ToLowerInvariant()}.png"));
+                    for (int f = 0; f < 5; f++)
+                        yield return null;
+                }
+
+                ModelOptions.Tab = tabBefore;
+                for (int f = 0; f < 3; f++)
+                    yield return null;
+
+                ctx.Step("An illustrated option's link: its picture and text in a window beside the options, closed by its Close button");
+                List<ModelOption> listed = ListedOptions();
+                ModelOption pictured = listed.FirstOrDefault(o => o.HasIllustration);
+                Assert.NotNull(pictured, "an illustrated option drawn on the first tab");
+                yield return Imgui.ClickNth(ModelOptions.IllustrateLink, listed.IndexOf(pictured), ModelWindow);
+                yield return Imgui.WaitWindow(pictured.Heading);
+                yield return Imgui.WaitVisible(pictured.Attribute.WhenOn, pictured.Heading, 5);
+                Assert.True(ModelOptions.Illustrated == pictured, $"{pictured.Name}'s illustration shown by its link");
+                Assert.True(ModelOptions.Illustration != null && ModelOptions.Illustration.width > 100,
+                            $"{pictured.Name}'s picture read ({ModelOptions.Illustration?.width} px wide)");
+                for (int f = 0; f < 5; f++)
+                    yield return null;
+                ScreenCapture.CaptureScreenshot(Path.Combine(ctx.ResultsDir, "model_options_illustration.png"));
+                for (int f = 0; f < 5; f++)
+                    yield return null;
+                yield return Imgui.Click("Close", pictured.Heading, exact: true);
+                yield return Imgui.WaitWindowClosed(pictured.Heading);
+                Assert.True(ModelOptions.Illustrated == null && ModelOptions.Illustration == null, "the illustration closed and its picture let go");
                 yield return Imgui.Toggle("Whole-wing aspect ratio", !whole, ModelWindow);
                 Assert.Equal(!whole, FARDebugValues.wholeWingAspectRatio, "the whole-wing aspect ratio option after its toggle");
                 Assert.True(modelChanges >= 1, $"the change was announced (FARDebugValues.ModelChanged fired {modelChanges} times)");
-                yield return Imgui.WaitVisible(!whole ? "takes the aspect ratio of the whole wing" : "keeps its own aspect ratio",
-                                               ModelWindow, 5);
+                ModelOptionAttribute wholeText = ModelOptions.Get(nameof(FARDebugValues.wholeWingAspectRatio)).Attribute;
+                yield return Wait.Frames(3);
+                Assert.False(Imgui.IsVisible(wholeText.WhenOn, ModelWindow) || Imgui.IsVisible(wholeText.WhenOff, ModelWindow),
+                             "the option's text in its illustration window, not the list");
                 int changesBefore = modelChanges;
                 yield return Imgui.Toggle("Whole-wing aspect ratio", whole, ModelWindow);
                 Assert.Equal(whole, FARDebugValues.wholeWingAspectRatio, "the whole-wing aspect ratio option toggled back");
@@ -176,8 +212,9 @@ namespace FerramAerospaceResearch.KspTests
         }
 
         /// <summary>
-        /// Every model option (ModelOptionAttribute, wherever declared) is in the model options window under its group's
-        /// title and note, its toggle switching it and announcing the change; the save has each under its member's name; a save with each flipped
+        /// Every model option (ModelOptionAttribute, wherever declared) is in the model options window on its model's tab
+        /// (the other tabs' options not drawn) under its group's title and note, a collapsed group folded to its title
+        /// and option count until its + button opens it; its toggle switching it and announcing the change; the save has each under its member's name; a save with each flipped
         /// loads them flipped, and one without them loads their defaults (their initial values unless they name one).
         /// A switched group's toggle turns its options off and back to their own settings, kept meanwhile and saved
         /// with the switch.
@@ -191,8 +228,9 @@ namespace FerramAerospaceResearch.KspTests
                                                                        : $"{o.Name}={o.Value} (default {o.Default}, group {o.Group?.Name ?? "none"})")));
             Assert.NotNull(ModelOptions.Get(nameof(FARDebugValues.wholeWingAspectRatio)), "the whole-wing aspect ratio found as a model option");
             var start = new ConfigNode("START");
-            ModelOptions.Save(start);
             bool modelWindowAtStart = ModelOptionsOpen;
+            FarModel tabAtStart = ModelOptions.Tab;
+            Dictionary<ModelOptionGroup, bool> openAtStart = ModelOptions.Groups.ToDictionary(g => g, g => g.Open);
             int modelChanges = 0;
             Action onModelChanged = () => modelChanges++;
             FARDebugValues.ModelChanged += onModelChanged;
@@ -220,14 +258,76 @@ namespace FerramAerospaceResearch.KspTests
                 Assert.True(win.height <= Math.Min(content, Screen.height * 0.7f) + 120,
                             $"the window fits its options ({win.height:F0} px for {content:F0} px of options, screen {Screen.height})");
 
+                ctx.Step("Each illustration is an option's and reads");
+                string pictures = Path.Combine(Path.Combine(PathUtil.RootDir, "PluginData"), "Illustrations");
+                string[] files = Directory.Exists(pictures) ? Directory.GetFiles(pictures, "*.png") : new string[0];
+                ctx.Record("illustrations", string.Join(", ", options.Where(o => o.HasIllustration).Select(o => o.Name)));
+                foreach (string f in files)
+                    Assert.True(options.Any(o => o.HasIllustration && o.IllustrationPath == f),
+                                $"{Path.GetFileName(f)} is a model option's illustration (named by its member)");
+                foreach (ModelOption o in options.Where(o => o.HasIllustration))
+                {
+                    Assert.True(ModelOptions.Illustrate(o) && ModelOptions.Illustration != null, $"{o.Name}'s illustration read");
+                    ModelOptions.CloseIllustration();
+                }
+
+                ctx.Step("A tab per model; a collapsed group folded to its title and count, the other tabs' options not drawn");
+                Assert.True(options.All(o => ModelOptions.Models.Contains(o.Model)) && ModelOptions.Models.Contains(FarModel.Aero),
+                            $"a tab for each model ({string.Join(", ", ModelOptions.Models.Select(ModelOptions.Title))})");
+                foreach (ModelOptionGroup g in ModelOptions.Groups)
+                    g.Open = !g.Info.Collapsed;
+                ModelOptions.Tab = FarModel.Aero;
+                ctx.Record("tabs", string.Join("; ", ModelOptions.Models.Select(m => ModelOptions.Title(m) + ": " +
+                    string.Join(", ", ModelOptions.Groups.Where(g => g.Options.Any(o => o.Model == m))
+                                                 .Select(g => g.Info.Title + (g.Info.Collapsed ? " (collapsed)" : ""))))));
                 foreach (ModelOption o in options)
                 {
+                    bool onTab = o.Model == FarModel.Aero && (o.GroupState == null || o.GroupState.Open);
+                    yield return Wait.Until(() => DrawnInList(o) == onTab, 5,
+                                            $"{o.Name} {(onTab ? "drawn" : "not drawn")} on the aerodynamics tab ({o.Model}, group {o.GroupInfo?.Title ?? "none"})",
+                                            shot: false);
+                }
+
+                foreach (ModelOptionGroup g in ModelOptions.Groups.Where(g => !g.Open))
+                {
+                    int count = g.Options.Count(o => o.Model == ModelOptions.Tab);
+                    if (count > 0)
+                        yield return Imgui.WaitVisible($"({count} options)", ModelWindow, 5);
+                }
+
+                foreach (ModelOption o in options)
+                {
+                    // its tab clicked, its group's + (the tab's first folded group's) until it is open
+                    if (ModelOptions.Tab != o.Model)
+                    {
+                        yield return Imgui.Select(ModelOptions.Title(o.Model), ModelWindow);
+                        yield return Wait.Until(() => ModelOptions.Tab == o.Model, 5, $"the {ModelOptions.Title(o.Model)} tab shown by its click", shot: false);
+                    }
+
+                    for (int k = 0; o.GroupState != null && !o.GroupState.Open && k <= ModelOptions.Groups.Count; k++)
+                    {
+                        yield return Imgui.ClickNth("+", 0, ModelWindow);
+                        yield return Wait.Frames(2);
+                    }
+
+                    Assert.True(o.GroupState == null || o.GroupState.Open, $"{o.Name}'s group opened by its + button");
                     if (o.GroupInfo != null)
                     {
                         yield return Imgui.WaitVisible(o.GroupInfo.Title, ModelWindow, 5);
                         if (!string.IsNullOrEmpty(o.GroupInfo.Note))
                             yield return Imgui.WaitVisible(o.GroupInfo.Note, ModelWindow, 5);
                     }
+
+                    // its illustration window by its link: its text there (its picture when it has one), closed by its
+                    // Close button
+                    yield return Imgui.ClickNth(ModelOptions.IllustrateLink, ListedOptions().IndexOf(o), ModelWindow);
+                    yield return Imgui.WaitWindow(o.Heading);
+                    Assert.True(ModelOptions.Illustrated == o, $"{o.Name}'s illustration window opened by its link");
+                    Assert.Equal(o.HasIllustration, ModelOptions.Illustration != null, $"{o.Name}'s picture shown when it has one");
+                    yield return Imgui.WaitVisible(o.Attribute.WhenOn, o.Heading, 5);
+                    yield return Imgui.WaitVisible(o.Attribute.WhenOff, o.Heading, 5);
+                    yield return Imgui.Click("Close", o.Heading, exact: true);
+                    yield return Imgui.WaitWindowClosed(o.Heading);
 
                     int before = modelChanges;
                     if (o.IsNumber)
@@ -284,6 +384,8 @@ namespace FerramAerospaceResearch.KspTests
                 foreach (ModelOptionGroup g in ModelOptions.Groups.Where(g => g.Info.Switch))
                 {
                     ctx.Step($"The {g.Info.Title} group switched off and on, in the window and through the save");
+                    ModelOptions.Show(g.Options[0]);
+                    yield return Wait.Frames(2);
                     Assert.True(g.On, $"{g.Info.Title} on from a save without its switch");
                     // its options' own settings, alternating, so both kinds are kept
                     var own = new Dictionary<string, bool>();
@@ -302,7 +404,8 @@ namespace FerramAerospaceResearch.KspTests
                     // an option set on of its own shows the value in use, off
                     ModelOption shownOff = g.Options.FirstOrDefault(o => own[o.Name]);
                     if (shownOff != null)
-                        yield return Imgui.WaitVisible(shownOff.Attribute.WhenOff, ModelWindow, 5);
+                        yield return Wait.Until(() => ToggleDrawn(shownOff.Title) == false, 5,
+                                                $"{shownOff.Name}'s toggle drawn off while its group is off", shot: false);
                     foreach (ModelOption o in g.Options)
                     {
                         Assert.False(o.Value, $"{o.Name} off with its group");
@@ -334,10 +437,35 @@ namespace FerramAerospaceResearch.KspTests
             {
                 FARDebugValues.ModelChanged -= onModelChanged;
                 ModelOptions.Restore(start);
+                ModelOptions.Tab = tabAtStart;
+                foreach (KeyValuePair<ModelOptionGroup, bool> g in openAtStart)
+                    g.Key.Open = g.Value;
                 if (ModelOptionsOpen != modelWindowAtStart)
                     FARDebugAndSettings.ToggleModelOptions();
             }
         }
+
+        // an option's line in the model options window's list: its toggle, or a double's label with its value
+        private static bool DrawnInList(ModelOption o) =>
+            Imgui.VisibleWindows()
+                 .Where(w => w.Title.IndexOf(ModelWindow, StringComparison.OrdinalIgnoreCase) >= 0)
+                 .Any(w => o.IsNumber
+                               ? w.Labels.Contains(string.Format(o.Title, o.Number))
+                               : w.Controls.Any(c => c.Kind == Imgui.Kind.Toggle && c.Label == o.Title));
+
+        // a toggle's state as the model options window last drew it; null: not drawn
+        private static bool? ToggleDrawn(string title) =>
+            Imgui.VisibleWindows()
+                 .Where(w => w.Title.IndexOf(ModelWindow, StringComparison.OrdinalIgnoreCase) >= 0)
+                 .SelectMany(w => w.Controls)
+                 .Where(c => c.Kind == Imgui.Kind.Toggle && c.Label == title)
+                 .Select(c => (bool?)c.Value)
+                 .FirstOrDefault();
+
+        // the options listed in the window as it is drawn (the shown tab's, their groups open), in order: an option's
+        // index is its "(illustrate)" link's
+        private static List<ModelOption> ListedOptions() =>
+            ModelOptions.All.Where(o => o.Model == ModelOptions.Tab && (o.GroupState == null || o.GroupState.Open)).ToList();
 
         // every model option's value, to compare
         private static string ModelOptionsText() =>

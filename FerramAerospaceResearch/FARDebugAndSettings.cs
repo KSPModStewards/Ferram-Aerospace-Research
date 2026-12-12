@@ -73,6 +73,9 @@ namespace FerramAerospaceResearch
         private static bool modelOptions;
         private static bool modelOptionsLocked;
         private static Rect modelWinPos = new Rect(80, 120, 520, 100);
+        // an option's illustration (ModelOptions.Illustrated): beside the options when opened
+        private static Rect illustrationPos;
+        private static ModelOption illustrationPlaced;
         private static Vector2 modelScroll;
 
         // the options' height as last drawn (0: not yet): the scroll view takes it, up to most of the screen
@@ -263,6 +266,8 @@ namespace FerramAerospaceResearch
             if (!modelOptions || !sceneHasButton)
             {
                 ModelOptionsLock(false);
+                if (ModelOptions.Illustrated != null)
+                    ModelOptions.CloseIllustration();
                 return;
             }
 
@@ -277,7 +282,56 @@ namespace FerramAerospaceResearch
                                            "FAR Model Options",
                                            GUILayout.Width(520));
             modelWinPos = GUIUtils.ClampToScreen(modelWinPos);
-            ModelOptionsLock(modelWinPos.Contains(GUIUtils.GetMousePos()));
+            bool over = modelWinPos.Contains(GUIUtils.GetMousePos());
+
+            ModelOption illustrated = ModelOptions.Illustrated;
+            if (illustrated != null)
+            {
+                if (illustrationPlaced != illustrated)
+                {
+                    illustrationPlaced = illustrated;
+                    illustrationPos = new Rect(modelWinPos.xMax + 8, modelWinPos.y, 0, 0);
+                }
+
+                if (Event.current.type == EventType.Layout)
+                    illustrationPos.height = 0;
+                Texture2D picture = ModelOptions.Illustration;
+                illustrationPos = GUILayout.Window("FARModelIllustration".GetHashCode(),
+                                                   illustrationPos,
+                                                   IllustrationWindow,
+                                                   illustrated.Heading,
+                                                   GUILayout.Width((picture != null ? picture.width : IllustrationTextWidth) + 24));
+                illustrationPos = GUIUtils.ClampToScreen(illustrationPos);
+                over |= illustrationPos.Contains(GUIUtils.GetMousePos());
+            }
+            else
+            {
+                illustrationPlaced = null;
+            }
+
+            ModelOptionsLock(over);
+        }
+
+        // an option's illustration window's width without a picture
+        private const float IllustrationTextWidth = 520;
+
+        // an option's illustration: its picture (if it has one), then what it does on and off
+        private static void IllustrationWindow(int windowID)
+        {
+            Texture2D picture = ModelOptions.Illustration;
+            ModelOption o = ModelOptions.Illustrated;
+            GUILayoutOption width = GUILayout.Width(picture != null ? picture.width : IllustrationTextWidth);
+            if (picture != null)
+                GUILayout.Box(picture, GUIStyle.none, GUILayout.Width(picture.width), GUILayout.Height(picture.height));
+            if (o != null)
+            {
+                GUILayout.Label("On: " + o.Attribute.WhenOn, width);
+                GUILayout.Label("Off: " + o.Attribute.WhenOff, width);
+            }
+
+            if (GUILayout.Button("Close"))
+                ModelOptions.CloseIllustration();
+            GUI.DragWindow();
         }
 
         private static void ModelOptionsWindow(int windowID)
@@ -285,6 +339,9 @@ namespace FerramAerospaceResearch
             // a set height (an auto-sized window gives a scroll view only its least): the options' own as last drawn, up
             // to 70 % of the screen, past which they scroll; the first frame, before they are measured, the most
             float most = Screen.height * 0.7f;
+            // a tab per model (aerodynamics, hydrodynamics), above the scroll view; another tab shown from its top
+            if (ModelOptions.DrawTabs())
+                modelScroll = Vector2.zero;
             float height = modelContentHeight > 0 ? Mathf.Min(modelContentHeight + 4, most) : most;
             modelScroll = GUILayout.BeginScrollView(modelScroll, GUILayout.Height(height));
 
