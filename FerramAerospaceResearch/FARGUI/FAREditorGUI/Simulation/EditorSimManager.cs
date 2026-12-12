@@ -109,6 +109,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             _instantCondition = _instantSim;
             StabDerivCalculator = new StabilityDerivCalculator(_instantCondition);
             SweepSim = new SweepSim(_instantCondition);
+            CoefficientExport = new CoefficientExportSim(_instantCondition);
             EnvelopeCalculator = new PerformanceEnvelopeCalculator(_instantCondition);
             _aeroCenter = new EditorAeroCenter();
             vehicleData = new StabilityDerivOutput();
@@ -118,6 +119,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
 
         public SweepSim SweepSim { get; }
 
+        public CoefficientExportSim CoefficientExport { get; }
+
         // the craft's latest aero data, as the simulations have it (the Components tab reads it)
         public List<FARAeroSection> AeroSections { get; private set; }
         public List<FARWingAerodynamicModel> Wings { get; private set; }
@@ -126,6 +129,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
 
         public void UpdateAeroData(VehicleAerodynamics vehicleAero, List<FARWingAerodynamicModel> wingAerodynamicModel)
         {
+            CoefficientExport.Stop();
             vehicleAero.GetNewAeroData(out List<FARAeroPartModule> aeroModules, out List<FARAeroSection> aeroSections);
             _instantCondition.UpdateAeroData(aeroModules, aeroSections, vehicleAero, wingAerodynamicModel);
             _aeroCenter.UpdateAeroData(aeroSections);
