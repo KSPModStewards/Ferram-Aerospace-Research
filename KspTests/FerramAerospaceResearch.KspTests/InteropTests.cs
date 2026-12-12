@@ -683,7 +683,7 @@ namespace FerramAerospaceResearch.KspTests
         /// TweakScale's scale of the part set to that factor through its part action window, as its control sets it:
         /// the free scale's value (in its units, guiDefaultScale per 1) or the nearest of the stepped scale's sizes.
         /// </summary>
-        private static IEnumerator SetTweakScale(Part part, PartModule tweakScale, float factor)
+        internal static IEnumerator SetTweakScale(Part part, PartModule tweakScale, float factor)
         {
             bool free = ((bool)Reflect.Get(tweakScale, "isFreeScale"));
             float unit = ((float)Reflect.Get(tweakScale, "guiDefaultScale"));

@@ -379,6 +379,11 @@ namespace FerramAerospaceResearch.FARPartGeometry
 
             _meshesToUpdate = 0;
             _started = true;
+
+            // (the hull plate toggle hidden on a thin plate: its shape may have changed)
+            if (HighLogic.LoadedSceneIsEditor && part.FindModuleImplementing<FARAeroComponents.FARAeroPartModule>() is
+                    FARAeroComponents.FARAeroPartModule aero)
+                aero.UpdateHullPlateToggle();
         }
 
         private bool IgnoredPredicate(Transform t)
@@ -935,7 +940,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
             return meshList;
         }
 
-        private static MeshData CreateBoxMeshFromBoxCollider(Vector3 size, Vector3 center)
+        internal static MeshData CreateBoxMeshFromBoxCollider(Vector3 size, Vector3 center)
         {
             var Points = new List<Vector3>();
             var Verts = new List<Vector3>();

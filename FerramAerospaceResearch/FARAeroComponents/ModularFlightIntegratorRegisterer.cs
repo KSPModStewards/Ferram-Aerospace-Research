@@ -179,6 +179,14 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 p.rb.angularDrag = (float)(p.angularDrag * tmp * PhysicsGlobals.AngularDragMultiplier);
 
             tmp = Math.Max(fi.pseudoReDragMult, 1);
+            if (FARDebugValues.hydrodynamics)
+            {
+                // the aero force on the part's dry share only; PartHydrodynamics models the water
+                p.dragScalar = (float)(p.dynamicPressurekPa * (1.0 - p.submergedPortion) * tmp);
+                p.bodyLiftScalar = (float)(p.dynamicPressurekPa * (1.0 - p.submergedPortion)) * p.bodyLiftMultiplier;
+                return;
+            }
+
             //dyn pres adjusted for submersion
             p.dragScalar = (float)((p.dynamicPressurekPa * (1.0 - p.submergedPortion) +
                                     p.submergedDynamicPressurekPa *
@@ -242,6 +250,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
             return sunArea > 0 ? sunArea : fi.BaseFIGetSunArea(ptd);
         }
 
+        // BaseFIBodyArea is obsolete from MFI 1.3.0 but the same call; its new name BaseFIGetBodyArea is not in 1.2.x
+#pragma warning disable CS0618
         private static double CalculateBodyArea(ModularFlightIntegrator fi, PartThermalData ptd)
         {
             FARAeroPartModule module = ptd.part.FindModuleImplementingFast<FARAeroPartModule>();
@@ -252,5 +262,6 @@ namespace FerramAerospaceResearch.FARAeroComponents
 
             return bodyArea > 0 ? bodyArea : fi.BaseFIBodyArea(ptd);
         }
+#pragma warning restore CS0618
     }
 }

@@ -1,0 +1,10537 @@
+ship = XB-70A FAR Tips65
+version = 1.12.5
+description = North American XB-70A from a three-view drawing (planecraft, generated) (FAR test build: real_aircraft.py)
+type = SPH
+size = 31.9492035,9.01856041,57.0198669
+steamPublishedFileId = 0
+persistentId = 2115024257
+rot = 0,0,0,0
+missionFlag = Squad/Flags/default
+vesselType = Debris
+OverrideDefault = False,False,False,False
+OverrideActionControl = 0,0,0,0
+OverrideAxisControl = 0,0,0,0
+OverrideGroupNames = ,,,
+_modVersions = Scale_Redist=3.3.2|ModuleManager=4.2.3|ClickThroughBlocker=2.1.10|0Harmony=2.2.1|HarmonyInstallChecker=2.2.1|Unity.Burst.Unsafe=1.0.0|Unity.Mathematics=1.0.0|Microsoft.Extensions.FileSystemGlobbing=6.0.21|System.IO.Compression=4.6.57|System.Runtime.CompilerServices.Unsafe=4.700.20|System.Runtime=4.0.0|Unity.Burst=1.7.4|System.IO.Compression.FileSystem=4.6.57|Unity.Collections=0.8.0|Unity.Jobs=0.2.9|KSPBurst=1.7.4|SerializationFix=1.0.1|BlendshapeModelLoader=1.6.4|TexturesUnlimited=1.6.4|aaa_Toolbar=1.8.1|ToolbarControl=0.1.9|SolverEngines=3.13.1|AJE=2.20.0|AtmosphereAutopilot.UI=1.0.0|AtmosphereAutopilot=1.6.1|B9PartSwitch=2.21.0|B9-PWings-Fork=0.46.1|BDAnimationModules=0.6.7|RNModules=1.2.1|BetterTimeWarpCont=2.3.14|CCK=5.1.0|Shabby=0.4.2|ConformalDecals=0.4.2|Unity.TextMeshPro=2.1.6|ContractConfigurator=2.13.4|CustomPreLaunchChecks=1.8.1|KerbalKonstructs=1.12.2|KerKonConConExt=2.0.0|CustomBarnKit=1.1.22|DepthMask=1.1.3|DistantObject=0.0.0|KSPe.Light.DOE=2.5.5|EditorExtensionsRedux=3.4.7|EngineGroupController=1.0.0|UnityGUIFramework=1.0.0|Atmosphere=1.11.7|CelestialShadows=1.11.7|CityLights=1.11.7|EVEManager=1.11.7|PartFX=1.11.7|PQSManager=1.11.7|ShaderLoader=1.11.7|Terrain=1.11.7|TextureConfig=1.11.7|Utils=1.11.7|_BuildManager=1.11.7|FerramAerospaceResearch.Base=0.16.1|ModularFlightIntegrator=1.2.10|FerramAerospaceResearch=0.16.1|ferramGraph=1.3.0|Firespitter=7.3.7660|HangerExtenderExtended=3.6.1|KerbalChangelog=1.4.2|0_MultipleModuleInPartAPI=1.0.0|KSPCommunityFixes=1.41.1|Kerbalism=3.43.0|KerbalJointReinforcement=3.8.7|Renamer=1.7.0|HyperEdit=1.5.9|Kopernicus.Parser=1.0.0|SharpDX=4.2.0|SharpDX.DXGI=4.2.0|SharpDX.Direct3D11=4.2.0|KSPTextureLoader=1.0.36|Kopernicus=1.12.247|ICSharpCode.SharpZipLib=0.86.0|kOS.Safe=1.6.0|kOS=1.6.0|KSCSwitcher=2.2.0|FerramAerospaceResearch.KspTests=1.0.0|FerramAerospaceResearch.KspTests.MechJeb=1.0.0|FerramAerospaceResearch.KspTests.RP1=1.0.0|KspTest.AtmosphereAutopilot=0.1.0|KspTest=0.1.0|KspTest.Far=0.1.0|KspTest.MechJeb=0.1.0|KspTest.RP1=0.1.0|KspTest.Trajectories=0.1.0|KspTest.Trajectories.MechJeb=0.1.0|KspTest.Trajectories.RP1=0.1.0|KspTest.WaypointManager=0.1.0|KspTest.WaypointManager.RP1=0.1.0|KSPTextureLoader.Burst=0.0.0|KSPUITest=0.0.0|KSPUITest.MechJeb=0.0.0|KSPUITest.RP1=0.0.0|KSPUITest.Tests.MechJeb=0.0.0|KSPUITest.Tests.RP1=0.0.0|KSPUITest.Tests.Stock=0.0.0|KSPWheel=0.0.0|alglib=1.0.0|MechJeb2=2.16.0|MechJebKos=1.0.0|MechJebLib=1.0.0|MechJebLibBindings=1.0.0|Grass=0.0.0|ParallaxQualityLibrary=1.0.0|ParallaxOptimized=1.0.0|ParaSoft=1.1.0|PatchManager=0.0.17|PlanetShine=0.2.6|ROUtils=1.2.0|ProceduralFairings=6.8.0|ProceduralParts=2.99.0|QuickExit=2.2.0|QuickStart=2.2.1|RCSBuildAid=1.0.6|RCSBuildAidToolbar=1.0.6|RealAntennas=2.12.0|RealChute=1.4.9059|RealFuels=15.9.0|RealHeat=5.1.0|RealismOverhaul=18.0.0|ROInstallChecker=1.1.0|RealSolarSystem=20.1.3|RetractableLiftingSurface=0.2.1|ROLib=2.0.0|ROEngines=2.16.0|ROHeatshields=1.3.0|RP0=3.0.0|CC_RP0=1.11.0|ClearInputLocks=1.0.0|RP0InstallChecker=1.0.0|RSSTimeFormatter=1.12.0|scatterer=0.908.0|Telecom=1.0.0|SmokeScreen=2.8.14|KSP_Log=1.2.0|ButtonManager=1.0.2|KSP_ColorPicker=1.1.1|KSP_PartHighlighter=1.1.1|SpaceTuxUtility=1.0.2|VesselModuleSave=1.0.2|KSPSteamCtrlr=0.0.1|StagedAnimation=1.0.0|StockAlarmClockDisabler=1.0.0|SXTContinued=0.3.31|TestFlightAPI=2.2.0|TestFlight=2.2.0|TestFlightContracts=2.2.0|TestFlightCore=2.2.0|TextureReplacer=4.5.3|TimeControl=2.12.0|Trajectories=2.4.5|KerbalAlarmClock=3.14.2|TransferWindowPlanner=1.9.1|Waterfall=0.11.0|WaypointManager=2.8.4|RcsInputPerStep=0.0.0
+PART
+{
+	part = proceduralTankLiquid_4000000001
+	partName = Part
+	persistentId = 3412391457
+	pos = 0.124082923,6.3336792,0.111085103
+	attPos = 0,0,0
+	attPos0 = 0.124082923,6.3336792,-0.016415447
+	rot = 0.707106829,0,0,0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0.707106769,0,0,0.707106769
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 10011.1748
+	modMass = 2.30565143
+	modSize = 0,0,0
+	link = proceduralTankLiquid_4000000002
+	link = proceduralTankLiquid_4000000003
+	link = proceduralTankLiquid_4000000006
+	link = B9.Aero.Wing.Procedural.TypeA_4000000007
+	link = B9.Aero.Wing.Procedural.TypeA_4000000008
+	link = B9.Aero.Wing.Procedural.TypeA_4000000009
+	link = B9.Aero.Wing.Procedural.TypeA_4000000010
+	link = B9.Aero.Wing.Procedural.TypeA_4000000011
+	link = B9.Aero.Wing.Procedural.TypeA_4000000012
+	link = B9.Aero.Wing.Procedural.TypeA_4000000013
+	link = B9.Aero.Wing.Procedural.TypeA_4000000014
+	link = B9.Aero.Wing.Procedural.TypeA_4000000015
+	link = B9.Aero.Wing.Procedural.TypeA_4000000016
+	link = B9.Aero.Wing.Procedural.TypeA_4000000019
+	link = B9.Aero.Wing.Procedural.TypeA_4000000020
+	link = B9.Aero.Wing.Procedural.TypeA_4000000021
+	link = B9.Aero.Wing.Procedural.TypeA_4000000022
+	link = B9.Aero.Wing.Procedural.TypeA_4000000023
+	link = B9.Aero.Wing.Procedural.TypeA_4000000024
+	link = B9.Aero.Wing.Procedural.TypeA_4000000025
+	link = B9.Aero.Wing.Procedural.TypeA_4000000026
+	link = KF-ALG-Small_4000000027
+	link = probeCoreOcto2_4000000030
+	link = proceduralTankLiquid_4000000031
+	attN = top,Null_0_0|27.8125|0_0|1|0_0|27.8125|0_0|1|0
+	attN = bottom,Null_0_0|-27.8125|0_0|-1|0_0|-27.8125|0_0|-1|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ProceduralPart
+		isEnabled = True
+		density = 0.300000012
+		forceLegacyTextures = False
+		textureSet = Original
+		capTextureIndex = 0
+		shapeName = Spine
+		moduleCost = 0
+		moduleMass = 0
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeCylinder
+		isEnabled = False
+		diameter = 3.76000023
+		length = 27.0000019
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeCone
+		isEnabled = False
+		topDiameter = 1
+		bottomDiameter = 1.25
+		length = 0.5
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapePill
+		isEnabled = False
+		diameter = 1
+		length = 0.75
+		fillet = 0.25
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeBezierCone
+		isEnabled = False
+		selectedShape = Round1
+		topDiameter = 1
+		bottomDiameter = 1.25
+		length = 0.5
+		offset = 0
+		shapePoints = (0.400000006, 0.00100000005, 1, 0.600000024)
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapePolygon
+		isEnabled = False
+		cornerCount = 8
+		diameter = 1
+		length = 0.75
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowCylinder
+		isEnabled = False
+		innerDiameter = 0.5
+		outerDiameter = 1
+		length = 0.75
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowCone
+		isEnabled = False
+		topInnerDiameter = 0.5
+		topOuterDiameter = 1
+		bottomInnerDiameter = 0.5
+		bottomOuterDiameter = 1.25
+		length = 0.5
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowPill
+		isEnabled = False
+		innerDiameter = 0.5
+		outerDiameter = 1
+		length = 0.75
+		fillet = 0.25
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowTruss
+		isEnabled = False
+		topDiameter = 1
+		bottomDiameter = 1.25
+		length = 0.5
+		rodDiameter = 0.125
+		nbRods = 12
+		tiltAngle = 10
+		offsetAngle = 0
+		symmetryRods = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeSpine
+		sectionPoints = 48
+		isEnabled = True
+		length = 55.625
+		hScale = 1
+		vScale = 1
+		airfoil = False
+		shellMode = False
+		shellThickness = 0.0120000001
+		handleVisOpt = Active
+		requireSelectToDrag = True
+		selectedNode = 0
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 00
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.99284,0.57382
+			v = 0.97183,0.71250
+			v = 0.93842,0.83159
+			v = 0.89488,0.92296
+			v = 0.84418,0.98041
+			v = 0.78976,1.00000
+			v = -0.78976,1.00000
+			v = -0.84418,0.98041
+			v = -0.89488,0.92296
+			v = -0.93842,0.83159
+			v = -0.97183,0.71250
+			v = -0.99284,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.98754,-0.25882
+			v = -0.95101,-0.50000
+			v = -0.89291,-0.70711
+			v = -0.81718,-0.86603
+			v = -0.72900,-0.96593
+			v = -0.63437,-1.00000
+			v = 0.63437,-1.00000
+			v = 0.72900,-0.96593
+			v = 0.81718,-0.86603
+			v = 0.89291,-0.70711
+			v = 0.95101,-0.50000
+			v = 0.98754,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 06
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.99266,0.57382
+			v = 0.97114,0.71250
+			v = 0.93692,0.83159
+			v = 0.89231,0.92296
+			v = 0.84036,0.98041
+			v = 0.78462,1.00000
+			v = -0.78462,1.00000
+			v = -0.84036,0.98041
+			v = -0.89231,0.92296
+			v = -0.93692,0.83159
+			v = -0.97114,0.71250
+			v = -0.99266,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.98724,-0.25882
+			v = -0.94982,-0.50000
+			v = -0.89029,-0.70711
+			v = -0.81271,-0.86603
+			v = -0.72237,-0.96593
+			v = -0.62542,-1.00000
+			v = 0.62542,-1.00000
+			v = 0.72237,-0.96593
+			v = 0.81271,-0.86603
+			v = 0.89029,-0.70711
+			v = 0.94982,-0.50000
+			v = 0.98724,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 07
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.99369,0.57382
+			v = 0.97518,0.71250
+			v = 0.94575,0.83159
+			v = 0.90738,0.92296
+			v = 0.86271,0.98041
+			v = 0.81476,1.00000
+			v = -0.81476,1.00000
+			v = -0.86271,0.98041
+			v = -0.90738,0.92296
+			v = -0.94575,0.83159
+			v = -0.97518,0.71250
+			v = -0.99369,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.98902,-0.25882
+			v = -0.95684,-0.50000
+			v = -0.90564,-0.70711
+			v = -0.83892,-0.86603
+			v = -0.76123,-0.96593
+			v = -0.67785,-1.00000
+			v = 0.67785,-1.00000
+			v = 0.76123,-0.96593
+			v = 0.83892,-0.86603
+			v = 0.90564,-0.70711
+			v = 0.95684,-0.50000
+			v = 0.98902,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 08
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98765,0.57382
+			v = 0.95145,0.71250
+			v = 0.89386,0.83159
+			v = 0.81882,0.92296
+			v = 0.73142,0.98041
+			v = 0.63763,1.00000
+			v = -0.63763,1.00000
+			v = -0.73142,0.98041
+			v = -0.81882,0.92296
+			v = -0.89386,0.83159
+			v = -0.95145,0.71250
+			v = -0.98765,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.97853,-0.25882
+			v = -0.91557,-0.50000
+			v = -0.81542,-0.70711
+			v = -0.68490,-0.86603
+			v = -0.53290,-0.96593
+			v = -0.36979,-1.00000
+			v = 0.36979,-1.00000
+			v = 0.53290,-0.96593
+			v = 0.68490,-0.86603
+			v = 0.81542,-0.70711
+			v = 0.91557,-0.50000
+			v = 0.97853,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 09
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98377,0.57382
+			v = 0.93619,0.71250
+			v = 0.86051,0.83159
+			v = 0.76188,0.92296
+			v = 0.64701,0.98041
+			v = 0.52375,1.00000
+			v = -0.52375,1.00000
+			v = -0.64701,0.98041
+			v = -0.76188,0.92296
+			v = -0.86051,0.83159
+			v = -0.93619,0.71250
+			v = -0.98377,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.97178,-0.25882
+			v = -0.88903,-0.50000
+			v = -0.75741,-0.70711
+			v = -0.58587,-0.86603
+			v = -0.38611,-0.96593
+			v = -0.17174,-1.00000
+			v = 0.17174,-1.00000
+			v = 0.38611,-0.96593
+			v = 0.58587,-0.86603
+			v = 0.75741,-0.70711
+			v = 0.88903,-0.50000
+			v = 0.97178,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 10
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98465,0.57382
+			v = 0.93964,0.71250
+			v = 0.86804,0.83159
+			v = 0.77472,0.92296
+			v = 0.66606,0.98041
+			v = 0.54945,1.00000
+			v = -0.54945,1.00000
+			v = -0.66606,0.98041
+			v = -0.77472,0.92296
+			v = -0.86804,0.83159
+			v = -0.93964,0.71250
+			v = -0.98465,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.97330,-0.25882
+			v = -0.89502,-0.50000
+			v = -0.77050,-0.70711
+			v = -0.60821,-0.86603
+			v = -0.41923,-0.96593
+			v = -0.21643,-1.00000
+			v = 0.21643,-1.00000
+			v = 0.41923,-0.96593
+			v = 0.60821,-0.86603
+			v = 0.77050,-0.70711
+			v = 0.89502,-0.50000
+			v = 0.97330,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 15
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98451,0.57382
+			v = 0.93910,0.71250
+			v = 0.86686,0.83159
+			v = 0.77272,0.92296
+			v = 0.66309,0.98041
+			v = 0.54544,1.00000
+			v = -0.54544,1.00000
+			v = -0.66309,0.98041
+			v = -0.77272,0.92296
+			v = -0.86686,0.83159
+			v = -0.93910,0.71250
+			v = -0.98451,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.97306,-0.25882
+			v = -0.89409,-0.50000
+			v = -0.76845,-0.70711
+			v = -0.60473,-0.86603
+			v = -0.41406,-0.96593
+			v = -0.20945,-1.00000
+			v = 0.20945,-1.00000
+			v = 0.41406,-0.96593
+			v = 0.60473,-0.86603
+			v = 0.76845,-0.70711
+			v = 0.89409,-0.50000
+			v = 0.97306,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 16
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98414,0.57382
+			v = 0.93765,0.71250
+			v = 0.86369,0.83159
+			v = 0.76731,0.92296
+			v = 0.65506,0.98041
+			v = 0.53461,1.00000
+			v = -0.53461,1.00000
+			v = -0.65506,0.98041
+			v = -0.76731,0.92296
+			v = -0.86369,0.83159
+			v = -0.93765,0.71250
+			v = -0.98414,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.97242,-0.25882
+			v = -0.89156,-0.50000
+			v = -0.76294,-0.70711
+			v = -0.59531,-0.86603
+			v = -0.40011,-0.96593
+			v = -0.19063,-1.00000
+			v = 0.19063,-1.00000
+			v = 0.40011,-0.96593
+			v = 0.59531,-0.86603
+			v = 0.76294,-0.70711
+			v = 0.89156,-0.50000
+			v = 0.97242,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 17
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98455,0.57382
+			v = 0.93926,0.71250
+			v = 0.86722,0.83159
+			v = 0.77333,0.92296
+			v = 0.66400,0.98041
+			v = 0.54667,1.00000
+			v = -0.54667,1.00000
+			v = -0.66400,0.98041
+			v = -0.77333,0.92296
+			v = -0.86722,0.83159
+			v = -0.93926,0.71250
+			v = -0.98455,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.97314,-0.25882
+			v = -0.89437,-0.50000
+			v = -0.76908,-0.70711
+			v = -0.60580,-0.86603
+			v = -0.41565,-0.96593
+			v = -0.21159,-1.00000
+			v = 0.21159,-1.00000
+			v = 0.41565,-0.96593
+			v = 0.60580,-0.86603
+			v = 0.76908,-0.70711
+			v = 0.89437,-0.50000
+			v = 0.97314,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 18
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98405,0.57382
+			v = 0.93730,0.71250
+			v = 0.86293,0.83159
+			v = 0.76601,0.92296
+			v = 0.65314,0.98041
+			v = 0.53202,1.00000
+			v = -0.53202,1.00000
+			v = -0.65314,0.98041
+			v = -0.76601,0.92296
+			v = -0.86293,0.83159
+			v = -0.93730,0.71250
+			v = -0.98405,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.97227,-0.25882
+			v = -0.89096,-0.50000
+			v = -0.76162,-0.70711
+			v = -0.59306,-0.86603
+			v = -0.39677,-0.96593
+			v = -0.18612,-1.00000
+			v = 0.18612,-1.00000
+			v = 0.39677,-0.96593
+			v = 0.59306,-0.86603
+			v = 0.76162,-0.70711
+			v = 0.89096,-0.50000
+			v = 0.97227,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 19
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98347,0.57382
+			v = 0.93500,0.71250
+			v = 0.85791,0.83159
+			v = 0.75743,0.92296
+			v = 0.64042,0.98041
+			v = 0.51486,1.00000
+			v = -0.51486,1.00000
+			v = -0.64042,0.98041
+			v = -0.75743,0.92296
+			v = -0.85791,0.83159
+			v = -0.93500,0.71250
+			v = -0.98347,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.97125,-0.25882
+			v = -0.88696,-0.50000
+			v = -0.75288,-0.70711
+			v = -0.57814,-0.86603
+			v = -0.37465,-0.96593
+			v = -0.15628,-1.00000
+			v = 0.15628,-1.00000
+			v = 0.37465,-0.96593
+			v = 0.57814,-0.86603
+			v = 0.75288,-0.70711
+			v = 0.88696,-0.50000
+			v = 0.97125,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 20
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98543,0.57382
+			v = 0.94270,0.71250
+			v = 0.87472,0.83159
+			v = 0.78614,0.92296
+			v = 0.68298,0.98041
+			v = 0.57228,1.00000
+			v = -0.57228,1.00000
+			v = -0.68298,0.98041
+			v = -0.78614,0.92296
+			v = -0.87472,0.83159
+			v = -0.94270,0.71250
+			v = -0.98543,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.97465,-0.25882
+			v = -0.90034,-0.50000
+			v = -0.78213,-0.70711
+			v = -0.62807,-0.86603
+			v = -0.44866,-0.96593
+			v = -0.25613,-1.00000
+			v = 0.25613,-1.00000
+			v = 0.44866,-0.96593
+			v = 0.62807,-0.86603
+			v = 0.78213,-0.70711
+			v = 0.90034,-0.50000
+			v = 0.97465,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 21
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98620,0.57382
+			v = 0.94574,0.71250
+			v = 0.88138,0.83159
+			v = 0.79751,0.92296
+			v = 0.69984,0.98041
+			v = 0.59502,1.00000
+			v = -0.59502,1.00000
+			v = -0.69984,0.98041
+			v = -0.79751,0.92296
+			v = -0.88138,0.83159
+			v = -0.94574,0.71250
+			v = -0.98620,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.97600,-0.25882
+			v = -0.90564,-0.50000
+			v = -0.79371,-0.70711
+			v = -0.64784,-0.86603
+			v = -0.47797,-0.96593
+			v = -0.29568,-1.00000
+			v = 0.29568,-1.00000
+			v = 0.47797,-0.96593
+			v = 0.64784,-0.86603
+			v = 0.79371,-0.70711
+			v = 0.90564,-0.50000
+			v = 0.97600,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 22
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98698,0.57382
+			v = 0.94881,0.71250
+			v = 0.88808,0.83159
+			v = 0.80894,0.92296
+			v = 0.71678,0.98041
+			v = 0.61788,1.00000
+			v = -0.61788,1.00000
+			v = -0.71678,0.98041
+			v = -0.80894,0.92296
+			v = -0.88808,0.83159
+			v = -0.94881,0.71250
+			v = -0.98698,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.97736,-0.25882
+			v = -0.91097,-0.50000
+			v = -0.80535,-0.70711
+			v = -0.66772,-0.86603
+			v = -0.50744,-0.96593
+			v = -0.33544,-1.00000
+			v = 0.33544,-1.00000
+			v = 0.50744,-0.96593
+			v = 0.66772,-0.86603
+			v = 0.80535,-0.70711
+			v = 0.91097,-0.50000
+			v = 0.97736,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 23
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98749,0.57382
+			v = 0.95083,0.71250
+			v = 0.89250,0.83159
+			v = 0.81648,0.92296
+			v = 0.72796,0.98041
+			v = 0.63296,1.00000
+			v = -0.63296,1.00000
+			v = -0.72796,0.98041
+			v = -0.81648,0.92296
+			v = -0.89250,0.83159
+			v = -0.95083,0.71250
+			v = -0.98749,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.97825,-0.25882
+			v = -0.91448,-0.50000
+			v = -0.81304,-0.70711
+			v = -0.68083,-0.86603
+			v = -0.52688,-0.96593
+			v = -0.36167,-1.00000
+			v = 0.36167,-1.00000
+			v = 0.52688,-0.96593
+			v = 0.68083,-0.86603
+			v = 0.81304,-0.70711
+			v = 0.91448,-0.50000
+			v = 0.97825,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 24
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98736,0.57382
+			v = 0.95030,0.71250
+			v = 0.89136,0.83159
+			v = 0.81453,0.92296
+			v = 0.72507,0.98041
+			v = 0.62907,1.00000
+			v = -0.62907,1.00000
+			v = -0.72507,0.98041
+			v = -0.81453,0.92296
+			v = -0.89136,0.83159
+			v = -0.95030,0.71250
+			v = -0.98736,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.97802,-0.25882
+			v = -0.91357,-0.50000
+			v = -0.81105,-0.70711
+			v = -0.67745,-0.86603
+			v = -0.52186,-0.96593
+			v = -0.35490,-1.00000
+			v = 0.35490,-1.00000
+			v = 0.52186,-0.96593
+			v = 0.67745,-0.86603
+			v = 0.81105,-0.70711
+			v = 0.91357,-0.50000
+			v = 0.97802,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 25
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98823,0.57382
+			v = 0.95373,0.71250
+			v = 0.89885,0.83159
+			v = 0.82732,0.92296
+			v = 0.74403,0.98041
+			v = 0.65465,1.00000
+			v = -0.65465,1.00000
+			v = -0.74403,0.98041
+			v = -0.82732,0.92296
+			v = -0.89885,0.83159
+			v = -0.95373,0.71250
+			v = -0.98823,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.97953,-0.25882
+			v = -0.91953,-0.50000
+			v = -0.82408,-0.70711
+			v = -0.69969,-0.86603
+			v = -0.55484,-0.96593
+			v = -0.39939,-1.00000
+			v = 0.39939,-1.00000
+			v = 0.55484,-0.96593
+			v = 0.69969,-0.86603
+			v = 0.82408,-0.70711
+			v = 0.91953,-0.50000
+			v = 0.97953,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 26
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98869,0.57382
+			v = 0.95552,0.71250
+			v = 0.90276,0.83159
+			v = 0.83400,0.92296
+			v = 0.75393,0.98041
+			v = 0.66801,1.00000
+			v = -0.66801,1.00000
+			v = -0.75393,0.98041
+			v = -0.83400,0.92296
+			v = -0.90276,0.83159
+			v = -0.95552,0.71250
+			v = -0.98869,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.98033,-0.25882
+			v = -0.92265,-0.50000
+			v = -0.83089,-0.70711
+			v = -0.71131,-0.86603
+			v = -0.57206,-0.96593
+			v = -0.42262,-1.00000
+			v = 0.42262,-1.00000
+			v = 0.57206,-0.96593
+			v = 0.71131,-0.86603
+			v = 0.83089,-0.70711
+			v = 0.92265,-0.50000
+			v = 0.98033,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 27
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98928,0.57382
+			v = 0.95786,0.71250
+			v = 0.90788,0.83159
+			v = 0.84275,0.92296
+			v = 0.76690,0.98041
+			v = 0.68550,1.00000
+			v = -0.68550,1.00000
+			v = -0.76690,0.98041
+			v = -0.84275,0.92296
+			v = -0.90788,0.83159
+			v = -0.95786,0.71250
+			v = -0.98928,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.98136,-0.25882
+			v = -0.92672,-0.50000
+			v = -0.83980,-0.70711
+			v = -0.72652,-0.86603
+			v = -0.59460,-0.96593
+			v = -0.45304,-1.00000
+			v = 0.45304,-1.00000
+			v = 0.59460,-0.96593
+			v = 0.72652,-0.86603
+			v = 0.83980,-0.70711
+			v = 0.92672,-0.50000
+			v = 0.98136,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 28
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98861,0.57382
+			v = 0.95523,0.71250
+			v = 0.90213,0.83159
+			v = 0.83292,0.92296
+			v = 0.75233,0.98041
+			v = 0.66584,1.00000
+			v = -0.66584,1.00000
+			v = -0.75233,0.98041
+			v = -0.83292,0.92296
+			v = -0.90213,0.83159
+			v = -0.95523,0.71250
+			v = -0.98861,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.98020,-0.25882
+			v = -0.92214,-0.50000
+			v = -0.82979,-0.70711
+			v = -0.70943,-0.86603
+			v = -0.56927,-0.96593
+			v = -0.41885,-1.00000
+			v = 0.41885,-1.00000
+			v = 0.56927,-0.96593
+			v = 0.70943,-0.86603
+			v = 0.82979,-0.70711
+			v = 0.92214,-0.50000
+			v = 0.98020,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 29
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98981,0.57382
+			v = 0.95994,0.71250
+			v = 0.91243,0.83159
+			v = 0.85051,0.92296
+			v = 0.77840,0.98041
+			v = 0.70102,1.00000
+			v = -0.70102,1.00000
+			v = -0.77840,0.98041
+			v = -0.85051,0.92296
+			v = -0.91243,0.83159
+			v = -0.95994,0.71250
+			v = -0.98981,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.98228,-0.25882
+			v = -0.93034,-0.50000
+			v = -0.84770,-0.70711
+			v = -0.74001,-0.86603
+			v = -0.61461,-0.96593
+			v = -0.48003,-1.00000
+			v = 0.48003,-1.00000
+			v = 0.61461,-0.96593
+			v = 0.74001,-0.86603
+			v = 0.84770,-0.70711
+			v = 0.93034,-0.50000
+			v = 0.98228,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 30
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98913,0.57382
+			v = 0.95727,0.71250
+			v = 0.90659,0.83159
+			v = 0.84054,0.92296
+			v = 0.76362,0.98041
+			v = 0.68108,1.00000
+			v = -0.68108,1.00000
+			v = -0.76362,0.98041
+			v = -0.84054,0.92296
+			v = -0.90659,0.83159
+			v = -0.95727,0.71250
+			v = -0.98913,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.98110,-0.25882
+			v = -0.92569,-0.50000
+			v = -0.83755,-0.70711
+			v = -0.72268,-0.86603
+			v = -0.58891,-0.96593
+			v = -0.44536,-1.00000
+			v = 0.44536,-1.00000
+			v = 0.58891,-0.96593
+			v = 0.72268,-0.86603
+			v = 0.83755,-0.70711
+			v = 0.92569,-0.50000
+			v = 0.98110,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 31
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98913,0.57382
+			v = 0.95727,0.71250
+			v = 0.90659,0.83159
+			v = 0.84054,0.92296
+			v = 0.76362,0.98041
+			v = 0.68108,1.00000
+			v = -0.68108,1.00000
+			v = -0.76362,0.98041
+			v = -0.84054,0.92296
+			v = -0.90659,0.83159
+			v = -0.95727,0.71250
+			v = -0.98913,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.98110,-0.25882
+			v = -0.92569,-0.50000
+			v = -0.83755,-0.70711
+			v = -0.72268,-0.86603
+			v = -0.58891,-0.96593
+			v = -0.44536,-1.00000
+			v = 0.44536,-1.00000
+			v = 0.58891,-0.96593
+			v = 0.72268,-0.86603
+			v = 0.83755,-0.70711
+			v = 0.92569,-0.50000
+			v = 0.98110,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 32
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98904,0.57382
+			v = 0.95691,0.71250
+			v = 0.90581,0.83159
+			v = 0.83920,0.92296
+			v = 0.76164,0.98041
+			v = 0.67840,1.00000
+			v = -0.67840,1.00000
+			v = -0.76164,0.98041
+			v = -0.83920,0.92296
+			v = -0.90581,0.83159
+			v = -0.95691,0.71250
+			v = -0.98904,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.98094,-0.25882
+			v = -0.92507,-0.50000
+			v = -0.83618,-0.70711
+			v = -0.72035,-0.86603
+			v = -0.58546,-0.96593
+			v = -0.44070,-1.00000
+			v = 0.44070,-1.00000
+			v = 0.58546,-0.96593
+			v = 0.72035,-0.86603
+			v = 0.83618,-0.70711
+			v = 0.92507,-0.50000
+			v = 0.98094,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 33
+			v = 1.00000,0.00000
+			v = 1.00000,0.42500
+			v = 0.98442,0.57382
+			v = 0.93874,0.71250
+			v = 0.86607,0.83159
+			v = 0.77136,0.92296
+			v = 0.66108,0.98041
+			v = 0.54273,1.00000
+			v = -0.54273,1.00000
+			v = -0.66108,0.98041
+			v = -0.77136,0.92296
+			v = -0.86607,0.83159
+			v = -0.93874,0.71250
+			v = -0.98442,0.57382
+			v = -1.00000,0.42500
+			v = -1.00000,0.00000
+			v = -0.97290,-0.25882
+			v = -0.89346,-0.50000
+			v = -0.76708,-0.70711
+			v = -0.60237,-0.86603
+			v = -0.41057,-0.96593
+			v = -0.20475,-1.00000
+			v = 0.20475,-1.00000
+			v = 0.41057,-0.96593
+			v = 0.60237,-0.86603
+			v = 0.76708,-0.70711
+			v = 0.89346,-0.50000
+			v = 0.97290,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 34
+			v = 1.00000,0.00000
+			v = 1.00000,0.60745
+			v = 0.98041,0.70905
+			v = 0.92296,0.80372
+			v = 0.83159,0.88502
+			v = 0.71250,0.94741
+			v = 0.57382,0.98662
+			v = 0.42500,1.00000
+			v = -0.42500,1.00000
+			v = -0.57382,0.98662
+			v = -0.71250,0.94741
+			v = -0.83159,0.88502
+			v = -0.92296,0.80372
+			v = -0.98041,0.70905
+			v = -1.00000,0.60745
+			v = -1.00000,-0.31730
+			v = -0.96593,-0.49399
+			v = -0.86603,-0.65865
+			v = -0.70711,-0.80004
+			v = -0.50000,-0.90854
+			v = -0.25882,-0.97674
+			v = -0.00000,-1.00000
+			v = 0.25882,-0.97674
+			v = 0.50000,-0.90854
+			v = 0.70711,-0.80004
+			v = 0.86603,-0.65865
+			v = 0.96593,-0.49399
+			v = 1.00000,-0.31730
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000001 35
+			v = 1.00000,0.00000
+			v = 1.00000,0.70627
+			v = 0.98041,0.78229
+			v = 0.92296,0.85313
+			v = 0.83159,0.91397
+			v = 0.71250,0.96065
+			v = 0.57382,0.98999
+			v = 0.42500,1.00000
+			v = -0.42500,1.00000
+			v = -0.57382,0.98999
+			v = -0.71250,0.96065
+			v = -0.83159,0.91397
+			v = -0.92296,0.85313
+			v = -0.98041,0.78229
+			v = -1.00000,0.70627
+			v = -1.00000,-0.48916
+			v = -0.96593,-0.62137
+			v = -0.86603,-0.74458
+			v = -0.70711,-0.85038
+			v = -0.50000,-0.93156
+			v = -0.25882,-0.98259
+			v = -0.00000,-1.00000
+			v = 0.25882,-0.98259
+			v = 0.50000,-0.93156
+			v = 0.70711,-0.85038
+			v = 0.86603,-0.74458
+			v = 0.96593,-0.62137
+			v = 1.00000,-0.48916
+		}
+		SPINE_NODE
+		{
+			position = 0
+			sizeH = 1.3210001
+			sizeV = 0
+			offsetV = 1.30800009
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 00
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.0500000007
+			sizeH = 1.62500012
+			sizeV = 0.5
+			offsetV = 1.20000005
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 06
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.124554999
+			sizeH = 1.85188997
+			sizeV = 0.596587002
+			offsetV = 0.795449018
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 07
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.312278003
+			sizeH = 2.20885992
+			sizeV = 1.39204001
+			offsetV = 0.397724003
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 08
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.50800699
+			sizeH = 2.58104992
+			sizeV = 2.13776994
+			offsetV = 0.0248578005
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 09
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.593415976
+			sizeH = 2.72824001
+			sizeV = 2.13776994
+			offsetV = -0.0248578005
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 10
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.65200001
+			sizeH = 2.625
+			sizeV = 2.08800006
+			offsetV = -0.0500000007
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 15
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.699288011
+			sizeH = 2.64126992
+			sizeV = 2.13776994
+			offsetV = -0.0248578005
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 16
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.709074974
+			sizeH = 2.71149993
+			sizeV = 2.13776994
+			offsetV = -0.0248578005
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 17
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.802491009
+			sizeH = 2.68773007
+			sizeV = 2.18747997
+			offsetV = 0
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 18
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.848753989
+			sizeH = 2.59264994
+			sizeV = 2.18747997
+			offsetV = 0
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 19
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.871886015
+			sizeH = 2.53968
+			sizeV = 1.88918996
+			offsetV = 0.198862001
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 20
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.883451998
+			sizeH = 2.47054005
+			sizeV = 1.74003994
+			offsetV = 0.27343601
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 21
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.894128025
+			sizeH = 2.39389992
+			sizeV = 1.59089994
+			offsetV = 0.397724003
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 22
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.901246011
+			sizeH = 2.33650994
+			sizeV = 1.49146998
+			offsetV = 0.447439998
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 23
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.905694008
+			sizeH = 2.23492002
+			sizeV = 1.44175005
+			offsetV = 0.472297996
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 24
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.918148994
+			sizeH = 2.23492002
+			sizeV = 1.34231997
+			offsetV = 0.571729004
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 25
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.927936018
+			sizeH = 2.06654
+			sizeV = 1.19316995
+			offsetV = 0.646301985
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 26
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.946618974
+			sizeH = 1.72697997
+			sizeV = 0.944595993
+			offsetV = 0.770591021
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 27
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.950178027
+			sizeH = 1.62539995
+			sizeV = 0.944595993
+			offsetV = 0.770591021
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 28
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.954626024
+			sizeH = 1.62539995
+			sizeV = 0.845164001
+			offsetV = 0.820307016
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 29
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.956405997
+			sizeH = 1.52381003
+			sizeV = 0.845164001
+			offsetV = 0.820307016
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 30
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.958185017
+			sizeH = 1.52381003
+			sizeV = 0.845164001
+			offsetV = 0.820307016
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 31
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.962633014
+			sizeH = 1.42221999
+			sizeV = 0.795449018
+			offsetV = 0.894879997
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 32
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.983096004
+			sizeH = 0.812698007
+			sizeV = 0.646301985
+			offsetV = 0.969452977
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 33
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.992883027
+			sizeH = 0.347241014
+			sizeV = 0.508628011
+			offsetV = 1.00769997
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 34
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 1
+			sizeH = 0.0507936999
+			sizeV = 0.0994310975
+			offsetV = 0.994310975
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000001 35
+			slopeAbove = Linear
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleLiftingSurface
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = TankContentSwitcher
+		isEnabled = True
+		tankType = FARTestAirframe
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	RESOURCE
+	{
+		name = LiquidFuel
+		amount = 4161.0614
+		maxAmount = 4161.0614
+		flowState = True
+		isTweakable = True
+		hideFlow = False
+		isVisible = True
+		flowMode = Both
+	}
+}
+PART
+{
+	part = proceduralTankLiquid_4000000002
+	partName = Part
+	persistentId = 258479697
+	pos = 0.124082446,3.63367939,-13.9362264
+	attPos = 0,0,0
+	attPos0 = 0,-14.7599001,2.70000005
+	rot = 0.707106829,0,0,0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 10529.3809
+	modMass = 7.45871258
+	modSize = 0,0,0
+	link = turboFanEngine_4292873926
+	link = turboFanEngine_4292873210
+	link = turboFanEngine_4292871920
+	link = turboFanEngine_4292871448
+	link = turboFanEngine_4292872678
+	link = turboFanEngine_4292870966
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,4.12200022|0|0,0|0|-1,4.12200022|0|0
+	attN = top,Null_0_0|13.76003|0_0|1|0_0|13.76003|0_0|1|0
+	attN = bottom,Null_0_0|-13.76003|0_0|-1|0_0|-13.76003|0_0|-1|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ProceduralPart
+		isEnabled = True
+		density = 0.300000012
+		forceLegacyTextures = False
+		textureSet = Original
+		capTextureIndex = 0
+		shapeName = Spine
+		moduleCost = 0
+		moduleMass = 0
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeCylinder
+		isEnabled = False
+		diameter = 3.76000023
+		length = 27.0000019
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeCone
+		isEnabled = False
+		topDiameter = 1
+		bottomDiameter = 1.25
+		length = 0.5
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapePill
+		isEnabled = False
+		diameter = 1
+		length = 0.75
+		fillet = 0.25
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeBezierCone
+		isEnabled = False
+		selectedShape = Round1
+		topDiameter = 1
+		bottomDiameter = 1.25
+		length = 0.5
+		offset = 0
+		shapePoints = (0.400000006, 0.00100000005, 1, 0.600000024)
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapePolygon
+		isEnabled = False
+		cornerCount = 8
+		diameter = 1
+		length = 0.75
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowCylinder
+		isEnabled = False
+		innerDiameter = 0.5
+		outerDiameter = 1
+		length = 0.75
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowCone
+		isEnabled = False
+		topInnerDiameter = 0.5
+		topOuterDiameter = 1
+		bottomInnerDiameter = 0.5
+		bottomOuterDiameter = 1.25
+		length = 0.5
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowPill
+		isEnabled = False
+		innerDiameter = 0.5
+		outerDiameter = 1
+		length = 0.75
+		fillet = 0.25
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowTruss
+		isEnabled = False
+		topDiameter = 1
+		bottomDiameter = 1.25
+		length = 0.5
+		rodDiameter = 0.125
+		nbRods = 12
+		tiltAngle = 10
+		offsetAngle = 0
+		symmetryRods = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeSpine
+		sectionPoints = 48
+		isEnabled = True
+		length = 27.52005
+		hScale = 1
+		vScale = 1
+		airfoil = False
+		shellMode = False
+		shellThickness = 0.0500000007
+		handleVisOpt = Active
+		requireSelectToDrag = True
+		selectedNode = 0
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000002 00
+			v = 1.00000,0.00000
+			v = 1.00000,0.85000
+			v = 0.99886,0.88882
+			v = 0.99551,0.92500
+			v = 0.99019,0.95607
+			v = 0.98326,0.97990
+			v = 0.97519,0.99489
+			v = 0.96652,1.00000
+			v = -0.96652,1.00000
+			v = -0.97519,0.99489
+			v = -0.98326,0.97990
+			v = -0.99019,0.95607
+			v = -0.99551,0.92500
+			v = -0.99886,0.88882
+			v = -1.00000,0.85000
+			v = -1.00000,-0.85000
+			v = -0.99886,-0.88882
+			v = -0.99551,-0.92500
+			v = -0.99019,-0.95607
+			v = -0.98326,-0.97990
+			v = -0.97519,-0.99489
+			v = -0.96652,-1.00000
+			v = 0.96652,-1.00000
+			v = 0.97519,-0.99489
+			v = 0.98326,-0.97990
+			v = 0.99019,-0.95607
+			v = 0.99551,-0.92500
+			v = 0.99886,-0.88882
+			v = 1.00000,-0.85000
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000002 01
+			v = 1.00000,0.00000
+			v = 1.00000,0.85000
+			v = 0.99872,0.88882
+			v = 0.99495,0.92500
+			v = 0.98897,0.95607
+			v = 0.98117,0.97990
+			v = 0.97208,0.99489
+			v = 0.96234,1.00000
+			v = -0.96234,1.00000
+			v = -0.97208,0.99489
+			v = -0.98117,0.97990
+			v = -0.98897,0.95607
+			v = -0.99495,0.92500
+			v = -0.99872,0.88882
+			v = -1.00000,0.85000
+			v = -1.00000,-0.85000
+			v = -0.99872,-0.88882
+			v = -0.99495,-0.92500
+			v = -0.98897,-0.95607
+			v = -0.98117,-0.97990
+			v = -0.97208,-0.99489
+			v = -0.96234,-1.00000
+			v = 0.96234,-1.00000
+			v = 0.97208,-0.99489
+			v = 0.98117,-0.97990
+			v = 0.98897,-0.95607
+			v = 0.99495,-0.92500
+			v = 0.99872,-0.88882
+			v = 1.00000,-0.85000
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000002 02
+			v = 1.00000,0.00000
+			v = 1.00000,0.85000
+			v = 0.99872,0.88882
+			v = 0.99495,0.92500
+			v = 0.98897,0.95607
+			v = 0.98117,0.97990
+			v = 0.97208,0.99489
+			v = 0.96234,1.00000
+			v = -0.96234,1.00000
+			v = -0.97208,0.99489
+			v = -0.98117,0.97990
+			v = -0.98897,0.95607
+			v = -0.99495,0.92500
+			v = -0.99872,0.88882
+			v = -1.00000,0.85000
+			v = -1.00000,-0.85000
+			v = -0.99872,-0.88882
+			v = -0.99495,-0.92500
+			v = -0.98897,-0.95607
+			v = -0.98117,-0.97990
+			v = -0.97208,-0.99489
+			v = -0.96234,-1.00000
+			v = 0.96234,-1.00000
+			v = 0.97208,-0.99489
+			v = 0.98117,-0.97990
+			v = 0.98897,-0.95607
+			v = 0.99495,-0.92500
+			v = 0.99872,-0.88882
+			v = 1.00000,-0.85000
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000002 03
+			v = 1.00000,0.00000
+			v = 1.00000,0.85000
+			v = 0.99872,0.88882
+			v = 0.99495,0.92500
+			v = 0.98897,0.95607
+			v = 0.98117,0.97990
+			v = 0.97208,0.99489
+			v = 0.96234,1.00000
+			v = -0.96234,1.00000
+			v = -0.97208,0.99489
+			v = -0.98117,0.97990
+			v = -0.98897,0.95607
+			v = -0.99495,0.92500
+			v = -0.99872,0.88882
+			v = -1.00000,0.85000
+			v = -1.00000,-0.85000
+			v = -0.99872,-0.88882
+			v = -0.99495,-0.92500
+			v = -0.98897,-0.95607
+			v = -0.98117,-0.97990
+			v = -0.97208,-0.99489
+			v = -0.96234,-1.00000
+			v = 0.96234,-1.00000
+			v = 0.97208,-0.99489
+			v = 0.98117,-0.97990
+			v = 0.98897,-0.95607
+			v = 0.99495,-0.92500
+			v = 0.99872,-0.88882
+			v = 1.00000,-0.85000
+		}
+		SPINE_NODE
+		{
+			position = 0
+			sizeH = 8.244
+			sizeV = 1.84
+			offsetV = 0
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000002 00
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.05966558
+			sizeH = 9.16
+			sizeV = 2.3
+			offsetV = 0
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000002 01
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.9861576
+			sizeH = 9.16
+			sizeV = 2.3
+			offsetV = 0
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000002 02
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 1
+			sizeH = 9.16
+			sizeV = 2.3
+			offsetV = 0
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000002 03
+			slopeAbove = Linear
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleLiftingSurface
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = TankContentSwitcher
+		isEnabled = True
+		tankType = FARTestAirframe
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = proceduralTankLiquid_4000000003
+	partName = Part
+	persistentId = 1897820475
+	pos = 0.124082446,3.63367939,1.4238
+	attPos = 0,0,0
+	attPos0 = 0,-1.85985994,2.6500001
+	rot = 0.707106829,0,0,0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 9848.50098
+	modMass = -0.9472
+	modSize = 0,0,0
+	link = FARTest.XB70Intake_4000000040
+	link = FARTest.XB70Intake_4000000041
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,4.00500011|0|0,0|0|-1,4.00500011|0|0
+	attN = top,Null_0_0|1.8|0_0|1|0_0|1.8|0_0|1|0
+	attN = bottom,Null_0_0|-1.8|0_0|-1|0_0|-1.8|0_0|-1|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ProceduralPart
+		isEnabled = True
+		density = 0.300000012
+		forceLegacyTextures = False
+		textureSet = Original
+		capTextureIndex = 0
+		shapeName = Spine
+		moduleCost = 0
+		moduleMass = 0
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeCylinder
+		isEnabled = False
+		diameter = 3.76000023
+		length = 27.0000019
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeCone
+		isEnabled = False
+		topDiameter = 1
+		bottomDiameter = 1.25
+		length = 0.5
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapePill
+		isEnabled = False
+		diameter = 1
+		length = 0.75
+		fillet = 0.25
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeBezierCone
+		isEnabled = False
+		selectedShape = Round1
+		topDiameter = 1
+		bottomDiameter = 1.25
+		length = 0.5
+		offset = 0
+		shapePoints = (0.400000006, 0.00100000005, 1, 0.600000024)
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapePolygon
+		isEnabled = False
+		cornerCount = 8
+		diameter = 1
+		length = 0.75
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowCylinder
+		isEnabled = False
+		innerDiameter = 0.5
+		outerDiameter = 1
+		length = 0.75
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowCone
+		isEnabled = False
+		topInnerDiameter = 0.5
+		topOuterDiameter = 1
+		bottomInnerDiameter = 0.5
+		bottomOuterDiameter = 1.25
+		length = 0.5
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowPill
+		isEnabled = False
+		innerDiameter = 0.5
+		outerDiameter = 1
+		length = 0.75
+		fillet = 0.25
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowTruss
+		isEnabled = False
+		topDiameter = 1
+		bottomDiameter = 1.25
+		length = 0.5
+		rodDiameter = 0.125
+		nbRods = 12
+		tiltAngle = 10
+		offsetAngle = 0
+		symmetryRods = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeSpine
+		sectionPoints = 48
+		isEnabled = True
+		length = 3.6
+		hScale = 1
+		vScale = 1
+		airfoil = False
+		shellMode = False
+		shellThickness = 0.0500000007
+		handleVisOpt = Active
+		requireSelectToDrag = True
+		selectedNode = 0
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000003 00
+			v = 1.00000,0.00000
+			v = 1.00000,0.95000
+			v = 0.99964,0.96294
+			v = 0.99860,0.97500
+			v = 0.99693,0.98536
+			v = 0.99476,0.99330
+			v = 0.99223,0.99830
+			v = 0.98951,1.00000
+			v = -0.98951,1.00000
+			v = -0.99223,0.99830
+			v = -0.99476,0.99330
+			v = -0.99693,0.98536
+			v = -0.99860,0.97500
+			v = -0.99964,0.96294
+			v = -1.00000,0.95000
+			v = -1.00000,-0.95000
+			v = -0.99964,-0.96294
+			v = -0.99860,-0.97500
+			v = -0.99693,-0.98536
+			v = -0.99476,-0.99330
+			v = -0.99223,-0.99830
+			v = -0.98951,-1.00000
+			v = 0.98951,-1.00000
+			v = 0.99223,-0.99830
+			v = 0.99476,-0.99330
+			v = 0.99693,-0.98536
+			v = 0.99860,-0.97500
+			v = 0.99964,-0.96294
+			v = 1.00000,-0.95000
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000003 01
+			v = 1.00000,0.00000
+			v = 1.00000,0.95000
+			v = 0.99960,0.96294
+			v = 0.99842,0.97500
+			v = 0.99654,0.98536
+			v = 0.99410,0.99330
+			v = 0.99126,0.99830
+			v = 0.98820,1.00000
+			v = -0.98820,1.00000
+			v = -0.99126,0.99830
+			v = -0.99410,0.99330
+			v = -0.99654,0.98536
+			v = -0.99842,0.97500
+			v = -0.99960,0.96294
+			v = -1.00000,0.95000
+			v = -1.00000,-0.95000
+			v = -0.99960,-0.96294
+			v = -0.99842,-0.97500
+			v = -0.99654,-0.98536
+			v = -0.99410,-0.99330
+			v = -0.99126,-0.99830
+			v = -0.98820,-1.00000
+			v = 0.98820,-1.00000
+			v = 0.99126,-0.99830
+			v = 0.99410,-0.99330
+			v = 0.99654,-0.98536
+			v = 0.99842,-0.97500
+			v = 0.99960,-0.96294
+			v = 1.00000,-0.95000
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000003 02
+			v = 1.00000,0.00000
+			v = 1.00000,0.95000
+			v = 0.99960,0.96294
+			v = 0.99842,0.97500
+			v = 0.99654,0.98536
+			v = 0.99410,0.99330
+			v = 0.99126,0.99830
+			v = 0.98820,1.00000
+			v = -0.98820,1.00000
+			v = -0.99126,0.99830
+			v = -0.99410,0.99330
+			v = -0.99654,0.98536
+			v = -0.99842,0.97500
+			v = -0.99960,0.96294
+			v = -1.00000,0.95000
+			v = -1.00000,-0.95000
+			v = -0.99960,-0.96294
+			v = -0.99842,-0.97500
+			v = -0.99654,-0.98536
+			v = -0.99410,-0.99330
+			v = -0.99126,-0.99830
+			v = -0.98820,-1.00000
+			v = 0.98820,-1.00000
+			v = 0.99126,-0.99830
+			v = 0.99410,-0.99330
+			v = 0.99654,-0.98536
+			v = 0.99842,-0.97500
+			v = 0.99960,-0.96294
+			v = 1.00000,-0.95000
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000003 03
+			v = 1.00000,0.00000
+			v = 1.00000,0.95000
+			v = 0.99960,0.96294
+			v = 0.99842,0.97500
+			v = 0.99654,0.98536
+			v = 0.99410,0.99330
+			v = 0.99126,0.99830
+			v = 0.98820,1.00000
+			v = -0.98820,1.00000
+			v = -0.99126,0.99830
+			v = -0.99410,0.99330
+			v = -0.99654,0.98536
+			v = -0.99842,0.97500
+			v = -0.99960,0.96294
+			v = -1.00000,0.95000
+			v = -1.00000,-0.95000
+			v = -0.99960,-0.96294
+			v = -0.99842,-0.97500
+			v = -0.99654,-0.98536
+			v = -0.99410,-0.99330
+			v = -0.99126,-0.99830
+			v = -0.98820,-1.00000
+			v = 0.98820,-1.00000
+			v = 0.99126,-0.99830
+			v = 0.99410,-0.99330
+			v = 0.99654,-0.98536
+			v = 0.99842,-0.97500
+			v = 0.99960,-0.96294
+			v = 1.00000,-0.95000
+		}
+		SPINE_NODE
+		{
+			position = 0
+			sizeH = 9.16
+			sizeV = 2.3
+			offsetV = 0
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000003 00
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.05555556
+			sizeH = 9.16
+			sizeV = 2.3
+			offsetV = 0
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000003 01
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.9944444
+			sizeH = 4.38
+			sizeV = 1.65
+			offsetV = -0.325
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000003 02
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 1
+			sizeH = 4.38
+			sizeV = 1.65
+			offsetV = -0.325
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000003 03
+			slopeAbove = Linear
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleLiftingSurface
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = TankContentSwitcher
+		isEnabled = True
+		tankType = FARTestAirframe
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = proceduralTankLiquid_4000000006
+	partName = Part
+	persistentId = 1548085033
+	pos = 0.124083757,2.83367491,-8.82623482
+	attPos = 0,0,0
+	attPos0 = 0,-8.80986023,4
+	rot = 0.707106829,0,0,0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 9879.0791
+	modMass = -0.569702983
+	modSize = 0,0,0
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0.899999976|0|0,0|0|-1,0.899999976|0|0
+	attN = top,Null_0_0|13.25|-0.411999881_0|1|0_0|13.25|-0.411999881_0|1|0
+	attN = bottom,Null_0_0|-13.25|0_0|-1|0_0|-13.25|0_0|-1|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ProceduralPart
+		isEnabled = True
+		density = 0.300000012
+		forceLegacyTextures = False
+		textureSet = Original
+		capTextureIndex = 0
+		shapeName = Spine
+		moduleCost = 0
+		moduleMass = 0
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeCylinder
+		isEnabled = False
+		diameter = 3.76000023
+		length = 27.0000019
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeCone
+		isEnabled = False
+		topDiameter = 1
+		bottomDiameter = 1.25
+		length = 0.5
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapePill
+		isEnabled = False
+		diameter = 1
+		length = 0.75
+		fillet = 0.25
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeBezierCone
+		isEnabled = False
+		selectedShape = Round1
+		topDiameter = 1
+		bottomDiameter = 1.25
+		length = 0.5
+		offset = 0
+		shapePoints = (0.400000006, 0.00100000005, 1, 0.600000024)
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapePolygon
+		isEnabled = False
+		cornerCount = 8
+		diameter = 1
+		length = 0.75
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowCylinder
+		isEnabled = False
+		innerDiameter = 0.5
+		outerDiameter = 1
+		length = 0.75
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowCone
+		isEnabled = False
+		topInnerDiameter = 0.5
+		topOuterDiameter = 1
+		bottomInnerDiameter = 0.5
+		bottomOuterDiameter = 1.25
+		length = 0.5
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowPill
+		isEnabled = False
+		innerDiameter = 0.5
+		outerDiameter = 1
+		length = 0.75
+		fillet = 0.25
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowTruss
+		isEnabled = False
+		topDiameter = 1
+		bottomDiameter = 1.25
+		length = 0.5
+		rodDiameter = 0.125
+		nbRods = 12
+		tiltAngle = 10
+		offsetAngle = 0
+		symmetryRods = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeSpine
+		sectionPoints = 48
+		isEnabled = True
+		length = 26.5000019
+		hScale = 1
+		vScale = 1
+		airfoil = False
+		shellMode = False
+		shellThickness = 0.0500000007
+		handleVisOpt = None
+		requireSelectToDrag = True
+		selectedNode = 3
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000006 00
+			v = 1.00000,0.00000
+			v = 0.99091,0.25882
+			v = 0.96427,0.50000
+			v = 0.92190,0.70711
+			v = 0.86667,0.86603
+			v = 0.80235,0.96593
+			v = 0.73333,1.00000
+			v = -0.73333,1.00000
+			v = -0.80235,0.96593
+			v = -0.86667,0.86603
+			v = -0.92190,0.70711
+			v = -0.96427,0.50000
+			v = -0.99091,0.25882
+			v = -1.00000,0.00000
+			v = -0.99091,-0.25882
+			v = -0.96427,-0.50000
+			v = -0.92190,-0.70711
+			v = -0.86667,-0.86603
+			v = -0.80235,-0.96593
+			v = -0.73333,-1.00000
+			v = 0.73333,-1.00000
+			v = 0.80235,-0.96593
+			v = 0.86667,-0.86603
+			v = 0.92190,-0.70711
+			v = 0.96427,-0.50000
+			v = 0.99091,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000006 01
+			v = 1.00000,0.00000
+			v = 0.98978,0.25882
+			v = 0.95981,0.50000
+			v = 0.91213,0.70711
+			v = 0.85000,0.86603
+			v = 0.77765,0.96593
+			v = 0.70000,1.00000
+			v = -0.70000,1.00000
+			v = -0.77765,0.96593
+			v = -0.85000,0.86603
+			v = -0.91213,0.70711
+			v = -0.95981,0.50000
+			v = -0.98978,0.25882
+			v = -1.00000,0.00000
+			v = -0.98978,-0.25882
+			v = -0.95981,-0.50000
+			v = -0.91213,-0.70711
+			v = -0.85000,-0.86603
+			v = -0.77765,-0.96593
+			v = -0.70000,-1.00000
+			v = 0.70000,-1.00000
+			v = 0.77765,-0.96593
+			v = 0.85000,-0.86603
+			v = 0.91213,-0.70711
+			v = 0.95981,-0.50000
+			v = 0.98978,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000006 02
+			v = 1.00000,0.00000
+			v = 0.98978,0.25882
+			v = 0.95981,0.50000
+			v = 0.91213,0.70711
+			v = 0.85000,0.86603
+			v = 0.77765,0.96593
+			v = 0.70000,1.00000
+			v = -0.70000,1.00000
+			v = -0.77765,0.96593
+			v = -0.85000,0.86603
+			v = -0.91213,0.70711
+			v = -0.95981,0.50000
+			v = -0.98978,0.25882
+			v = -1.00000,0.00000
+			v = -0.98978,-0.25882
+			v = -0.95981,-0.50000
+			v = -0.91213,-0.70711
+			v = -0.85000,-0.86603
+			v = -0.77765,-0.96593
+			v = -0.70000,-1.00000
+			v = 0.70000,-1.00000
+			v = 0.77765,-0.96593
+			v = 0.85000,-0.86603
+			v = 0.91213,-0.70711
+			v = 0.95981,-0.50000
+			v = 0.98978,-0.25882
+		}
+		CROSS_SECTION
+		{
+			name = XB-70A FAR 4000000006 03
+			v = 1.00000,0.00000
+			v = 0.99957,0.25882
+			v = 0.99833,0.50000
+			v = 0.99634,0.70711
+			v = 0.99375,0.86603
+			v = 0.99074,0.96593
+			v = 0.98750,1.00000
+			v = -0.98750,1.00000
+			v = -0.99074,0.96593
+			v = -0.99375,0.86603
+			v = -0.99634,0.70711
+			v = -0.99833,0.50000
+			v = -0.99957,0.25882
+			v = -1.00000,0.00000
+			v = -0.99957,-0.25882
+			v = -0.99833,-0.50000
+			v = -0.99634,-0.70711
+			v = -0.99375,-0.86603
+			v = -0.99074,-0.96593
+			v = -0.98750,-1.00000
+			v = 0.98750,-1.00000
+			v = 0.99074,-0.96593
+			v = 0.99375,-0.86603
+			v = 0.99634,-0.70711
+			v = 0.99833,-0.50000
+			v = 0.99957,-0.25882
+		}
+		SPINE_NODE
+		{
+			position = 0
+			sizeH = 1.80000007
+			sizeV = 0.480000019
+			offsetV = 0
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000006 00
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.0500000007
+			sizeH = 2
+			sizeV = 0.600000024
+			offsetV = 0
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000006 01
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.887000024
+			sizeH = 2
+			sizeV = 0.600000024
+			offsetV = 0
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000006 02
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 1
+			sizeH = 0.400000006
+			sizeV = 0.00500000035
+			offsetV = -0.400000006
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			section = XB-70A FAR 4000000006 03
+			slopeAbove = Linear
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleLiftingSurface
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = TankContentSwitcher
+		isEnabled = True
+		tankType = FARTestAirframe
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000007
+	partName = Part
+	persistentId = 508795459
+	pos = 0.124082938,5.01367855,-8.16415024
+	attPos = 0,0,0
+	attPos0 = 0,-8.14776993,1.32000005
+	rot = -0.707106829,0,0,-0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,-1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 15
+	modMass = 2.06927609
+	modSize = 0,0,0
+	sym = B9.Aero.Wing.Procedural.TypeA_4000000008
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 1.24443996
+		sharedBaseWidthRoot = 22.3194008
+		sharedBaseWidthTip = 22.2443008
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 0.0655781999
+		sharedBaseThicknessRoot = 0.832813978
+		sharedBaseThicknessTip = 0.830012023
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 2.66499996
+		sharedEdgeWidthLeadingTip = 2.65603995
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 8.32814026
+		sharedEdgeWidthTrailingTip = 8.30012035
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 33.256502151489258
+		aeroStatSemispan = 1.244439959526062
+		aeroStatMidChordSweep = 3.0165231060239286
+		aeroStatTaperRatio = 0.99663551282005769
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = False
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000008
+	partName = Part
+	persistentId = 1133952378
+	pos = 0.124082938,5.01367855,-8.16415024
+	attPos = 0,0,0
+	attPos0 = 0,-8.14776993,1.32000005
+	rot = 0,-0.707106829,-0.707106829,0
+	attRot = 0,0,0,1
+	attRot0 = 0,-1,0,0
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 15
+	modMass = 2.06927609
+	modSize = 0,0,0
+	sym = B9.Aero.Wing.Procedural.TypeA_4000000007
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 1.24443996
+		sharedBaseWidthRoot = 22.3194008
+		sharedBaseWidthTip = 22.2443008
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 0.0655781999
+		sharedBaseThicknessRoot = 0.832813978
+		sharedBaseThicknessTip = 0.830012023
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 2.66499996
+		sharedEdgeWidthLeadingTip = 2.65603995
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 8.32814026
+		sharedEdgeWidthTrailingTip = 8.30012035
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 33.256502151489258
+		aeroStatSemispan = 1.244439959526062
+		aeroStatMidChordSweep = 3.0165231060239286
+		aeroStatTaperRatio = 0.99663551282005769
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000009
+	partName = Part
+	persistentId = 1226684927
+	pos = 1.36852336,5.01367855,-8.22972965
+	attPos = 0,0,0
+	attPos0 = 1.24443996,-8.2133503,1.32000005
+	rot = -0.707106829,0,0,-0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,-1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 5
+	modMass = 0.828905702
+	modSize = 0,0,0
+	sym = B9.Aero.Wing.Procedural.TypeA_4000000010
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 0.507937014
+		sharedBaseWidthRoot = 22.2443008
+		sharedBaseWidthTip = 21.4913006
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 0.657456994
+		sharedBaseThicknessRoot = 0.830012023
+		sharedBaseThicknessTip = 0.80191499
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 2.65603995
+		sharedEdgeWidthLeadingTip = 2.56612992
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 8.30012035
+		sharedEdgeWidthTrailingTip = 8.01914978
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 32.638521194458008
+		aeroStatSemispan = 0.50793701410293579
+		aeroStatMidChordSweep = 52.311104484764179
+		aeroStatTaperRatio = 0.9661485950964358
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = False
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000010
+	partName = Part
+	persistentId = 1121401369
+	pos = -1.12035716,5.01367855,-8.22972965
+	attPos = 0,0,0
+	attPos0 = -1.24443996,-8.2133503,1.32000005
+	rot = 0,-0.707106829,-0.707106829,0
+	attRot = 0,0,0,1
+	attRot0 = 0,-1,0,0
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 5
+	modMass = 0.828905702
+	modSize = 0,0,0
+	sym = B9.Aero.Wing.Procedural.TypeA_4000000009
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 0.507937014
+		sharedBaseWidthRoot = 22.2443008
+		sharedBaseWidthTip = 21.4913006
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 0.657456994
+		sharedBaseThicknessRoot = 0.830012023
+		sharedBaseThicknessTip = 0.80191499
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 2.65603995
+		sharedEdgeWidthLeadingTip = 2.56612992
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 8.30012035
+		sharedEdgeWidthTrailingTip = 8.01914978
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 32.638521194458008
+		aeroStatSemispan = 0.50793701410293579
+		aeroStatMidChordSweep = 52.311104484764179
+		aeroStatTaperRatio = 0.9661485950964358
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000011
+	partName = Part
+	persistentId = 706498925
+	pos = 1.87646329,5.01367855,-10.9175663
+	attPos = 0,0,0
+	attPos0 = 1.75238001,-10.9012003,1.32000005
+	rot = -0.707106829,0,0,-0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,-1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 115
+	modMass = 5.18903446
+	modSize = 0,0,0
+	link = KF-ALG-Medium_4000000028
+	sym = B9.Aero.Wing.Procedural.TypeA_4000000012
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 3.70761991
+		sharedBaseWidthRoot = 25.5522003
+		sharedBaseWidthTip = 19.0433998
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 4.26270008
+		sharedBaseThicknessRoot = 0.80191499
+		sharedBaseThicknessTip = 0.597645998
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 2.56612992
+		sharedEdgeWidthLeadingTip = 1.91246998
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 3.95828009
+		sharedEdgeWidthTrailingTip = 2.95000005
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 27.991240501403809
+		aeroStatSemispan = 3.7076199054718018
+		aeroStatMidChordSweep = 48.983840906415686
+		aeroStatTaperRatio = 0.74527420498624575
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = False
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000012
+	partName = Part
+	persistentId = 1115436380
+	pos = -1.62829673,5.01367855,-10.9175653
+	attPos = 0,0,0
+	attPos0 = -1.75238001,-10.9012003,1.32000005
+	rot = 0,-0.707106829,-0.707106829,0
+	attRot = 0,0,0,1
+	attRot0 = 0,-1,0,0
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 115
+	modMass = 5.18903446
+	modSize = 0,0,0
+	link = KF-ALG-Medium_4000000029
+	sym = B9.Aero.Wing.Procedural.TypeA_4000000011
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 3.70761991
+		sharedBaseWidthRoot = 25.5522003
+		sharedBaseWidthTip = 19.0433998
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 4.26270008
+		sharedBaseThicknessRoot = 0.80191499
+		sharedBaseThicknessTip = 0.597645998
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 2.56612992
+		sharedEdgeWidthLeadingTip = 1.91246998
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 3.95828009
+		sharedEdgeWidthTrailingTip = 2.95000005
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 27.991240501403809
+		aeroStatSemispan = 3.7076199054718018
+		aeroStatMidChordSweep = 48.983840906415686
+		aeroStatTaperRatio = 0.74527420498624575
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000013
+	partName = Part
+	persistentId = 1551033697
+	pos = 5.58408356,5.01368141,-15.1802511
+	attPos = 0,0,0
+	attPos0 = 5.46000004,-15.1639004,1.32000005
+	rot = -0.707106829,0,0,-0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,-1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 220
+	modMass = 4.68930244
+	modSize = 0,0,0
+	link = B9.Aero.Wing.Procedural.TypeB_4000000017
+	sym = B9.Aero.Wing.Procedural.TypeA_4000000014
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 4.319999
+		sharedBaseWidthRoot = 19.0433998
+		sharedBaseWidthTip = 10.27541
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 4.38398
+		sharedBaseThicknessRoot = 0.597645998
+		sharedBaseThicknessTip = 0.3593855
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 1.91246998
+		sharedEdgeWidthLeadingTip = 1.150035
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 0
+		sharedEdgeWidthTrailingTip = 0
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 14.094842195510864
+		aeroStatSemispan = 6.2199997901916504
+		aeroStatMidChordSweep = 45.421158484862922
+		aeroStatTaperRatio = 0.3451927707432963
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = False
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000014
+	partName = Part
+	persistentId = 1389861661
+	pos = -5.335917,5.01367855,-15.1802521
+	attPos = 0,0,0
+	attPos0 = -5.46000004,-15.1639004,1.32000005
+	rot = 0,-0.707106829,-0.707106829,0
+	attRot = 0,0,0,1
+	attRot0 = 0,-1,0,0
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 220
+	modMass = 4.68930244
+	modSize = 0,0,0
+	link = B9.Aero.Wing.Procedural.TypeB_4000000018
+	sym = B9.Aero.Wing.Procedural.TypeA_4000000013
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 4.32
+		sharedBaseWidthRoot = 19.0433998
+		sharedBaseWidthTip = 10.2754
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 4.383981
+		sharedBaseThicknessRoot = 0.597645998
+		sharedBaseThicknessTip = 0.3593855
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 1.91246998
+		sharedEdgeWidthLeadingTip = 1.150035
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 0
+		sharedEdgeWidthTrailingTip = 0
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 14.094842195510864
+		aeroStatSemispan = 6.2199997901916504
+		aeroStatMidChordSweep = 45.421158484862922
+		aeroStatTaperRatio = 0.3451927707432963
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000015
+	partName = Part
+	persistentId = 3740453694
+	pos = 9.90408292,5.01368141,-19.684231
+	attPos = 0,0,0
+	attPos0 = 11.6800003,-21.4761009,1.32000005
+	rot = -0.596367851,0.379928222,0.379928222,-0.596367851
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,-1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 70
+	modMass = 1.16966426
+	modSize = 0,0,0
+	sym = B9.Aero.Wing.Procedural.TypeA_4000000016
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 6.1946
+		sharedBaseWidthRoot = 10.51541
+		sharedBaseWidthTip = 0.447881997
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 7.537966
+		sharedBaseThicknessRoot = 0.3593855
+		sharedBaseThicknessTip = 0.0299999993
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 1.150035
+		sharedEdgeWidthLeadingTip = 0.0568445995
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 2.95
+		sharedEdgeWidthTrailingTip = 0.205831006
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 5.447186291217804
+		aeroStatSemispan = 4.2946000099182129
+		aeroStatMidChordSweep = 53.147611250606438
+		aeroStatTaperRatio = 0.069773221511177971
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = False
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000016
+	partName = Part
+	persistentId = 1552258927
+	pos = -9.65591708,5.0136776,-19.6842327
+	attPos = 0,0,0
+	attPos0 = -11.6800003,-21.4761009,1.32000005
+	rot = 0.379928222,-0.596367851,-0.596367851,0.379928222
+	attRot = 0,0,0,1
+	attRot0 = 0,-1,0,0
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 70
+	modMass = 1.16966426
+	modSize = 0,0,0
+	sym = B9.Aero.Wing.Procedural.TypeA_4000000015
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 6.194601
+		sharedBaseWidthRoot = 10.5154
+		sharedBaseWidthTip = 0.447881997
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 7.537964
+		sharedBaseThicknessRoot = 0.3593855
+		sharedBaseThicknessTip = 0.0299999993
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 1.150035
+		sharedEdgeWidthLeadingTip = 0.0568445995
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 2.95
+		sharedEdgeWidthTrailingTip = 0.205831006
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 5.447186291217804
+		aeroStatSemispan = 4.2946000099182129
+		aeroStatMidChordSweep = 53.147611250606438
+		aeroStatTaperRatio = 0.069773221511177971
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeB_4000000017
+	partName = Part
+	persistentId = 45928425
+	pos = 7.74408324,5.01368141,-24.7019577
+	attPos = 0,0,0
+	attPos0 = 3.1099999,-9.52167988,0
+	rot = -0.707106829,0,0,-0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 340
+	modMass = 0.611623287
+	modSize = 0,0,0
+	sym = B9.Aero.Wing.Procedural.TypeB_4000000018
+	srfN = srfAttach,B9.Aero.Wing.Procedural.TypeA_4000000013,,0|0|0,0|1|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 4.319999
+		sharedBaseWidthRoot = 0
+		sharedBaseWidthTip = 0
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 0
+		sharedBaseThicknessRoot = 0.597645998
+		sharedBaseThicknessTip = 0.3593855
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 0.239999995
+		sharedEdgeWidthLeadingTip = 0.239999995
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 2.95000005
+		sharedEdgeWidthTrailingTip = 2.95000005
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 2.9500000476837158
+		aeroStatSemispan = 6.2199997901916504
+		aeroStatMidChordSweep = 0
+		aeroStatTaperRatio = 1
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = False
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARControllableSurface
+		isEnabled = True
+		pitchaxis = 100
+		yawaxis = 0
+		rollaxis = 100
+		pitchaxisDueToAoA = 0
+		brakeRudder = 0
+		maxdeflect = 12
+		isFlap = False
+		isSpoiler = False
+		flapDeflectionLevel = 0
+		maxdeflectFlap = 15
+		isDynamicDeflection = False
+		dynamicControlStartSpeed = 200
+		exponent = 2
+		minControl = 0.100000001
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			ActivateSpoiler
+			{
+				actionGroup = Brakes
+			}
+			IncreaseDeflect
+			{
+				actionGroup = None
+			}
+			DecreaseDeflect
+			{
+				actionGroup = None
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeB_4000000018
+	partName = Part
+	persistentId = 50898291
+	pos = -7.49591704,5.0136776,-24.7019577
+	attPos = 0,0,0
+	attPos0 = 3.1099999,-9.52167988,0
+	rot = 0.707106829,-4.32977898E-17,-4.32977898E-17,0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0,1,0,6.12323029E-17
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 340
+	modMass = 0.611623287
+	modSize = 0,0,0
+	sym = B9.Aero.Wing.Procedural.TypeB_4000000017
+	srfN = srfAttach,B9.Aero.Wing.Procedural.TypeA_4000000014,,0|0|0,0|1|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 4.32
+		sharedBaseWidthRoot = 0
+		sharedBaseWidthTip = 0
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 0
+		sharedBaseThicknessRoot = 0.597645998
+		sharedBaseThicknessTip = 0.3593855
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 0.239999995
+		sharedEdgeWidthLeadingTip = 0.239999995
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 2.95000005
+		sharedEdgeWidthTrailingTip = 2.95000005
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 2.9500000476837158
+		aeroStatSemispan = 6.2199997901916504
+		aeroStatMidChordSweep = 0
+		aeroStatTaperRatio = 1
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARControllableSurface
+		isEnabled = True
+		pitchaxis = 100
+		yawaxis = 0
+		rollaxis = 100
+		pitchaxisDueToAoA = 0
+		brakeRudder = 0
+		maxdeflect = 12
+		isFlap = False
+		isSpoiler = False
+		flapDeflectionLevel = 0
+		maxdeflectFlap = 15
+		isDynamicDeflection = False
+		dynamicControlStartSpeed = 200
+		exponent = 2
+		minControl = 0.100000001
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			ActivateSpoiler
+			{
+				actionGroup = Brakes
+			}
+			IncreaseDeflect
+			{
+				actionGroup = None
+			}
+			DecreaseDeflect
+			{
+				actionGroup = None
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000019
+	partName = Part
+	persistentId = 4205254484
+	pos = 1.26094294,6.8676796,17.34352
+	attPos = 0,0,0
+	attPos0 = 1.13686001,16.73000,-0.533999979
+	rot = -0.707106829,0,0,-0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,-1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 5
+	modMass = 0.209607482
+	modSize = 0,0,0
+	sym = B9.Aero.Wing.Procedural.TypeA_4000000020
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 0.869485974
+		sharedBaseWidthRoot = 3.36651993
+		sharedBaseWidthTip = 3.09448004
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 0.136021003
+		sharedBaseThicknessRoot = 0.125615999
+		sharedBaseThicknessTip = 0.115465999
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 0.401973009
+		sharedEdgeWidthLeadingTip = 0.369489998
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 1.25616002
+		sharedEdgeWidthTrailingTip = 1.15465999
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 4.8216414451599121
+		aeroStatSemispan = 0.86948597431182861
+		aeroStatMidChordSweep = 8.8911967644172964
+		aeroStatTaperRatio = 0.91919381718233639
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = False
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000020
+	partName = Part
+	persistentId = 2669674541
+	pos = -1.01277721,6.8676796,17.34352
+	attPos = 0,0,0
+	attPos0 = -1.13686001,16.73000,-0.533999979
+	rot = 0,-0.707106829,-0.707106829,0
+	attRot = 0,0,0,1
+	attRot0 = 0,-1,0,0
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 5
+	modMass = 0.209607482
+	modSize = 0,0,0
+	sym = B9.Aero.Wing.Procedural.TypeA_4000000019
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 0.869485974
+		sharedBaseWidthRoot = 3.36651993
+		sharedBaseWidthTip = 3.09448004
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 0.136021003
+		sharedBaseThicknessRoot = 0.125615999
+		sharedBaseThicknessTip = 0.115465999
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 0.401973009
+		sharedEdgeWidthLeadingTip = 0.369489998
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 1.25616002
+		sharedEdgeWidthTrailingTip = 1.15465999
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 4.8216414451599121
+		aeroStatSemispan = 0.86948597431182861
+		aeroStatMidChordSweep = 8.8911967644172964
+		aeroStatTaperRatio = 0.91919381718233639
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000021
+	partName = Part
+	persistentId = 3467686004
+	pos = 2.13043261,6.8676796,17.20752
+	attPos = 0,0,0
+	attPos0 = 2.00635004,16.59400,-0.533999979
+	rot = -0.707106829,0,0,-0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,-1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 35
+	modMass = 0.424069017
+	modSize = 0,0,0
+	sym = B9.Aero.Wing.Procedural.TypeA_4000000022
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 2.38730001
+		sharedBaseWidthRoot = 3.09448004
+		sharedBaseWidthTip = 1.66626
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 0.58722502
+		sharedBaseThicknessRoot = 0.115465999
+		sharedBaseThicknessTip = 0.0621737987
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 0.369489998
+		sharedEdgeWidthLeadingTip = 0.198955998
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 1.15465999
+		sharedEdgeWidthTrailingTip = 0.621738017
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 3.552791953086853
+		aeroStatSemispan = 2.3873000144958496
+		aeroStatMidChordSweep = 13.819190412349057
+		aeroStatTaperRatio = 0.5384614074234596
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = False
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000022
+	partName = Part
+	persistentId = 3000939305
+	pos = -1.88226736,6.86767864,17.20752
+	attPos = 0,0,0
+	attPos0 = -2.00635004,16.59400,-0.533999979
+	rot = 0,-0.707106829,-0.707106829,0
+	attRot = 0,0,0,1
+	attRot0 = 0,-1,0,0
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 35
+	modMass = 0.424069017
+	modSize = 0,0,0
+	sym = B9.Aero.Wing.Procedural.TypeA_4000000021
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 2.38730001
+		sharedBaseWidthRoot = 3.09448004
+		sharedBaseWidthTip = 1.66626
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 0.58722502
+		sharedBaseThicknessRoot = 0.115465999
+		sharedBaseThicknessTip = 0.0621737987
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 0.369489998
+		sharedEdgeWidthLeadingTip = 0.198955998
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 1.15465999
+		sharedEdgeWidthTrailingTip = 0.621738017
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 3.552791953086853
+		aeroStatSemispan = 2.3873000144958496
+		aeroStatMidChordSweep = 13.819190412349057
+		aeroStatTaperRatio = 0.5384614074234596
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000023
+	partName = Part
+	persistentId = 2817157558
+	pos = 4.5440836,5.34101868,-23.548008
+	attPos = 0,0,0
+	attPos0 = 4.42000008,-23.5317001,0.992659986
+	rot = -0.50000006,-0.50000006,-0.50000006,-0.50000006
+	attRot = 0,0,0,1
+	attRot0 = 0,-0.707107008,0,-0.707107008
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 20
+	modMass = 0.432548434
+	modSize = 0,0,0
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 1.64060998
+		sharedBaseWidthRoot = 4.10268021
+		sharedBaseWidthTip = 2.96333003
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 1.40436995
+		sharedBaseThicknessRoot = 0.153084993
+		sharedBaseThicknessTip = 0.110572003
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 0.489872009
+		sharedEdgeWidthLeadingTip = 0.353830993
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 1.53085005
+		sharedEdgeWidthTrailingTip = 1.10572004
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 5.273141622543335
+		aeroStatSemispan = 1.6406099796295166
+		aeroStatMidChordSweep = 40.563683353050124
+		aeroStatTaperRatio = 0.72229147142065642
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = False
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000024
+	partName = Part
+	persistentId = 2853472918
+	pos = 4.54408312,6.98163033,-24.9524136
+	attPos = 0,0,0
+	attPos0 = 4.42000008,-24.9361,-0.647953987
+	rot = -0.50000006,-0.50000006,-0.50000006,-0.50000006
+	attRot = 0,0,0,1
+	attRot0 = 0,-0.707107008,0,-0.707107008
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 30
+	modMass = 0.356992483
+	modSize = 0,0,0
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 2.18747997
+		sharedBaseWidthRoot = 2.96333003
+		sharedBaseWidthTip = 1.41050005
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 1.82224
+		sharedBaseThicknessRoot = 0.110572003
+		sharedBaseThicknessTip = 0.0526305996
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 0.353830993
+		sharedEdgeWidthLeadingTip = 0.168418005
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 1.10572004
+		sharedEdgeWidthTrailingTip = 0.526305974
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 3.2640526294708252
+		aeroStatSemispan = 2.1874799728393555
+		aeroStatMidChordSweep = 39.795368084622403
+		aeroStatTaperRatio = 0.47598478737536731
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = False
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000025
+	partName = Part
+	persistentId = 2667460086
+	pos = -4.29591703,5.34101868,-23.5480061
+	attPos = 0,0,0
+	attPos0 = -4.42000008,-23.5317001,0.992659986
+	rot = -0.50000006,-0.50000006,-0.50000006,-0.50000006
+	attRot = 0,0,0,1
+	attRot0 = 0,-0.707107008,0,-0.707107008
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 20
+	modMass = 0.432548434
+	modSize = 0,0,0
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 1.64060998
+		sharedBaseWidthRoot = 4.10268021
+		sharedBaseWidthTip = 2.96333003
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 1.40436995
+		sharedBaseThicknessRoot = 0.153084993
+		sharedBaseThicknessTip = 0.110572003
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 0.489872009
+		sharedEdgeWidthLeadingTip = 0.353830993
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 1.53085005
+		sharedEdgeWidthTrailingTip = 1.10572004
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 5.273141622543335
+		aeroStatSemispan = 1.6406099796295166
+		aeroStatMidChordSweep = 40.563683353050124
+		aeroStatTaperRatio = 0.72229147142065642
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = False
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = B9.Aero.Wing.Procedural.TypeA_4000000026
+	partName = Part
+	persistentId = 3682653315
+	pos = -4.29591703,6.98163033,-24.9524136
+	attPos = 0,0,0
+	attPos0 = -4.42000008,-24.9361,-0.647953987
+	rot = -0.50000006,-0.50000006,-0.50000006,-0.50000006
+	attRot = 0,0,0,1
+	attRot0 = 0,-0.707107008,0,-0.707107008
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 30
+	modMass = 0.356992483
+	modSize = 0,0,0
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,-1|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = WingProcedural
+		isEnabled = True
+		isAttached = True
+		isSetToDefaultValues = True
+		sharedBaseLength = 2.18747997
+		sharedBaseWidthRoot = 2.96333003
+		sharedBaseWidthTip = 1.41050005
+		sharedBaseOffsetRoot = 0
+		sharedBaseOffsetTip = 1.82224
+		sharedBaseThicknessRoot = 0.110572003
+		sharedBaseThicknessTip = 0.0526305996
+		sharedEdgeTypeLeading = 2
+		sharedEdgeWidthLeadingRoot = 0.353830993
+		sharedEdgeWidthLeadingTip = 0.168418005
+		sharedEdgeTypeTrailing = 3
+		sharedEdgeWidthTrailingRoot = 1.10572004
+		sharedEdgeWidthTrailingTip = 0.526305974
+		sharedMaterialST = 1
+		sharedColorSTOpacity = 0
+		sharedColorSTHue = 0.100000001
+		sharedColorSTSaturation = 0.75
+		sharedColorSTBrightness = 0.600000024
+		sharedMaterialSB = 4
+		sharedColorSBOpacity = 0
+		sharedColorSBHue = 0.100000001
+		sharedColorSBSaturation = 0.75
+		sharedColorSBBrightness = 0.600000024
+		sharedMaterialET = 4
+		sharedColorETOpacity = 0
+		sharedColorETHue = 0.100000001
+		sharedColorETSaturation = 0.75
+		sharedColorETBrightness = 0.600000024
+		sharedMaterialEL = 4
+		sharedColorELOpacity = 0
+		sharedColorELHue = 0.100000001
+		sharedColorELSaturation = 0.75
+		sharedColorELBrightness = 0.600000024
+		sharedSweptAngleFront = 90
+		sharedSweptAngleBack = 90
+		sharedArmorRatio = 0
+		sweepMode = 0
+		sharedVariableSweep = False
+		sharedMaxSweepAngle = 45
+		sweepDriveJoint = False
+		sweepInvertFlaps = False
+		sweepFlapLevel = 0
+		aeroUIMass = 0
+		stockLiftCoefficient = 0
+		aeroIsLiftingSurface = True
+		aeroStatMeanAerodynamicChord = 3.2640526294708252
+		aeroStatSemispan = 2.1874799728393555
+		aeroStatMidChordSweep = 39.795368084622403
+		aeroStatTaperRatio = 0.47598478737536731
+		fuelSelectedTankSetup = 0
+		stagingEnabled = True
+		mirrorTexturing = False
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			SweepFlapMoreAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapLessAction
+			{
+				actionGroup = None
+				active = False
+			}
+			SweepFlapToggleAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARWingAerodynamicModel
+		isEnabled = True
+		massMultiplier = 1
+		massOverride = -3.40282347E+38
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = KF-ALG-Small_4000000027
+	partName = Part
+	persistentId = 3992272634
+	pos = 0.124082975,2.73367596,1.18357861
+	attPos = 0,0.0598607063,3.00626087
+	attPos0 = 0,1.14014006,1.09373999
+	rot = -0.000142991543,-7.74103004E-14,5.4131899E-10,1
+	attRot = 0,0,0,1
+	attRot0 = -0.707207978,3.82715998E-10,3.82824994E-10,0.707005978
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 11.875
+	modMass = 0.451249987
+	modSize = 0,0,0
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0|0|0,0|1|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = KSPWheelBase
+		isEnabled = True
+		frictionControl = 1
+		showControls = True
+		springRating = 0.5
+		dampRatio = 0.649999976
+		wheelGroup = 0
+		scale = 1.5
+		antiRoll = 0
+		label = 
+		persistentState = DEPLOYED
+		persistentData = 0,0
+		grounded = False
+		initializedEditor = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelAdjustableGear
+		isEnabled = True
+		strutRotation = 0
+		wheelRotation = 0
+		strutExtension = 0
+		compTest = 1
+		animationTime = 1
+		isFlipped = False
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			deployAction
+			{
+				actionGroup = Gear
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelSteering
+		isEnabled = True
+		steeringLocked = False
+		invertSteering = False
+		steeringLimit = 1
+		steeringLimitHigh = 1
+		steeringResponse = 1
+		steeringBias = 0
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			steeringLockAction
+			{
+				actionGroup = None
+			}
+			steeringInvertAction
+			{
+				actionGroup = None
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelMotor
+		isEnabled = True
+		motorOutput = 100
+		invertMotor = False
+		motorLocked = False
+		invertSteering = False
+		steeringLocked = False
+		halfTrackSteering = False
+		gearRatio = 1
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			motorLockAction
+			{
+				actionGroup = None
+			}
+			motorInvertAction
+			{
+				actionGroup = None
+			}
+			steeringLockAction
+			{
+				actionGroup = None
+				active = False
+			}
+			steeringInvertAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelBrakes
+		isEnabled = True
+		brakeLimit = 100
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			brakesAction
+			{
+				actionGroup = Brakes
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelDamage
+		isEnabled = True
+		wheelWear = 0
+		motorWear = 0
+		suspensionWear = 0
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelDustEffects
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelSounds
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelConstraints
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = KF-ALG-Medium_4000000028
+	partName = Part
+	persistentId = 3072940813
+	pos = 3.6764636,3.11367702,-15.5175743
+	attPos = 0.0223801136,-0.0413870811,2.01965356
+	attPos0 = 1.77761996,-1.55861998,0.38034901
+	rot = -0.000142991543,-7.74103004E-14,5.4131899E-10,1
+	attRot = 0,0,0,1
+	attRot0 = 0.707207978,-3.82715998E-10,-3.82824994E-10,-0.707005978
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 23.75
+	modMass = 1.09249997
+	modSize = 0,0,0
+	sym = KF-ALG-Medium_4000000029
+	srfN = srfAttach,B9.Aero.Wing.Procedural.TypeA_4000000011,collisionMesh,0|0|0,0|1|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = KSPWheelBase
+		isEnabled = True
+		frictionControl = 1
+		showControls = True
+		springRating = 0.5
+		dampRatio = 0.649999976
+		wheelGroup = 0
+		scale = 1.5
+		antiRoll = 0
+		label = 
+		persistentState = DEPLOYED
+		persistentData = 0,0
+		grounded = False
+		initializedEditor = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelAdjustableGear
+		isEnabled = True
+		strutRotation = 0
+		wheelRotation = 0
+		strutExtension = 0
+		compTest = 1
+		animationTime = 1
+		isFlipped = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			deployAction
+			{
+				actionGroup = Gear
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelSteering
+		isEnabled = True
+		steeringLocked = False
+		invertSteering = False
+		steeringLimit = 1
+		steeringLimitHigh = 1
+		steeringResponse = 1
+		steeringBias = 0
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			steeringLockAction
+			{
+				actionGroup = None
+			}
+			steeringInvertAction
+			{
+				actionGroup = None
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelMotor
+		isEnabled = True
+		motorOutput = 100
+		invertMotor = False
+		motorLocked = False
+		invertSteering = False
+		steeringLocked = False
+		halfTrackSteering = False
+		gearRatio = 1
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			motorLockAction
+			{
+				actionGroup = None
+			}
+			motorInvertAction
+			{
+				actionGroup = None
+			}
+			steeringLockAction
+			{
+				actionGroup = None
+				active = False
+			}
+			steeringInvertAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelBrakes
+		isEnabled = True
+		brakeLimit = 100
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			brakesAction
+			{
+				actionGroup = Brakes
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelDamage
+		isEnabled = True
+		wheelWear = 0
+		motorWear = 0
+		suspensionWear = 0
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelDustEffects
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelSounds
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelConstraints
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = KF-ALG-Medium_4000000029
+	partName = Part
+	persistentId = 316356670
+	pos = -3.42829657,3.11367607,-15.5175753
+	attPos = 0.0223796368,-0.0413889885,-2.01965451
+	attPos0 = 1.77761996,-1.55861998,-0.38034901
+	rot = -0.000142991543,7.7438056E-14,-5.41318879E-10,1
+	attRot = 0,0,0,1
+	attRot0 = 3.82824994E-10,0.707005978,0.707207978,-3.82715998E-10
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 23.75
+	modMass = 1.09249997
+	modSize = 0,0,0
+	sym = KF-ALG-Medium_4000000028
+	srfN = srfAttach,B9.Aero.Wing.Procedural.TypeA_4000000012,collisionMesh,0|0|0,0|1|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = KSPWheelBase
+		isEnabled = True
+		frictionControl = 1
+		showControls = True
+		springRating = 0.5
+		dampRatio = 0.649999976
+		wheelGroup = 0
+		scale = 1.5
+		antiRoll = 0
+		label = 
+		persistentState = DEPLOYED
+		persistentData = 0,0
+		grounded = False
+		initializedEditor = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelAdjustableGear
+		isEnabled = True
+		strutRotation = 0
+		wheelRotation = 0
+		strutExtension = 0
+		compTest = 1
+		animationTime = 1
+		isFlipped = False
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			deployAction
+			{
+				actionGroup = Gear
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelSteering
+		isEnabled = True
+		steeringLocked = False
+		invertSteering = False
+		steeringLimit = 1
+		steeringLimitHigh = 1
+		steeringResponse = 1
+		steeringBias = 0
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			steeringLockAction
+			{
+				actionGroup = None
+			}
+			steeringInvertAction
+			{
+				actionGroup = None
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelMotor
+		isEnabled = True
+		motorOutput = 100
+		invertMotor = False
+		motorLocked = False
+		invertSteering = False
+		steeringLocked = False
+		halfTrackSteering = False
+		gearRatio = 1
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			motorLockAction
+			{
+				actionGroup = None
+			}
+			motorInvertAction
+			{
+				actionGroup = None
+			}
+			steeringLockAction
+			{
+				actionGroup = None
+				active = False
+			}
+			steeringInvertAction
+			{
+				actionGroup = None
+				active = False
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelBrakes
+		isEnabled = True
+		brakeLimit = 100
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			brakesAction
+			{
+				actionGroup = Brakes
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelDamage
+		isEnabled = True
+		wheelWear = 0
+		motorWear = 0
+		suspensionWear = 0
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelDustEffects
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelSounds
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = KSPWheelConstraints
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = probeCoreOcto2_4000000030
+	partName = Part
+	persistentId = 2307443505
+	pos = 0.124082923,6.3336792,19.5415974
+	attPos = 0,0,0
+	attPos0 = 0,19.5580997,0
+	rot = 0.707106829,0,0,0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 650.874878
+	modMass = -0.953133762
+	modSize = 0,0,0
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0.534500003|0|0,0|1|0,0.534500003|0|0
+	attN = top,Null_0_0|0.0500000007|0_0|1|0_0|0.0500000007|0_0|1|0
+	attN = bottom,Null_0_0|-0.0500000007|0_0|-1|0_0|-0.0500000007|0_0|-1|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = proceduralTankLiquid_4000000031
+	partName = Part
+	persistentId = 2858390569
+	pos = 0.124083161,5.88623905,-11.7854614
+	attPos = 0,0,0
+	attPos0 = 0,-11.7691002,0.447439998
+	rot = 0.707106829,0,0,0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 1805.05566
+	modMass = -0.932631612
+	modSize = 0,0,0
+	srfN = srfAttach,proceduralTankLiquid_4000000001,collisionMesh,0.641330004|0|0,0|0|-1,0.641330004|0|0
+	attN = top,Null_0_0|0.81259501|0_0|1|0_0|0.81259501|0_0|1|0
+	attN = bottom,Null_0_0|-0.81259501|0_0|-1|0_0|-0.81259501|0_0|-1|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ProceduralPart
+		isEnabled = True
+		density = 0.300000012
+		forceLegacyTextures = False
+		textureSet = Original
+		capTextureIndex = 0
+		shapeName = Cylinder
+		moduleCost = 0
+		moduleMass = 0
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeCylinder
+		isEnabled = True
+		diameter = 1.28266001
+		length = 1.62519002
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeCone
+		isEnabled = False
+		topDiameter = 1
+		bottomDiameter = 1.25
+		length = 0.5
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapePill
+		isEnabled = False
+		diameter = 1
+		length = 0.75000006
+		fillet = 0.25
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeBezierCone
+		isEnabled = False
+		selectedShape = Peaked1
+		topDiameter = 3.76000023
+		bottomDiameter = 0.100000001
+		length = 11.000001
+		offset = 1.70000005
+		shapePoints = (0.400000006, 0.200000003, 0.800000012, 0.600000024)
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapePolygon
+		isEnabled = False
+		cornerCount = 8
+		diameter = 1
+		length = 0.75000006
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowCylinder
+		isEnabled = False
+		innerDiameter = 0.5
+		outerDiameter = 1
+		length = 0.75000006
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowCone
+		isEnabled = False
+		topInnerDiameter = 0.5
+		topOuterDiameter = 1
+		bottomInnerDiameter = 0.5
+		bottomOuterDiameter = 1
+		length = 0.75000006
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowPill
+		isEnabled = False
+		innerDiameter = 0.5
+		outerDiameter = 1
+		length = 0.75000006
+		fillet = 0.25
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeHollowTruss
+		isEnabled = False
+		topDiameter = 1
+		bottomDiameter = 1
+		length = 0.75000006
+		rodDiameter = 0.125
+		nbRods = 12
+		tiltAngle = 10
+		offsetAngle = 0
+		symmetryRods = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ProceduralShapeSpine
+		sectionPoints = 48
+		isEnabled = False
+		length = 2
+		hScale = 1
+		vScale = 1
+		airfoil = False
+		shellMode = False
+		shellThickness = 0.0500000007
+		handleVisOpt = Active
+		requireSelectToDrag = True
+		selectedNode = 0
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		SPINE_NODE
+		{
+			position = 0
+			sizeH = 1.25
+			sizeV = 1.25
+			offsetV = 0
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			profile = Ellipse
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 0.5
+			sizeH = 1.60000002
+			sizeV = 1
+			offsetV = 0
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			profile = Ellipse
+			slopeAbove = Linear
+		}
+		SPINE_NODE
+		{
+			position = 1
+			sizeH = 0.800000012
+			sizeV = 0.800000012
+			offsetV = 0
+			offsetH = 0
+			tiltV = 0
+			tiltH = 0
+			profile = Ellipse
+			slopeAbove = Linear
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleLiftingSurface
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = TankContentSwitcher
+		isEnabled = True
+		tankType = FARTestAirframe
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	RESOURCE
+	{
+		name = LiquidFuel
+		amount = 328.0000
+		maxAmount = 328.0000
+		flowState = True
+		isTweakable = True
+		hideFlow = False
+		isVisible = True
+		flowMode = Both
+	}
+}
+PART
+{
+	part = turboFanEngine_4292873926
+	partName = Part
+	persistentId = 1552427457
+	pos = -3.05119419,3.63368034,-27.6962643
+	attPos = 0,0,0
+	attPos0 = -3.17527652,-12.9200106,9.53674316E-07
+	rot = 0.707106829,0,0,0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = 0
+	sqor = 0
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	sym = turboFanEngine_4292873210
+	srfN = srfAttach,proceduralTankLiquid_4000000002,collisionMesh,0|0|0,0|1|0,0|0|0
+	attN = top,Null_0_0|0|0_0|1|0_0|0|0_0|1|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ModuleEnginesAJEJet
+		isEnabled = True
+		independentThrottle = False
+		independentThrottlePercentage = 0
+		staged = False
+		flameout = False
+		EngineIgnited = False
+		engineShutdown = False
+		currentThrottle = 0
+		thrustPercentage = 100
+		manuallyOverridden = False
+		includeinDVCalcs = False
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			OnAction
+			{
+				actionGroup = None
+			}
+			ShutdownAction
+			{
+				actionGroup = None
+			}
+			ActivateAction
+			{
+				actionGroup = None
+			}
+			ToggleThrottle
+			{
+				actionGroup = None
+			}
+		}
+		AXISGROUPS
+		{
+			independentThrottlePercentage
+			{
+				axisGroup = None
+				axisIncremental = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				axisSpeedMultiplier = 0
+				axisInverted = None
+				overrideIncremental0 = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				overrideIncremental1 = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				overrideIncremental2 = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				overrideIncremental3 = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+			}
+			thrustPercentage
+			{
+				axisGroup = None
+				axisIncremental = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				axisSpeedMultiplier = 0
+				axisInverted = None
+				overrideIncremental0 = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				overrideIncremental1 = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				overrideIncremental2 = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				overrideIncremental3 = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAJEJetAnimateNozzleArea
+		isEnabled = True
+		animationState = 0.999999464
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAJEJetAnimateAfterburner
+		isEnabled = True
+		animationState = 0.99999404
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAlternator
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = turboFanEngine_4292873210
+	partName = Part
+	persistentId = 1495224974
+	pos = 3.29935884,3.63368034,-27.6962643
+	attPos = 0,0,0
+	attPos0 = 3.17527652,-12.9200106,9.53674316E-07
+	rot = 0.707106888,0,0,0.707106769
+	attRot = 0,0,0,1
+	attRot0 = 8.94069672E-08,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = 0
+	sqor = 0
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	sym = turboFanEngine_4292873926
+	srfN = srfAttach,proceduralTankLiquid_4000000002,collisionMesh,0|0|0,0|1|0,0|0|0
+	attN = top,Null_0_0|0|0_0|1|0_0|0|0_0|1|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ModuleEnginesAJEJet
+		isEnabled = True
+		independentThrottle = False
+		independentThrottlePercentage = 0
+		staged = False
+		flameout = False
+		EngineIgnited = False
+		engineShutdown = False
+		currentThrottle = 0
+		thrustPercentage = 100
+		manuallyOverridden = False
+		includeinDVCalcs = False
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			OnAction
+			{
+				actionGroup = None
+			}
+			ShutdownAction
+			{
+				actionGroup = None
+			}
+			ActivateAction
+			{
+				actionGroup = None
+			}
+			ToggleThrottle
+			{
+				actionGroup = None
+			}
+		}
+		AXISGROUPS
+		{
+			independentThrottlePercentage
+			{
+				axisGroup = None
+				axisIncremental = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				axisSpeedMultiplier = 0
+				axisInverted = None
+			}
+			thrustPercentage
+			{
+				axisGroup = None
+				axisIncremental = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				axisSpeedMultiplier = 0
+				axisInverted = None
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAJEJetAnimateNozzleArea
+		isEnabled = True
+		animationState = 0.999999464
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAJEJetAnimateAfterburner
+		isEnabled = True
+		animationState = 0.99999404
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAlternator
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = turboFanEngine_4292871920
+	partName = Part
+	persistentId = 2535897277
+	pos = -0.518517137,3.63368034,-27.6962643
+	attPos = 0,0,0
+	attPos0 = -0.642599583,-12.9200106,9.53674316E-07
+	rot = 0.707106829,0,0,0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = 1
+	sqor = 0
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	sym = turboFanEngine_4292871448
+	srfN = srfAttach,proceduralTankLiquid_4000000002,collisionMesh,0|0|0,0|1|0,0|0|0
+	attN = top,Null_0_0|0|0_0|1|0_0|0|0_0|1|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ModuleEnginesAJEJet
+		isEnabled = True
+		independentThrottle = False
+		independentThrottlePercentage = 0
+		staged = False
+		flameout = False
+		EngineIgnited = False
+		engineShutdown = False
+		currentThrottle = 0
+		thrustPercentage = 100
+		manuallyOverridden = False
+		includeinDVCalcs = False
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			OnAction
+			{
+				actionGroup = None
+			}
+			ShutdownAction
+			{
+				actionGroup = None
+			}
+			ActivateAction
+			{
+				actionGroup = None
+			}
+			ToggleThrottle
+			{
+				actionGroup = None
+			}
+		}
+		AXISGROUPS
+		{
+			independentThrottlePercentage
+			{
+				axisGroup = None
+				axisIncremental = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				axisSpeedMultiplier = 0
+				axisInverted = None
+			}
+			thrustPercentage
+			{
+				axisGroup = None
+				axisIncremental = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				axisSpeedMultiplier = 0
+				axisInverted = None
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAJEJetAnimateNozzleArea
+		isEnabled = True
+		animationState = 0.999999464
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAJEJetAnimateAfterburner
+		isEnabled = True
+		animationState = 0.99999404
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAlternator
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = turboFanEngine_4292871448
+	partName = Part
+	persistentId = 940690193
+	pos = 0.766682029,3.63368034,-27.6962643
+	attPos = 0,0,0
+	attPos0 = 0.642599583,-12.9200106,9.53674316E-07
+	rot = 0.707106888,0,0,0.707106769
+	attRot = 0,0,0,1
+	attRot0 = 8.94069672E-08,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = 2
+	sqor = 0
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	sym = turboFanEngine_4292871920
+	srfN = srfAttach,proceduralTankLiquid_4000000002,collisionMesh,0|0|0,0|1|0,0|0|0
+	attN = top,Null_0_0|0|0_0|1|0_0|0|0_0|1|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ModuleEnginesAJEJet
+		isEnabled = True
+		independentThrottle = False
+		independentThrottlePercentage = 0
+		staged = False
+		flameout = False
+		EngineIgnited = False
+		engineShutdown = False
+		currentThrottle = 0
+		thrustPercentage = 100
+		manuallyOverridden = False
+		includeinDVCalcs = False
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			OnAction
+			{
+				actionGroup = None
+			}
+			ShutdownAction
+			{
+				actionGroup = None
+			}
+			ActivateAction
+			{
+				actionGroup = None
+			}
+			ToggleThrottle
+			{
+				actionGroup = None
+			}
+		}
+		AXISGROUPS
+		{
+			independentThrottlePercentage
+			{
+				axisGroup = None
+				axisIncremental = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				axisSpeedMultiplier = 0
+				axisInverted = None
+			}
+			thrustPercentage
+			{
+				axisGroup = None
+				axisIncremental = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				axisSpeedMultiplier = 0
+				axisInverted = None
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAJEJetAnimateNozzleArea
+		isEnabled = True
+		animationState = 0.999999464
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAJEJetAnimateAfterburner
+		isEnabled = True
+		animationState = 0.99999404
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAlternator
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = turboFanEngine_4292872678
+	partName = Part
+	persistentId = 3609845007
+	pos = -1.80395842,3.63368034,-27.6962643
+	attPos = 0,0,0
+	attPos0 = -1.92804086,-12.9200106,9.53674316E-07
+	rot = 0.707106829,0,0,0.707106829
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = 2
+	sqor = 0
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	sym = turboFanEngine_4292870966
+	srfN = srfAttach,proceduralTankLiquid_4000000002,collisionMesh,0|0|0,0|1|0,0|0|0
+	attN = top,Null_0_0|0|0_0|1|0_0|0|0_0|1|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ModuleEnginesAJEJet
+		isEnabled = True
+		independentThrottle = False
+		independentThrottlePercentage = 0
+		staged = False
+		flameout = False
+		EngineIgnited = False
+		engineShutdown = False
+		currentThrottle = 0
+		thrustPercentage = 100
+		manuallyOverridden = False
+		includeinDVCalcs = False
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			OnAction
+			{
+				actionGroup = None
+			}
+			ShutdownAction
+			{
+				actionGroup = None
+			}
+			ActivateAction
+			{
+				actionGroup = None
+			}
+			ToggleThrottle
+			{
+				actionGroup = None
+			}
+		}
+		AXISGROUPS
+		{
+			independentThrottlePercentage
+			{
+				axisGroup = None
+				axisIncremental = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				axisSpeedMultiplier = 0
+				axisInverted = None
+			}
+			thrustPercentage
+			{
+				axisGroup = None
+				axisIncremental = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				axisSpeedMultiplier = 0
+				axisInverted = None
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAJEJetAnimateNozzleArea
+		isEnabled = True
+		animationState = 0.999999464
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAJEJetAnimateAfterburner
+		isEnabled = True
+		animationState = 0.99999404
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAlternator
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = turboFanEngine_4292870966
+	partName = Part
+	persistentId = 215691875
+	pos = 2.05212331,3.63368034,-27.6962643
+	attPos = 0,0,0
+	attPos0 = 1.92804086,-12.9200106,9.53674316E-07
+	rot = 0.707106888,0,0,0.707106769
+	attRot = 0,0,0,1
+	attRot0 = 8.94069672E-08,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = 2
+	sqor = 0
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	sym = turboFanEngine_4292872678
+	srfN = srfAttach,proceduralTankLiquid_4000000002,collisionMesh,0|0|0,0|1|0,0|0|0
+	attN = top,Null_0_0|0|0_0|1|0_0|0|0_0|1|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ModuleEnginesAJEJet
+		isEnabled = True
+		independentThrottle = False
+		independentThrottlePercentage = 0
+		staged = False
+		flameout = False
+		EngineIgnited = False
+		engineShutdown = False
+		currentThrottle = 0
+		thrustPercentage = 100
+		manuallyOverridden = False
+		includeinDVCalcs = False
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			OnAction
+			{
+				actionGroup = None
+			}
+			ShutdownAction
+			{
+				actionGroup = None
+			}
+			ActivateAction
+			{
+				actionGroup = None
+			}
+			ToggleThrottle
+			{
+				actionGroup = None
+			}
+		}
+		AXISGROUPS
+		{
+			independentThrottlePercentage
+			{
+				axisGroup = None
+				axisIncremental = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				axisSpeedMultiplier = 0
+				axisInverted = None
+			}
+			thrustPercentage
+			{
+				axisGroup = None
+				axisIncremental = Pitch, Yaw, Roll, TranslateX, TranslateY, TranslateZ, WheelSteer, WheelThrottle, Custom01, Custom02, Custom03, Custom04
+				axisSpeedMultiplier = 0
+				axisInverted = None
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAJEJetAnimateNozzleArea
+		isEnabled = True
+		animationState = 0.999999464
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAJEJetAnimateAfterburner
+		isEnabled = True
+		animationState = 0.99999404
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = ModuleAlternator
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+}
+PART
+{
+	part = FARTest.XB70Intake_4000000040
+	partName = Part
+	persistentId = 3311440040
+	pos = 1.21908245,4.91867939,4.0438
+	attPos = 0,0,0
+	attPos0 = 1.095,2.62,-1.285
+	rot = 0,0,0,1
+	attRot = 0.707106829,0,0,0.707106829
+	attRot0 = -0.707106829,0,0,0.707106829
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 27.3532238
+	modMass = 0.141739428
+	modSize = 0,0,0
+	sym = FARTest.XB70Intake_4000000041
+	srfN = srfAttach,proceduralTankLiquid_4000000003,collisionMesh,0|0|0,0|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = AJEInlet
+		isEnabled = True
+		intakeEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			ToggleAction
+			{
+				actionGroup = None
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	RESOURCE
+	{
+		name = IntakeAir
+		amount = 0.5
+		maxAmount = 0.5
+		flowState = True
+		isTweakable = False
+		hideFlow = False
+		isVisible = False
+		flowMode = Both
+	}
+}
+PART
+{
+	part = FARTest.XB70Intake_4000000041
+	partName = Part
+	persistentId = 3311440041
+	pos = -0.970917554,4.91867939,4.0438
+	attPos = 0,0,0
+	attPos0 = -1.095,2.62,-1.285
+	rot = 0,0,0,1
+	attRot = 0.707106829,0,0,0.707106829
+	attRot0 = -0.707106829,0,0,0.707106829
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Grandparent
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 27.3532238
+	modMass = 0.141739428
+	modSize = 0,0,0
+	sym = FARTest.XB70Intake_4000000040
+	srfN = srfAttach,proceduralTankLiquid_4000000003,collisionMesh,0|0|0,0|0|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+		ToggleSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		SetSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		RemoveSameVesselInteraction
+		{
+			actionGroup = None
+		}
+		AutostrutOff
+		{
+			actionGroup = None
+		}
+		AutostrutRoot
+		{
+			actionGroup = None
+		}
+		AutostrutHeaviest
+		{
+			actionGroup = None
+		}
+		AutostrutGrandparent
+		{
+			actionGroup = None
+		}
+		ResourcesEnableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+		ResourcesDisableFlow
+		{
+			actionGroup = None
+			active = False
+		}
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = AJEInlet
+		isEnabled = True
+		intakeEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+			ToggleAction
+			{
+				actionGroup = None
+			}
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = GeometryPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARAeroPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	MODULE
+	{
+		name = FARPartModule
+		isEnabled = True
+		stagingEnabled = True
+		EVENTS
+		{
+		}
+		ACTIONS
+		{
+		}
+		UPGRADESAPPLIED
+		{
+		}
+	}
+	RESOURCE
+	{
+		name = IntakeAir
+		amount = 0.5
+		maxAmount = 0.5
+		flowState = True
+		isTweakable = False
+		hideFlow = False
+		isVisible = False
+		flowMode = Both
+	}
+}

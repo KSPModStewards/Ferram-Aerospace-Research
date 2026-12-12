@@ -52,6 +52,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
     {
         public readonly Vector3[] vertices;
         private readonly Vector3[] meshLocalVerts;
+        internal Vector3[] MeshLocalVerts => meshLocalVerts;
         public readonly int[] triangles;
         public readonly Transform meshTransform;
         public readonly Transform partTransform;
@@ -68,6 +69,10 @@ namespace FerramAerospaceResearch.FARPartGeometry
         public Matrix4x4 thisToVesselMatrix;
         public Matrix4x4 meshLocalToWorld;
         public Matrix4x4 meshLocalToPart;
+        // in flight, the mesh into the vessel frame through its part's as-built place on the root part (orgPos, orgRot),
+        // not the part's live, flexing transform (FARDebugValues.rigidVoxelPose); asBuiltValid when it was found
+        public Matrix4x4 meshLocalToVesselAsBuilt;
+        public bool asBuiltValid;
         public Bounds bounds;
         public bool valid;
 
@@ -89,7 +94,9 @@ namespace FerramAerospaceResearch.FARPartGeometry
             this.meshTransform = meshTransform;
             partTransform = part.transform;
             UpdateLocalToWorldMatrix();
-            thisToVesselMatrix = worldToVesselMatrix * meshLocalToWorld;
+            thisToVesselMatrix = FARDebugValues.rigidVoxelPose && asBuiltValid
+                                     ? meshLocalToVesselAsBuilt
+                                     : worldToVesselMatrix * meshLocalToWorld;
 
             for (int i = 0; i < vertices.Length; i++)
             {
@@ -159,6 +166,17 @@ namespace FerramAerospaceResearch.FARPartGeometry
                                    ? meshTransform.localToWorldMatrix
                                    : Matrix4x4.TRS(meshTransform.position, meshTransform.rotation, Vector3.one);
             meshLocalToPart = partTransform.worldToLocalMatrix * meshLocalToWorld;
+            // the part's as-built place relative to the root's (the vessel frame is the root part's): the mesh's own
+            // pose in its part (an animation, a gear leg) stays live, the joints' flex between the parts does not
+            asBuiltValid = false;
+            Part root = HighLogic.LoadedSceneIsFlight ? part?.vessel?.rootPart : null;
+            if (root != null)
+            {
+                Matrix4x4 rootOrg = Matrix4x4.TRS(root.orgPos, root.orgRot, Vector3.one);
+                Matrix4x4 partOrg = Matrix4x4.TRS(part.orgPos, part.orgRot, Vector3.one);
+                meshLocalToVesselAsBuilt = rootOrg.inverse * partOrg * meshLocalToPart;
+                asBuiltValid = true;
+            }
         }
 
         public void TransformBasis(Matrix4x4 newThisToVesselMatrix)
@@ -166,7 +184,9 @@ namespace FerramAerospaceResearch.FARPartGeometry
             try
             {
                 // ReSharper disable once InconsistentlySynchronizedField
-                Matrix4x4 tempMatrix = newThisToVesselMatrix * meshLocalToWorld;
+                Matrix4x4 tempMatrix = FARDebugValues.rigidVoxelPose && asBuiltValid
+                                           ? meshLocalToVesselAsBuilt
+                                           : newThisToVesselMatrix * meshLocalToWorld;
 
                 Vector3 low = Vector3.one * float.PositiveInfinity;
                 Vector3 high = Vector3.one * float.NegativeInfinity;

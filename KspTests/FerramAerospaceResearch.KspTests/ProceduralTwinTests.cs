@@ -66,7 +66,15 @@ namespace FerramAerospaceResearch.KspTests
 
         private sealed class Aero
         {
-            public double[] Cl = new double[3], Cd = new double[3];
+            public double[] Cl = new double[3], Cd = new double[3], Cm = new double[3];
+
+            /// <summary>The CoM (m forward in the SPH) and the static analysis's reference chord (its wings' MAC by area).</summary>
+            public double CoM, Chord;
+
+            /// <summary>
+            /// The neutral point, m forward in the SPH: the CoM plus dCm/dCL (0 to 4 deg; Cm nose up) reference chords.
+            /// </summary>
+            public double NeutralPoint => CoM + (Cm[2] - Cm[0]) / (Cl[2] - Cl[0]) * Chord;
         }
 
         private static readonly double[] Alphas = { 0, 2, 4 };
@@ -82,7 +90,14 @@ namespace FerramAerospaceResearch.KspTests
                     o = Far.Instant(Alphas[i], 0.5);
                 a.Cl[i] = o.Cl;
                 a.Cd[i] = o.Cd;
+                a.Cm[i] = o.Cm;
             }
+
+            FARAeroUtil.EditorMassAndCoM(EditorLogic.SortedShipList, out Vector3d com);
+            a.CoM = com.z;
+            var wings = EditorLogic.fetch.ship.parts.SelectMany(q => q.Modules.OfType<FARWingAerodynamicModel>())
+                                   .Where(w => w is FARControllableSurface || !w.isShielded).ToList();
+            a.Chord = wings.Sum(w => w.GetMAC() * w.S) / wings.Sum(w => w.S);
 
             return a;
         }
@@ -91,7 +106,9 @@ namespace FerramAerospaceResearch.KspTests
         /// In the SPH, the twin then the stock Aeris 4A. Each B9 panel's FAR wing is the stock part's in its place: the
         /// same area, semispan, mean chord, taper and mid-chord sweep, as B9 computed them. And the whole plane: at
         /// Mach 0.5 and 0, 2 and 4 deg, the twin's lift is the stock plane's, its lift slope too, and its drag near it
-        /// (the panels' thickness and edges are B9's own, so the voxel model differs a little).
+        /// (the panels' thickness and edges are B9's own, so the voxel model differs a little). The two neutral points
+        /// recorded: the twin's panels end where the stock wings' meshes do, which is not where FAR's config puts their
+        /// planform (crafts/aeris_twin.py), so B9's FAR wing sits forward of the stock one.
         /// </summary>
         [UITest(Kind = "Check", StartsAt = StartState.Sph, Craft = WingTwin, CraftDir = "SPH", TimeoutSec = 600)]
         public static IEnumerator Procedural_B9TwinIsTheStockAeris(TestContext ctx)
@@ -137,6 +154,13 @@ namespace FerramAerospaceResearch.KspTests
             for (int i = 0; i < Alphas.Length; i++)
                 ctx.Record($"aoa{Alphas[i]}", string.Format(CultureInfo.InvariantCulture, "Cl stock {0:F4} twin {1:F4}, Cd stock {2:F5} twin {3:F5}",
                                                              real.Cl[i], twin.Cl[i], real.Cd[i], twin.Cd[i]));
+            // recorded, not checked: the twin's panels end where the stock wings' meshes end (crafts/aeris_twin.py), which is
+            // not where FAR's config puts the stock wings' planform, so the twin's wings lift further forward
+            ctx.Record("neutralPoint", string.Format(CultureInfo.InvariantCulture,
+                                                     "stock {0:F3} m, twin {1:F3} m ({2:+0.000;-0.000} m, {3:+0.0;-0.0} % of the {4:F2} m reference chord); CoM stock {5:F3} twin {6:F3}; Cm at 0/2/4 deg stock {7:F4}/{8:F4}/{9:F4} twin {10:F4}/{11:F4}/{12:F4}",
+                                                     real.NeutralPoint, twin.NeutralPoint, twin.NeutralPoint - real.NeutralPoint,
+                                                     100 * (twin.NeutralPoint - real.NeutralPoint) / real.Chord, real.Chord, real.CoM, twin.CoM,
+                                                     real.Cm[0], real.Cm[1], real.Cm[2], twin.Cm[0], twin.Cm[1], twin.Cm[2]));
             double slopeStock = (real.Cl[2] - real.Cl[0]) / 4, slopeTwin = (twin.Cl[2] - twin.Cl[0]) / 4;
             ctx.Record("liftSlope", $"stock {slopeStock:F5}, twin {slopeTwin:F5} per deg");
             Assert.Near(slopeStock, slopeTwin, 0.02 * slopeStock, "the twin's lift slope is the stock plane's");
