@@ -1,0 +1,123 @@
+ship = Orbiter Mk3 Stack
+version = 1.12.5
+description = Mk3 stack for the Orbiter's Mk3 build (mk3_stack.py)
+type = SPH
+size = 4,4,22
+persistentId = 1977726980
+rot = 0,0,0,0
+missionFlag = Squad/Flags/default
+vesselType = Debris
+PART
+{
+	part = mk3Cockpit.Shuttle_4000000001
+	partName = Part
+	persistentId = 2476431312
+	pos = 0,6,0
+	attPos = 0,0,0
+	attPos0 = 0,6,0
+	rot = 0.707107,0,0,0.707107
+	attRot = 0,0,0,1
+	attRot0 = 0.707107,0,0,0.707107
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	link = mk3FuselageLF.100_4000000002
+	attN = bottom,mk3FuselageLF.100_4000000002_0|-1.25|0_0|-1|0_0|-1.25|0_0|-1|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = mk3FuselageLF.100_4000000002
+	partName = Part
+	persistentId = 2476431313
+	pos = 0,6,-6.25
+	attPos = 0,0,0
+	attPos0 = 0,0,0
+	rot = 0.707107,0,0,0.707107
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	link = mk3FuselageLF.50_4000000003
+	attN = bottom,mk3FuselageLF.50_4000000003_0|-5|0_0|-1|0_0|-5|0_0|-1|0
+	attN = top,mk3Cockpit.Shuttle_4000000001_0|5|0_0|1|0_0|5|0_0|1|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = mk3FuselageLF.50_4000000003
+	partName = Part
+	persistentId = 2476431314
+	pos = 0,6,-13.75
+	attPos = 0,0,0
+	attPos0 = 0,0,0
+	rot = 0.707107,0,0,0.707107
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	attN = top,mk3FuselageLF.100_4000000002_0|2.5|0_0|1|0_0|2.5|0_0|1|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}

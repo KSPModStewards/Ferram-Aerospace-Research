@@ -1,0 +1,323 @@
+ship = Space Shuttle Orbiter SSS FAR
+version = 1.12.5
+description = The Space Shuttle System mod's Orbiter (giuliodondi, 80fd13d5e1): crafts/sss_orbiter.py
+type = SPH
+size = 24,8,37
+steamPublishedFileId = 0
+persistentId = 1977726980
+rot = 0,0,0,0
+missionFlag = Squad/Flags/default
+vesselType = Plane
+OverrideDefault = False,False,False,False
+OverrideActionControl = 0,0,0,0
+OverrideAxisControl = 0,0,0,0
+OverrideGroupNames = ,,,
+PART
+{
+	part = ShuttleOrbiterBasicCabin_4000000001
+	partName = Part
+	persistentId = 2000000001
+	pos = 0,6,0
+	attPos = 0,0,0
+	attPos0 = 0,6,0
+	rot = 0.707107,0,0,0.707107
+	attRot = 0,0,0,1
+	attRot0 = 0.707107,0,0,0.707107
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Off
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	link = ShuttleElevonL_4000000002
+	link = ShuttleElevonR_4000000003
+	link = ShuttleBodyFlap_4000000004
+	link = ShuttleOMSPodL_4000000005
+	link = ShuttleOMSPodR_4000000006
+	link = ShuttleTail_4000000007
+	attN = elevonL,ShuttleElevonL_4000000002
+	attN = elevonR,ShuttleElevonR_4000000003
+	attN = bodyflap,ShuttleBodyFlap_4000000004
+	attN = OMSPodL,ShuttleOMSPodL_4000000005
+	attN = OMSPodR,ShuttleOMSPodR_4000000006
+	attN = Tail,ShuttleTail_4000000007
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = ShuttleElevonL_4000000002
+	partName = Part
+	persistentId = 2000000002
+	pos = -7.89283,3.241,-13.6954
+	attPos = 0,0,0
+	attPos0 = -7.89284,-13.6954,2.759
+	rot = 0.707107,0,0,0.707107
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Off
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	attN = top,ShuttleOrbiterBasicCabin_4000000001
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = ShuttleElevonR_4000000003
+	partName = Part
+	persistentId = 2000000003
+	pos = 7.89283,3.241,-13.6954
+	attPos = 0,0,0
+	attPos0 = 7.89284,-13.6954,2.759
+	rot = 0.707107,0,0,0.707107
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Off
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	attN = top,ShuttleOrbiterBasicCabin_4000000001
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = ShuttleBodyFlap_4000000004
+	partName = Part
+	persistentId = 2000000004
+	pos = 0,3.13898,-17.345
+	attPos = 0,0,0
+	attPos0 = 0,-17.345,2.86102
+	rot = 0.707107,0,0,0.707107
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Off
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	attN = top,ShuttleOrbiterBasicCabin_4000000001
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = ShuttleOMSPodL_4000000005
+	partName = Part
+	persistentId = 2000000005
+	pos = -2.30467,8.22497,-14.3342
+	attPos = 0,0,0
+	attPos0 = -2.30467,-14.3342,-2.22497
+	rot = 0.707107,0,0,0.707107
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Off
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	attN = top,ShuttleOrbiterBasicCabin_4000000001
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = ShuttleOMSPodR_4000000006
+	partName = Part
+	persistentId = 2000000006
+	pos = 2.30467,8.22497,-14.3342
+	attPos = 0,0,0
+	attPos0 = 2.30467,-14.3342,-2.22497
+	rot = 0.707107,0,0,0.707107
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Off
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	attN = top,ShuttleOrbiterBasicCabin_4000000001
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = ShuttleTail_4000000007
+	partName = Part
+	persistentId = 2000000007
+	pos = 0,11.24,-15.4
+	attPos = 0,0,0
+	attPos0 = 0,-15.4,-5.24001
+	rot = 0.5,-0.5,-0.5,0.5
+	attRot = 0,0,0,1
+	attRot0 = 0,-0.707107,0,0.707107
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Off
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	link = ShuttleTailControl_4000000008
+	attN = Tail,ShuttleTailControl_4000000008
+	attN = side,ShuttleOrbiterBasicCabin_4000000001
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = ShuttleTailControl_4000000008
+	partName = Part
+	persistentId = 2000000008
+	pos = 0,13.026,-18.2025
+	attPos = 0,0,0
+	attPos0 = -1.786,-2.80251,0
+	rot = 0.317222,0.631958,0.317222,0.631958
+	attRot = 0,0,0,1
+	attRot0 = -0.314736,0.94918,0,0
+	mir = 1,1,1
+	symMethod = Mirror
+	autostrutMode = Off
+	rigidAttachment = True
+	istg = -1
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	attN = side,ShuttleTail_4000000007
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
