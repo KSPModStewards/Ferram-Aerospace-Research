@@ -38,11 +38,13 @@ v2 (2026-12-03), after the first reshape (python real_737_geometry.py --v2 "<cra
 """
 import math
 import re
+import os
 import sys
 
 import numpy as np
 
-sys.path.insert(0, r"C:\Users\Matt\Downloads\ksp-claude\planecraft")
+# craftio and the planecraft helpers: the planecraft checkout, from PLANECRAFT
+sys.path.insert(0, os.environ.get("PLANECRAFT", r"C:\Users\Matt\Downloads\ksp-claude\planecraft"))
 
 NOSE_Z, CEN_Y = 25.125, 7.9          # craft z of the nose tip, craft y of the cylinder's axis
 

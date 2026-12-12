@@ -25,9 +25,11 @@ trailing edge straight at station 48; the planform from the flight manual's draw
 """
 import math
 import re
+import os
 import sys
 
-sys.path.insert(0, r"C:\Users\Matt\Downloads\ksp-claude\planecraft")
+# craftio and the planecraft helpers: the planecraft checkout, from PLANECRAFT
+sys.path.insert(0, os.environ.get("PLANECRAFT", r"C:\Users\Matt\Downloads\ksp-claude\planecraft"))
 import craftio as cio  # noqa: E402
 
 IN = 0.0254

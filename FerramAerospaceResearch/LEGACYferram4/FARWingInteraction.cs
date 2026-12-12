@@ -1304,13 +1304,14 @@ namespace ferram4
 
         /// <summary>
         ///     The wing this panel flies in the downwash of, found again with the vessel's groups; null for none, or with
-        ///     whole-wing aspect ratios off (the groups it is found from)
+        ///     whole-wing aspect ratios off (the groups it is found from) or downwash off (so that a prediction finds none
+        ///     where the flight takes none)
         /// </summary>
         internal DownwashSource DownwashFrom()
         {
             if (!MainThread.IsMainThread)
                 return downwash;
-            if (parentWingPart == null || vesselParts == null || !FARDebugValues.wholeWingAspectRatio)
+            if (parentWingPart == null || vesselParts == null || !FARDebugValues.wholeWingAspectRatio || !FARDebugValues.wingDownwash)
                 return downwash = null;
             Transform frame = WingGroup.FrameOf(parentWingPart);
             int generation = GenerationOf(parentWingPart);
@@ -1436,38 +1437,45 @@ namespace ferram4
         {
             bool main = MainThread.IsMainThread;
             int frame = main ? Time.frameCount : -1, stamp = LookupStamp;
-            if (main && edgeFrame == frame && edgeStamp == stamp)
-                return edgeTan;
+            if (main && panelEdgeMemo.Frame == frame && panelEdgeMemo.Stamp == stamp)
+                return panelEdgeMemo.Value;
             WingGroup g = GroupForAR();
             double tan = g == null || parentWingModule == null ? double.NaN : g.PlanformEdgeTan(parentWingModule.vessel);
             if (main)
-            {
-                edgeFrame = frame;
-                edgeStamp = stamp;
-                edgeTan = tan;
-            }
+                panelEdgeMemo = new FrameMemo(frame, stamp, tan);
             return tan;
         }
 
-        // PlanformEdgeTan's and RootBodyFlatness's last values, for the frame they were found in (as GroupForAR's group)
-        private int edgeFrame = -1, edgeStamp = -1, flatFrame = -1, flatStamp = -1;
-        private double edgeTan, flatRatio;
+        // a value for the frame and lookup stamp it was found in, kept on the main thread only (a worker passes frame -1):
+        // any pass there may keep it, a prediction's too, each finding the group's one value (the prediction tests leave
+        // these out of the state a prediction must leave alone)
+        private struct FrameMemo
+        {
+            public readonly int Frame, Stamp;
+            public readonly double Value;
+
+            public FrameMemo(int frame, int stamp, double value)
+            {
+                Frame = frame;
+                Stamp = stamp;
+                Value = value;
+            }
+        }
+
+        // PlanformEdgeTan's and RootBodyFlatness's last values (as GroupForAR's group's)
+        private FrameMemo panelEdgeMemo = new FrameMemo(-1, -1, double.NaN), panelFlatMemo = new FrameMemo(-1, -1, double.NaN);
 
         /// <summary>How flat the body is along this panel's wing's root (WingGroup.RootBodyFlatness); NaN for none</summary>
         internal double RootBodyFlatness()
         {
             bool main = MainThread.IsMainThread;
             int frame = main ? Time.frameCount : -1, stamp = LookupStamp;
-            if (main && flatFrame == frame && flatStamp == stamp)
-                return flatRatio;
+            if (main && panelFlatMemo.Frame == frame && panelFlatMemo.Stamp == stamp)
+                return panelFlatMemo.Value;
             WingGroup g = GroupForAR();
             double ratio = g == null || parentWingModule == null ? double.NaN : g.RootBodyFlatness(parentWingModule.vessel);
             if (main)
-            {
-                flatFrame = frame;
-                flatStamp = stamp;
-                flatRatio = ratio;
-            }
+                panelFlatMemo = new FrameMemo(frame, stamp, ratio);
             return ratio;
         }
 
@@ -1749,12 +1757,8 @@ namespace ferram4
             // the root's foremost leading-edge corner, the flow's forward direction and the span's across it, in Frame
             // (PlanformEdgeTan); PlanForward zero when not measured
             public Vector3 PlanRootLE, PlanForward, PlanSpan;
-            // PlanformEdgeTan's last value and the body sections it was found on
-            private object planformFor;
-            private double planformTan = double.NaN;
-            // RootBodyFlatness's last value and the body sections it was found on
-            private object flatnessFor;
-            private double flatness = double.NaN;
+            // PlanformEdgeTan's and RootBodyFlatness's last values with the body sections they were found on (VersionMemo)
+            private volatile VersionMemo planformTanMemo, bodyFlatnessMemo;
             private float stripLo, stripHi, stripV, stripH;
 
             /// <summary>The root's chord along the flow (m), 0 when there is no strip. Call after Measure</summary>
@@ -3078,7 +3082,8 @@ namespace ferram4
                     return;
                 PlanForward = fwd * f;
                 PlanSpan = s;
-                planformFor = null;
+                planformTanMemo = null;
+                bodyFlatnessMemo = null;
             }
 
             /// <summary>
@@ -3099,14 +3104,14 @@ namespace ferram4
                 if (aero == null)
                     return double.NaN;
                 object version = aero.PlanformVersion;
-                if (ReferenceEquals(version, planformFor))
-                    return planformTan;
-                planformFor = version;
-                planformTan = double.NaN;
+                VersionMemo memo = planformTanMemo;
+                if (memo != null && ReferenceEquals(memo.Version, version))
+                    return memo.Value;
+                double tan = double.NaN;
                 Transform vt = vessel.vesselTransform;
                 double rootSpan = 0.5 * StripBodyWidth, tipSpan = 0.5 * TipToTip;
                 if (vt == null || !(tipSpan > rootSpan) || !(rootSpan > 0))
-                    return planformTan;
+                    return (planformTanMemo = new VersionMemo(version, tan)).Value;
                 Vector3 root = vt.InverseTransformPoint(Frame.TransformPoint(PlanRootLE));
                 Vector3 forward = vt.InverseTransformDirection(Frame.TransformDirection(PlanForward));
                 Vector3 span = vt.InverseTransformDirection(Frame.TransformDirection(PlanSpan));
@@ -3114,8 +3119,24 @@ namespace ferram4
                 double ahead = aero.FlatPlanformAhead(root, forward, span, 0.25 * rootSpan);
                 double extra = ahead - LeadingEdgeTan * rootSpan;
                 if (extra > 0)
-                    planformTan = LeadingEdgeTan + extra / tipSpan;
-                return planformTan;
+                    tan = LeadingEdgeTan + extra / tipSpan;
+                return (planformTanMemo = new VersionMemo(version, tan)).Value;
+            }
+
+            // a value found for a planform version (VehicleAerodynamics.PlanformVersion): one object, written whole, so a
+            // thread reading it sees the version and its value together (two fields let another thread see the version
+            // before the value). Any pass may keep it, the flight's, a prediction's or a sweep worker's: each finds the same
+            // value for a version (the prediction tests leave these memos out of the state a prediction must leave alone)
+            private sealed class VersionMemo
+            {
+                public readonly object Version;
+                public readonly double Value;
+
+                public VersionMemo(object version, double value)
+                {
+                    Version = version;
+                    Value = value;
+                }
             }
 
             /// <summary>
@@ -3133,16 +3154,17 @@ namespace ferram4
                 if (aero == null)
                     return double.NaN;
                 object version = aero.PlanformVersion;
-                if (ReferenceEquals(version, flatnessFor))
-                    return flatness;
-                flatnessFor = version;
+                VersionMemo memo = bodyFlatnessMemo;
+                if (memo != null && ReferenceEquals(memo.Version, version))
+                    return memo.Value;
                 Transform vt = vessel.vesselTransform;
                 if (vt == null)
-                    return flatness = double.NaN;
+                    return (bodyFlatnessMemo = new VersionMemo(version, double.NaN)).Value;
                 Vector3 root = vt.InverseTransformPoint(Frame.TransformPoint(PlanRootLE));
                 Vector3 forward = vt.InverseTransformDirection(Frame.TransformDirection(PlanForward));
                 Vector3 span = vt.InverseTransformDirection(Frame.TransformDirection(PlanSpan));
-                return flatness = aero.BodyFlatnessAlong(root, forward, span, StripChord);
+                double ratio = aero.BodyFlatnessAlong(root, forward, span, StripChord);
+                return (bodyFlatnessMemo = new VersionMemo(version, ratio)).Value;
             }
 
             /// <summary>A part's model's extent in the wing's frame: along the flow (u), across it (v), along the normal (h)</summary>

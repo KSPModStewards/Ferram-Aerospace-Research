@@ -13,16 +13,25 @@ namespace FerramAerospaceResearch.KspTests
     /// <summary>What FAR has set up once the game has loaded: its part modules, its stock wing conversions, its atmospheres.</summary>
     public static class LoadTests
     {
+        // Breaking Ground's rotor blades: FARVoxelGeometryOverrides.cfg takes their GeometryPartModule off (not voxelized)
+        private static readonly HashSet<string> UnvoxelizedBlades = new HashSet<string>
+        {
+            "largeFanBlade", "largeHeliBlade", "largePropeller", "mediumFanBlade", "mediumHeliBlade", "mediumPropeller",
+            "smallFanBlade", "smallHeliBlade", "smallPropeller",
+        };
+
         /// <summary>
-        /// Every part but a launch clamp gets FAR's geometry and aero modules (_FARPartModule.cfg), and no part keeps a
-        /// stock lifting surface beside a FAR wing (its lift would count twice).
+        /// Every part but a launch clamp gets FAR's geometry and aero modules (_FARPartModule.cfg), but for the rotor
+        /// blades FAR leaves out of the voxels, which have its aero module only; and no part keeps a stock lifting surface
+        /// beside a FAR wing (its lift would count twice).
         /// </summary>
         [UITest(Kind = "Check", StartsAt = StartState.MainMenu, TimeoutSec = 600)]
         public static IEnumerator Load_EveryPartHasFarModules(TestContext ctx)
         {
             var missing = new List<string>();
+            var voxelizedBlades = new List<string>();
             var doubled = new List<string>();
-            int parts = 0, wings = 0;
+            int parts = 0, wings = 0, blades = 0;
             foreach (AvailablePart ap in PartLoader.LoadedPartsList)
             {
                 Part p = ap.partPrefab;
@@ -30,7 +39,14 @@ namespace FerramAerospaceResearch.KspTests
                 if (p == null || p.Modules.Contains<LaunchClamp>() || ap.name.StartsWith("kerbalEVA"))
                     continue;
                 parts++;
-                if (!p.Modules.Contains<GeometryPartModule>() || !p.Modules.Contains<FARAeroPartModule>())
+                bool blade = UnvoxelizedBlades.Contains(ap.name);
+                if (blade)
+                {
+                    blades++;
+                    if (p.Modules.Contains<GeometryPartModule>())
+                        voxelizedBlades.Add(ap.name);
+                }
+                if (!p.Modules.Contains<FARAeroPartModule>() || !blade && !p.Modules.Contains<GeometryPartModule>())
                     missing.Add(ap.name);
                 if (p.Modules.Contains<FARWingAerodynamicModel>())
                 {
@@ -42,8 +58,10 @@ namespace FerramAerospaceResearch.KspTests
 
             ctx.Record("parts", parts);
             ctx.Record("farWings", wings);
+            ctx.Record("rotorBlades", blades);
             Assert.True(parts > 100, $"the stock parts loaded ({parts})");
-            Assert.True(missing.Count == 0, $"every part has GeometryPartModule and FARAeroPartModule; without: {string.Join(", ", missing.Take(20))}");
+            Assert.True(missing.Count == 0, $"every part has GeometryPartModule (but the rotor blades) and FARAeroPartModule; without: {string.Join(", ", missing.Take(20))}");
+            Assert.True(voxelizedBlades.Count == 0, $"no rotor blade has GeometryPartModule (FARVoxelGeometryOverrides.cfg): {string.Join(", ", voxelizedBlades)}");
             Assert.True(doubled.Count == 0, $"no part has a stock lifting surface beside a FAR wing: {string.Join(", ", doubled.Take(20))}");
             yield break;
         }

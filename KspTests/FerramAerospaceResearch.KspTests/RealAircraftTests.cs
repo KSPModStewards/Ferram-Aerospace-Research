@@ -27,7 +27,7 @@ namespace FerramAerospaceResearch.KspTests
     /// The engines run above half throttle in the aerodynamic holds: FAR's intake ram drag is zero there, as a real
     /// aircraft's drag polar (thrust and drag booked with the engine running) has it.
     /// </summary>
-    public static class RealAircraftTests
+    public static partial class RealAircraftTests
     {
         /// <summary>AJE for the engines, Kerbal Foundries for the gear, CustomProceduralParts for the Spine fuselages.</summary>
         public const string Mods = "AdvancedJetEngine;KerbalFoundriesContinued;CustomProceduralParts;" +
@@ -835,12 +835,15 @@ namespace FerramAerospaceResearch.KspTests
         /// FAR's aerodynamic failures off on a vessel already flying: FAR reads allowStructuralFailures only when it
         /// sets a part's limits (its areas at a voxel update, a wing's at its setup), both done at launch, so the
         /// limits the vessel has are lifted too. And no part counted as resting on the ground: KSP destroys those when
-        /// the vessel goes on rails (Concorde's nacelles sit low on the runway).
+        /// the vessel goes on rails (Concorde's nacelles sit low on the runway). And the joints made unbreakable now:
+        /// KSP reads CheatOptions.UnbreakableJoints only as it resets a part's joints (off rails), so a vessel
+        /// already unpacked keeps its break forces (an XB-70 J58 tore off settling on the runway).
         /// </summary>
         private static void Unbreakable(Vessel v)
         {
             foreach (Part p in v.parts)
             {
+                if (CheatOptions.UnbreakableJoints && !p.packed) p.ResetJoints();
                 p.PermanentGroundContact = false;
                 foreach (FARAeroComponents.FARAeroPartModule m in p.Modules.OfType<FARAeroComponents.FARAeroPartModule>())
                 {
@@ -1200,6 +1203,13 @@ namespace FerramAerospaceResearch.KspTests
         /// </summary>
         private static void ApplyModelParams(TestContext ctx)
         {
+            // param recommended: the Recommended group on or off (the saved state by default). The options below are
+            // set with it on, as their own settings; it is switched off after them as from the window (each of its
+            // options off: master's model)
+            ModelOptionGroup recommended = ModelOptions.GetGroup(typeof(RecommendedOptions));
+            bool recommendedOn = ctx.ParamBool("recommended", savedRecommended);
+            recommended?.Switch(true);
+            object[] optionsBefore = OptionValues();
             predictHolds = ctx.ParamBool("predict", false);
             predictOnly = ctx.ParamBool("predictOnly", !predictHolds);
             predSplitWarned = false;
@@ -1232,13 +1242,8 @@ namespace FerramAerospaceResearch.KspTests
             // param flatBody: no supersonic wing-body interference for a wing on a flat body (FARDebugValues.flatBodyWing)
             FARDebugValues.flatBodyWing = ctx.ParamBool("flatBody", savedFlatBody);
             // param linearFlap: a control surface hinged behind a wing adds its section's lift in proportion to its deflection
-            // (FARDebugValues.linearFlapLift); the wings' neighbours found again when it changes
-            bool linearFlap = ctx.ParamBool("linearFlap", savedLinearFlap);
-            if (linearFlap != FARDebugValues.linearFlapLift)
-            {
-                FARDebugValues.linearFlapLift = linearFlap;
-                FARDebugValues.UpdateWingInteractions();
-            }
+            // (FARDebugValues.linearFlapLift)
+            FARDebugValues.linearFlapLift = ctx.ParamBool("linearFlap", savedLinearFlap);
             // param rigidVoxels: the voxel model from the as-built shape, not the flexed one (FARDebugValues.rigidVoxelPose)
             FARDebugValues.rigidVoxelPose = ctx.ParamBool("rigidVoxels", savedRigidVoxels);
             // param intakeLift: slender-body lift on the body's outside, the intakes' area in (FARDebugValues.intakeBodyLift)
@@ -1284,6 +1289,9 @@ namespace FerramAerospaceResearch.KspTests
             FARDebugValues.supersonicWingLift = ctx.ParamBool("wingLift", savedSupersonicWingLift);
             // param fixes: fixes to the old model's bugs (FARDebugValues.modelFixes)
             FARDebugValues.modelFixes = ctx.ParamBool("fixes", savedModelFixes);
+            TellChanged(optionsBefore);
+            if (!recommendedOn)
+                recommended?.Switch(false);
         }
 
         // the model options as the run has them, for the summary's model line
@@ -1322,6 +1330,7 @@ namespace FerramAerospaceResearch.KspTests
                             $", wing wave drag {(FARDebugValues.wingWaveDrag ? "from thickness" : "DATCOM's increment")}" +
                             $", supersonic wing lift {(FARDebugValues.supersonicWingLift ? "by its leading edge" : "FAR's")}" +
                             $", old-model fixes {(FARDebugValues.modelFixes ? "on" : "off")}" +
+                            $", Recommended {(ModelOptions.GetGroup(typeof(RecommendedOptions))?.On != false ? "on" : "off")}" +
                             "; aerodynamic failures off, " +
                             $"joints unbreakable; attitude held by {FarFlightProbe.HoldMode} (wn {FarFlightProbe.HoldWn:0.#} rad/s)";
 
@@ -1362,6 +1371,7 @@ namespace FerramAerospaceResearch.KspTests
             Vessel v = FlightGlobals.ActiveVessel ?? throw new UITestFailure("no vessel in flight");
             Assert.True(v.vesselName.StartsWith(a.Craft), $"{a.Craft} in flight ({v.vesselName})");
             RecordParts(v);
+            Unbreakable(v);   // the joints too, before it sits through the voxelization below
             // the switches FAR reads as it builds the sections (the bases held open, the near-field pressure, the plumes,
             // the friction...) take only at the next voxelization: the craft was voxelized as it loaded, before the params
             // were set (and with the saved settings, which may differ either way)
@@ -1668,11 +1678,18 @@ namespace FerramAerospaceResearch.KspTests
 
         private static bool savedDetachedNewton, savedBaseDrag, savedPlateDrag, savedCrossflowEta, savedFaceNormal, savedRocketBells, savedSchlichting, savedSupBases, savedNearField,
                             savedLocalIncl, savedAirBreathingFlow, savedWettedFriction, savedBodySonicPressure, savedTransonicRise, savedWingWaveDrag, savedSupersonicWingLift, savedModelFixes;
+        private static bool savedRecommended = true;
         private static string savedHoldMode = FarFlightProbe.HoldMode;
         private static double savedHoldWn = FarFlightProbe.HoldWn;
 
         private static void SaveSettings()
         {
+            // the Recommended group's state; while it is off its options' own settings are saved, read with it on for a
+            // moment (Load: nothing else told)
+            ModelOptionGroup recommended = ModelOptions.GetGroup(typeof(RecommendedOptions));
+            savedRecommended = recommended == null || recommended.On;
+            if (!savedRecommended)
+                recommended.Load(true);
             savedFailures = FARDebugValues.allowStructuralFailures;
             savedWholeWing = FARDebugValues.wholeWingAspectRatio;
             savedNewtonBody = FARDebugValues.newtonianBodyCrossflow;
@@ -1714,11 +1731,17 @@ namespace FerramAerospaceResearch.KspTests
             savedCrash = CheatOptions.NoCrashDamage;
             savedHoldMode = FarFlightProbe.HoldMode;
             savedHoldWn = FarFlightProbe.HoldWn;
+            if (!savedRecommended)
+                recommended.Load(false);
         }
 
         // FAR's model options put back as SaveSettings found them
         private static void RestoreModelSettings()
         {
+            // the options set with the Recommended group on, then the group as it was
+            ModelOptionGroup recommended = ModelOptions.GetGroup(typeof(RecommendedOptions));
+            recommended?.Switch(true);
+            object[] optionsBefore = OptionValues();
             FARDebugValues.allowStructuralFailures = savedFailures;
             FARDebugValues.wholeWingAspectRatio = savedWholeWing;
             FARDebugValues.newtonianBodyCrossflow = savedNewtonBody;
@@ -1754,6 +1777,24 @@ namespace FerramAerospaceResearch.KspTests
             FARDebugValues.wingWaveDrag = savedWingWaveDrag;
             FARDebugValues.supersonicWingLift = savedSupersonicWingLift;
             FARDebugValues.modelFixes = savedModelFixes;
+            TellChanged(optionsBefore);
+            if (!savedRecommended)
+                recommended?.Switch(false);
+        }
+
+        // every model option's value, for TellChanged
+        private static object[] OptionValues() =>
+            ModelOptions.All.Select(o => o.IsNumber ? (object)o.Number : o.Value).ToArray();
+
+        // the Changed method of each option set straight to its field since OptionValues (once per method), as the
+        // window's Switch would have called it: the wings' groups and neighbours found again
+        private static void TellChanged(object[] before)
+        {
+            var called = new HashSet<string>();
+            IReadOnlyList<ModelOption> all = ModelOptions.All;
+            for (int i = 0; i < all.Count; i++)
+                if (!Equals(all[i].IsNumber ? (object)all[i].Number : all[i].Value, before[i]))
+                    all[i].CallChanged(called);
         }
 
         /// <summary>FAR's settings put back, and the parts left on the vessel recorded (a part lost spoils what followed).</summary>
@@ -3091,7 +3132,8 @@ namespace FerramAerospaceResearch.KspTests
         /// <summary>
         /// FAR's body model's normal force recomputed from its sections as FARAeroSection.CalculateAeroForces makes it, each
         /// section along its own axis, beside the body's normal force measured (the total less the wing model's): the
-        /// potential flow's (slender-body theory's blended to FAR's own with the crossflow Mach, times the flatness factor),
+        /// potential flow's (slender-body theory's, about the section's slender axis with its own flatness factor, blended
+        /// to FAR's own with the crossflow Mach; FAR's own times the flatness factor),
         /// the crossflow's (on the body's outline with FARDebugValues.newtonianBodyCrossflow, the cylinder's share and the flat
         /// faces' plate excess apart; else the equivalent diameter's times the flatness factor; times eta), and the part
         /// scalars the force is applied with (bodyLiftMultiplier, the flight integrator's pseudoReDragMult).
@@ -3132,10 +3174,28 @@ namespace FerramAerospaceResearch.KspTests
                 double potF = Math.Max(Num(s, "potentialFlowNormalForce") * shape, 0);
                 if (FARDebugValues.slenderBodyLift && Refl.Get<bool>(s, "hasSlenderBody"))
                 {
-                    double slender = Num(s, "slenderBodyNormalForce") * shape;
+#if FAR_UPSTREAM
                     double hyp = Math.Max(0, Math.Min(1, mach * sinA - 1));
                     hyp *= hyp * (3 - 2 * hyp);
+                    double slender = Num(s, "slenderBodyNormalForce") * shape;
                     potF = slender + hyp * (potF - slender);
+#else
+                    // about the section's slender axis (its tilt across the plane of symmetry taken out), with the flatness
+                    // factor by its own direction, apart from the potential flow's (FARAeroSection.CalculateAeroForces);
+                    // its share along this section's crossflow direction, which the sum below is along
+                    Vector3 sAxis = t.TransformDirection(d.slenderAxisPartSpace).normalized;
+                    double cosB = Vector3.Dot(sAxis, vel), sinB = Math.Min(Vector3.Cross(sAxis, vel).magnitude, 1);
+                    // the hypersonic blend by the crossflow about that axis too
+                    double hyp = Math.Max(0, Math.Min(1, mach * sinB - 1));
+                    hyp *= hyp * (3 - 2 * hyp);
+                    double slender = Num(s, "slenderBodyNormalForce") * Math.Sign(cosB) * Math.Sqrt(0.5 + 0.5 * Math.Abs(cosB)) *
+                                     2 * sinB * Math.Abs(cosB);
+                    Vector3 sDir = Vector3.ProjectOnPlane(-vel, sAxis).normalized;
+                    double sf = Vector3.Dot(sDir, nRef);
+                    sf *= sf;
+                    pot += (1 - hyp) * slender * ((1 / flat) * (1 - sf) + flat * sf) * Vector3.Dot(sDir, nVec);
+                    potF *= hyp;
+#endif
                 }
                 float mc = (float)(mach * sinA);
                 double cyl = (float)cross.Invoke(null, new object[] { mc, 1e7f });
