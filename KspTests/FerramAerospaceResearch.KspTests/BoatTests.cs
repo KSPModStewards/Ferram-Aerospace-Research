@@ -266,12 +266,14 @@ namespace FerramAerospaceResearch.KspTests
 
         /// <summary>
         /// The Liberty ship on one Herring propeller (207.5 kN: 0.7 x 1,678 kW at 11 kn) and a gas turbine, from 4.5 m/s
-        /// for 500 s (as Ship_LibertyTop): the propeller's thrust what it was set to, and the speed within the harness run's band.
+        /// for 500 s (as Ship_LibertyTop), on infinite electricity (KPN 1.1.1's turbine takes 70 intake air a second, not
+        /// 1.1's 30: its one scoop can't feed it): the propeller's thrust what it was set to, and the speed within the
+        /// harness run's band.
         /// </summary>
         [UITest(Kind = "Measure", Mods = KpnMods, StartsAt = StartState.Flight, Craft = "Ship Liberty Props", CraftDir = "SPH", LaunchSite = "Runway",
                 TimeoutSec = 1800)]
         public static IEnumerator Ship_LibertyProps(TestContext ctx) =>
-            ShipRun(ctx, ShipLiberty + ";startSpeed=4.5;phaseSec=500;helm=true",
+            ShipRun(ctx, ShipLiberty + ";startSpeed=4.5;phaseSec=500;helm=true;infiniteEC=true",
                     ph => CheckTop(ctx, ph, TopLibertyLo, TopLibertyHi, 0.7 * 1678 / 5.66));
 
         /// <summary>
@@ -304,7 +306,7 @@ namespace FerramAerospaceResearch.KspTests
         [UITest(Kind = "Measure", Mods = Mods, StartsAt = StartState.Flight, Craft = "NSS C1", CraftDir = "SPH", LaunchSite = "Runway",
                 TimeoutSec = 1800)]
         public static IEnumerator Ship_NSSC1(TestContext ctx) =>
-            ShipRun(ctx, "mass=0.09225;com=-0.364+0.2;vertAxis=-z;pitches=0;record=false;stopSec=0;phaseSec=20;restrain=true;speeds=" +
+            ShipRun(ctx, "mass=0.09225;com=-0.364+0.2;vertAxis=-z;pitches=0;record=false;stopSec=0;phaseSec=20;restrain=true;hyperWarp=16;speeds=" +
                          string.Join("+", TankNSSC1.Select(x => x.v.ToString(CultureInfo.InvariantCulture))),
                     ph => CheckTow(ctx, ph, TankNSSC1, "the tow tank's", 0.15, FreshRho, TrimNSSC1, 1.0), FreshRho);
 
@@ -884,6 +886,10 @@ namespace FerramAerospaceResearch.KspTests
                 var engines = v.parts.SelectMany(q => q.Modules.GetModules<ModuleEngines>()).ToList();
                 foreach (ModuleEngines e in engines)
                     e.Activate();
+                // (the thrust an engine pushed with this step: Kerbal Powers Naval's ModuleSplashedThrust writes its nominal
+                // thrust over finalThrust after the stock engine has pushed, short of electricity or not; the stock push
+                // was that times the share of its propellant met)
+                double Pushed(ModuleEngines e) => e.GetType().Name == "ModuleSplashedThrust" ? e.finalThrust * e.propellantReqMet / 100 : e.finalThrust;
                 // (the generators feeding electric propellers)
                 var generators = v.parts.SelectMany(q => q.Modules.GetModules<ModuleResourceConverter>()).ToList();
                 foreach (ModuleResourceConverter c in generators)
@@ -1260,7 +1266,7 @@ namespace FerramAerospaceResearch.KspTests
                         double V = rvel.magnitude;
                         double trim = Math.Asin(Mathf.Clamp(Vector3.Dot(v.ReferenceTransform.up, up), -1, 1)) * 180 / Math.PI;
                         double roll = Math.Asin(Mathf.Clamp(Vector3.Dot(v.ReferenceTransform.right, up), -1, 1)) * 180 / Math.PI;
-                        double thrust = engines.Sum(e => e.finalThrust) + HarnessThrust(V);
+                        double thrust = engines.Sum(e => Pushed(e)) + HarnessThrust(V);
                         Vector3 wave = Vector3.zero;
                         object hullR = null;
                         Vector3 all = Vector3.zero, mom = Vector3.zero, fr = Vector3.zero, imp = Vector3.zero, cf = Vector3.zero, hs = Vector3.zero, foil = Vector3.zero;
@@ -1297,7 +1303,7 @@ namespace FerramAerospaceResearch.KspTests
                                 var tts = e.thrustTransforms.Where(x => x).ToList();
                                 Vector3 push = tts.Aggregate(Vector3.zero, (a, x) => a - x.forward);
                                 double depth = tts.Count > 0 ? tts.Average(x => FlightGlobals.getAltitudeAtPos(x.position)) : double.NaN;
-                                return $"{e.part.partInfo.name} {e.finalThrust:F0} kN fwd {Vector3.Dot(push.normalized, v.ReferenceTransform.up):+0.00;-0.00} (its own up {Vector3.Dot(push.normalized, e.part.transform.up):+0.00;-0.00}) at {depth:F1} m ({e.status})";
+                                return $"{e.part.partInfo.name} {Pushed(e):F0} kN ({e.propellantReqMet:F0}% of its propellant) fwd {Vector3.Dot(push.normalized, v.ReferenceTransform.up):+0.00;-0.00} (its own up {Vector3.Dot(push.normalized, e.part.transform.up):+0.00;-0.00}) at {depth:F1} m ({e.status})";
                             })) + $"; EC {ec:F0}; generators: {string.Join(", ", generators.Select(c => c.status))}");
                         }
                         // the balance along its course: its mass times its acceleration against every force known
@@ -1314,7 +1320,7 @@ namespace FerramAerospaceResearch.KspTests
                         Vector3 thrustV = Vector3.zero;
                         foreach (ModuleEngines e in engines)
                             foreach (Transform tt in e.thrustTransforms.Where(x => x))
-                                thrustV += -tt.forward * (e.finalThrust / Math.Max(1, e.thrustTransforms.Count));
+                                thrustV += -tt.forward * (float)(Pushed(e) / Math.Max(1, e.thrustTransforms.Count));
                         thrustV += Vector3.ProjectOnPlane(v.ReferenceTransform.up, up).normalized * (float)HarnessThrust(V);
                         double dt = Math.Max(1e-3, TimeWarp.fixedDeltaTime);
                         Vector3 acc = (rvel - velWas) / (float)dt;
