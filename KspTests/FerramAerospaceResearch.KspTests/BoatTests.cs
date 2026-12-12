@@ -1424,6 +1424,8 @@ namespace FerramAerospaceResearch.KspTests
                                               $"contacts {FARAeroComponents.PartHydrodynamics.ProfileContactTicks * tick / steps:F2} ms, mesh {FARAeroComponents.PartHydrodynamics.ProfileMeshTicks * tick / steps:F2} ms; " +
                                               $"{FARAeroComponents.PartHydrodynamics.ProfilePolygons / steps} polygons, {FARAeroComponents.PartHydrodynamics.ProfileTrianglesTested / steps} triangles tested; " +
                                               $"{FARAeroComponents.PartHydrodynamics.ProfileShadowBuilds} closed-in rebuilds ({FARAeroComponents.PartHydrodynamics.ProfileShadowTicks * tick:F0} ms all); {steps} steps");
+                    ctx.Record("water sections", string.Join(", ", FARAeroComponents.PartHydrodynamics.ProfileSectionNames.Select((n, i) =>
+                        $"{n} {FARAeroComponents.PartHydrodynamics.ProfileSectionTicks[i] * tick / steps:F2}")) + " ms a step");
                     {
                         // (FAR's step for every vessel, a frame: its aero and water, the water's share, its parts' water
                         // models readied ahead, the joints' damping; the vessels and hulls solved)

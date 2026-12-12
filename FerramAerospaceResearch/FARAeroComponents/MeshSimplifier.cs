@@ -12,7 +12,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
     /// flat panel or a gentle curve falls to a few large triangles; a crease (a step, a chine, an edge of a wing) stays,
     /// its planes' distances growing at once off it. A closed surface stays closed: an edge collapses only where its
     /// two ends share exactly two neighbours (the link condition), and not where a triangle would turn over; an open
-    /// edge's or a non-manifold one's vertices are left where they are.
+    /// edge's or a non-manifold one's vertices are left where they are. Given a budget of triangles, on past the
+    /// tolerance while more are left, as far as a coarser one.
     /// </summary>
     internal static class MeshSimplifier
     {
@@ -26,10 +27,13 @@ namespace FerramAerospaceResearch.FARAeroComponents
         private const double Weld = 1e-5;
 
         /// <summary>
-        /// Simplifies the mesh (part space) in place within tolerance (m). Returns how many triangles it took off.
+        /// Simplifies the mesh (part space) in place within tolerance (m), and on past it within coarse (m) while more
+        /// than budget triangles are left (0: none). Returns how many triangles it took off; reached: the largest
+        /// collapse's distance (m).
         /// </summary>
-        public static int Simplify(List<Vector3> verts, List<int> tris, double tolerance)
+        public static int Simplify(List<Vector3> verts, List<int> tris, double tolerance, int budget, double coarse, out double reached)
         {
+            reached = 0;
             int nf = tris.Count / 3;
             if (tolerance <= 0 || nf == 0)
                 return 0;
@@ -100,7 +104,11 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     frozen[e.Key.Item2] = true;
                 }
 
-            double tol2 = tolerance * tolerance;
+            double tol2 = tolerance * tolerance, coarse2 = Math.Max(tolerance, coarse) * Math.Max(tolerance, coarse), worst = 0;
+            int live = 0;
+            for (int k = 0; k < nf; k++)
+                if (alive[k])
+                    live++;
             var stamp = new int[nv];
             var dead = new bool[nv];
             var heap = new List<Candidate>(edges.Count);
@@ -114,7 +122,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
             while (heap.Count > 0)
             {
                 Candidate c = Pop(heap);
-                if (c.Cost > tol2)
+                if (c.Cost > tol2 && (budget <= 0 || live - removed <= budget || c.Cost > coarse2))
                     break;
                 int a = c.A, b = c.B;
                 if (dead[a] || dead[b] || stamp[a] != c.StampA || stamp[b] != c.StampB || frozen[a] || frozen[b])
@@ -136,6 +144,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     continue;
 
                 // collapse b into a, at v
+                worst = Math.Max(worst, c.Cost);
                 p[a] = v;
                 for (int i = 0; i < 10; i++)
                     q[10 * a + i] += q[10 * b + i];
@@ -166,6 +175,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         Push(heap, Evaluate(p, q, stamp, a, x, out _));
             }
 
+            reached = Math.Sqrt(worst);
             if (removed == 0)
                 return 0;
             // the mesh back, its vertices in use only

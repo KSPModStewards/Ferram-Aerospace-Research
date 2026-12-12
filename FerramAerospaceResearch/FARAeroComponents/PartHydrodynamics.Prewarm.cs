@@ -109,12 +109,6 @@ namespace FerramAerospaceResearch.FARAeroComponents
             return b != null && b.Version == meshVersion ? b : null;
         }
 
-        private List<GeometryMesh> CurrentMeshes()
-        {
-            GeometryPartModule g = part.GetComponent<GeometryPartModule>();
-            return g != null ? g.meshDataList : null;
-        }
-
         // FAR has meshes for it the water model hasn't taken yet
         private bool MeshPending()
         {

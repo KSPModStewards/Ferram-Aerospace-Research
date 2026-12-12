@@ -265,10 +265,21 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // Spine collider of 6260: 13 ms a step on a floatplane in waves, 1.7 ms simplified), and a grid's clustering
         // to a count rounded off the step and chines (TN 470's 11-A 1.4 - 1.5x at 5 - 7 deg)
         public static double MeshSimplifyTolerance = 0.003, MeshSimplifyShare = 0.0025, MeshSimplifyMinTriangles = 500;
-        // ... and a large part within MeshSimplifyLengthShare of its largest size where that is more (a ship: 27 mm on a
-        // 135 m hull 11 m deep; its 32,000 triangle Spine collider took 46 ms a step within 3 mm), at most
-        // MeshSimplifyShare of its smallest still
+        // ... and a large part within MeshSimplifyLengthShare of its largest size or its vessel's, whichever is more,
+        // where that is more (a ship: 27 mm on a 135 m hull 11 m deep; its 32,000 triangle Spine collider took 46 ms a
+        // step within 3 mm; a hull built of pieces as the hull: in three, each within its own length's share, it had
+        // three times the one-piece hull's triangles and cost), at most MeshSimplifyShare of its smallest still
         public static double MeshSimplifyLengthShare = 2e-4;
+        // ... and a part still over MeshTriangleBudget triangles on until it is under, as far as MeshCoarseLengthShare
+        // of its largest size or its vessel's and MeshCoarseShare of its smallest: a ship's hull, whose triangles are
+        // most of the water model's cost (DTMB 5415's 151 m hull: 6600 within 33 mm, 7.2 ms a step; its tow drag the same
+        // within 166 mm). A part under it keeps its detail: a ditching airliner's wings, gear and engines (1600 - 2700
+        // triangles a gear leg) broke up differently simplified as coarsely
+        // (0: no budget)
+        public static double MeshTriangleBudget = 3000, MeshCoarseLengthShare = 1e-3, MeshCoarseShare = 0.01;
+        // a part's mesh made again, its own faces as they were, once its vessel's size has grown or shrunk past this
+        // factor since (its tolerances above go with it: a hull plate torn off a ship, a part docked to a station)
+        public const double MeshVesselResize = 1.25;
         // ... and a part under SmallPartShare of its vessel's size (its bounds' volume's cube root: a long thin shaft line
         // is small), within the larger of that and SmallPartVesselShare of the vessel's size, at most SmallPartOwnShare
         // of its own length and SmallPartThinShare of its smallest size (a thin plate keeps its thickness): its detail
@@ -381,13 +392,30 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // the hulls solved, the loads' spreading and the joints' damping (VesselHydrodynamics.VesselLoads), and FARVesselAero's whole step and its
         // water share (the parts' forces put on, the solve, crush, tearing off), and its steps with water
         public static long ProfileHulls, ProfileDampTicks, ProfileVesselTicks, ProfileVesselWaterTicks, ProfileVesselSteps, ProfilePrewarmTicks;
-        public static void ResetProfile() =>
+        // the step's time by section (Stopwatch ticks), lap to lap: ProfileSectionNames[i]'s in ProfileSectionTicks[i]
+        public const int SecPrepare = 0, SecGatherVerts = 1, SecGatherShadowDry = 2, SecGatherContacts = 3, SecGatherClip = 4, SecGroup = 5,
+                         SecHullSetup = 6, SecHullMomentum = 7, SecHullLoads = 8, SecHullRest = 9, SecHullDamping = 10, SecHullPiecesImpact = 11,
+                         SecVesselLoads = 12;
+        public static readonly string[] ProfileSectionNames =
+            { "prepare", "gather verts", "gather shadow+dry", "gather contacts", "gather clip", "group", "hull setup", "hull momentum", "hull loads",
+              "hull rest", "hull damping", "hull pieces+impact", "vessel loads" };
+        public static readonly long[] ProfileSectionTicks = new long[ProfileSectionNames.Length];
+        internal static long Lap(int section, long since)
+        {
+            long now = Stopwatch.GetTimestamp();
+            ProfileSectionTicks[section] += now - since;
+            return now;
+        }
+        public static void ResetProfile()
+        {
             ProfileGatherTicks = ProfileSolveTicks = ProfileContactTicks = ProfileMeshTicks =
                 ProfileSteps = ProfileTrianglesTested = ProfilePolygons = ProfileContactPairs =
                     ProfileShadowBuilds = ProfileShadowTicks = ProfileShadowMaxTicks = ProfileLeeRays = ProfileLeeTicks =
                         ProfilePieceTicks = ProfileImpactTicks =
                             ProfileDryRuns = ProfileDryTicks = ProfileDryMaxTicks = ProfileDryFaces = ProfileDryHemiRays = ProfileDryOpenRays =
                                 ProfileMeshSame = ProfileHulls = ProfileDampTicks = ProfileVesselTicks = ProfileVesselWaterTicks = ProfileVesselSteps = ProfilePrewarmTicks = 0;
+            Array.Clear(ProfileSectionTicks, 0, ProfileSectionTicks.Length);
+        }
 
         internal readonly Part part;
         private List<GeometryMesh> meshSource;
@@ -418,17 +446,30 @@ namespace FerramAerospaceResearch.FARAeroComponents
 
         private static bool PosesMoved(List<GeometryMesh> meshes, Vector3[] poses, bool[] shown)
         {
-            if (poses == null || poses.Length != 2 * meshes.Count)
+            int count = meshes.Count;
+            if (poses == null || poses.Length != 2 * count)
                 return true;
             const float move2 = MeshPoseMove * MeshPoseMove;
-            for (int i = 0; i < meshes.Count; i++)
+            for (int i = 0; i < count; i++)
             {
                 GeometryMesh m = meshes[i];
                 bool now = m != null && m.valid && m.gameObjectActiveInHierarchy && m.MeshLocalVerts != null;
                 if (now != shown[i])
                     return true;
-                if (now && (((Vector3)m.meshLocalToPart.GetColumn(3) - poses[2 * i]).sqrMagnitude > move2 ||
-                            (m.meshLocalToPart.MultiplyPoint3x4(m.meshLocalBounds.center) - poses[2 * i + 1]).sqrMagnitude > move2))
+                if (!now)
+                    continue;
+                // (its origin, meshLocalToPart's column 3, and its bounds' centre through it, in plain floats)
+                ref Matrix4x4 t = ref m.meshLocalToPart;
+                ref Vector3 was = ref poses[2 * i];
+                float dx = t.m03 - was.x, dy = t.m13 - was.y, dz = t.m23 - was.z;
+                if (dx * dx + dy * dy + dz * dz > move2)
+                    return true;
+                Vector3 c = m.meshLocalBounds.center;
+                was = ref poses[2 * i + 1];
+                dx = t.m00 * c.x + t.m01 * c.y + t.m02 * c.z + t.m03 - was.x;
+                dy = t.m10 * c.x + t.m11 * c.y + t.m12 * c.z + t.m13 - was.y;
+                dz = t.m20 * c.x + t.m21 * c.y + t.m22 * c.z + t.m23 - was.z;
+                if (dx * dx + dy * dy + dz * dz > move2)
                     return true;
             }
             return false;
@@ -454,14 +495,15 @@ namespace FerramAerospaceResearch.FARAeroComponents
         private int stamp;
 
         // clipped submerged polygons (not contact faces): their vertices, counts, and source triangle normals
-        internal readonly List<Vector3> PolyVerts = new List<Vector3>();
-        internal readonly List<int> PolyCounts = new List<int>();
-        internal readonly List<Vector3> PolyNormals = new List<Vector3>();
-        internal readonly List<int> PolyTris = new List<int>();   // each polygon's triangle (its index in the mesh)
+        // (StepBuffer: emptied each step without zeroing what it held)
+        internal readonly StepBuffer<Vector3> PolyVerts = new StepBuffer<Vector3>();
+        internal readonly StepBuffer<int> PolyCounts = new StepBuffer<int>();
+        internal readonly StepBuffer<Vector3> PolyNormals = new StepBuffer<Vector3>();
+        internal readonly StepBuffer<int> PolyTris = new StepBuffer<int>();   // each polygon's triangle (its index in the mesh)
         // the bottom just above the water, up to the height a planing section's water piles up to at the part's deepest
         // ((pi/2 - 1) times its depth): its faces facing down past FaceThreshold, cut to that band (world vertices, counts)
-        internal readonly List<Vector3> RimVerts = new List<Vector3>();
-        internal readonly List<int> RimCounts = new List<int>();
+        internal readonly StepBuffer<Vector3> RimVerts = new StepBuffer<Vector3>();
+        internal readonly StepBuffer<int> RimCounts = new StepBuffer<int>();
         private readonly float[] rimX = new float[8], rimY = new float[8], rimZ = new float[8], rimD = new float[8],
                                  rimX2 = new float[12], rimY2 = new float[12], rimZ2 = new float[12], rimD2 = new float[12];
         // the lee cache: per (triangle, strip), the flow's direction (part space) it was cast for, the refresh period it
@@ -469,9 +511,10 @@ namespace FerramAerospaceResearch.FARAeroComponents
         private readonly Dictionary<int, (Vector3 dir, int period, bool lee)> leeCache = new Dictionary<int, (Vector3, int, bool)>();
         private int gatherCount;
         // each wet fan triangle's hydrostatic force and moment about the part's CoM, and its centroid
-        internal readonly List<Vector3> HsForces = new List<Vector3>(), HsTorques = new List<Vector3>(), HsPoints = new List<Vector3>();
+        internal readonly StepBuffer<Vector3> HsForces = new StepBuffer<Vector3>(), HsTorques = new StepBuffer<Vector3>(),
+                                              HsPoints = new StepBuffer<Vector3>();
         // (each hydrostatic piece's mean pressure, Pa: the step's suction takes off at most this)
-        internal readonly List<float> HsPressures = new List<float>();
+        internal readonly StepBuffer<float> HsPressures = new StepBuffer<float>();
         internal Vector3 HsForceSum, HsTorqueSum;   // (their sums, in their order)
         private readonly float[] clipX = new float[8], clipY = new float[8], clipZ = new float[8], clipD = new float[8];   // (Gather's wet piece: its vertices and depths)
         internal double Gravity;
@@ -668,13 +711,23 @@ namespace FerramAerospaceResearch.FARAeroComponents
             return true;
         }
 
+        // the part's geometry module, looked up once (again if it is gone)
+        private GeometryPartModule geometry;
+
+        private List<GeometryMesh> CurrentMeshes()
+        {
+            if (geometry == null)
+                geometry = part.GetComponent<GeometryPartModule>();
+            return geometry != null ? geometry.meshDataList : null;
+        }
+
         private bool EnsureMesh()
         {
-            GeometryPartModule g = part.GetComponent<GeometryPartModule>();
-            List<GeometryMesh> meshes = g != null ? g.meshDataList : null;
+            List<GeometryMesh> meshes = CurrentMeshes();
             if (meshes == null || meshes.Count == 0)
                 return false;
-            if (MeshesCurrent(meshes))
+            bool resized = VesselResized();
+            if (!resized && MeshesCurrent(meshes))
                 return tris.Length > 0;
 
             long t0 = Stopwatch.GetTimestamp();
@@ -687,7 +740,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 // FAR hands over new meshes (a voxel update, an animation's state) as often as not with nothing moved:
                 // the same faces where they were keep everything made of them (the closed-in faces, the dry ones and
                 // the neighbours', the BVHs), which took a cargo ramp, its bay and an engine ~0.4 s to make again
-                if (SameMesh(c.Verts, c.Tris))
+                if (!resized && SameMesh(c.Verts, c.Tris))
                 {
                     meshSource = meshes;
                     meshPoses = c.Poses;
@@ -736,6 +789,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
             public float[] DryReach;
             public bool DryNone;
             public long Ticks;
+            public double VesselSize;
         }
 
         private MeshCapture CaptureMesh(List<GeometryMesh> meshes)
@@ -771,13 +825,17 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     b0.Encapsulate(w);
                 double smallest = Math.Min(b0.size.x, Math.Min(b0.size.y, b0.size.z));
                 double largest = Math.Max(b0.size.x, Math.Max(b0.size.y, b0.size.z)), vesselSize = c.VesselSize;
-                double tol = Math.Min(Math.Max(MeshSimplifyTolerance, MeshSimplifyLengthShare * largest), MeshSimplifyShare * smallest);
+                double tol = Math.Min(Math.Max(MeshSimplifyTolerance, MeshSimplifyLengthShare * Math.Max(largest, vesselSize)), MeshSimplifyShare * smallest);
                 double bulk = Math.Pow(Math.Max(b0.size.x, 1e-3) * Math.Max(b0.size.y, 1e-3) * Math.Max(b0.size.z, 1e-3), 1 / 3.0);
                 if (bulk < SmallPartShare * vesselSize)
                     tol = Math.Max(tol, Math.Min(Math.Min(SmallPartVesselShare * vesselSize, SmallPartOwnShare * largest),
                                                  SmallPartThinShare * smallest));
-                if (MeshSimplifier.Simplify(verts, t, tol) > 0)
-                    log.Append($"; simplified from {unsimplified} within {tol * 1000:F1} mm (size {largest:F2} m, bulk {bulk:F2} m, vessel {vesselSize:F1} m)");
+                double coarse = Math.Min(MeshCoarseLengthShare * Math.Max(largest, vesselSize), MeshCoarseShare * smallest);
+                int budget = (int)Math.Max(0, Math.Min(int.MaxValue, MeshTriangleBudget));
+                if (MeshSimplifier.Simplify(verts, t, tol, budget, coarse, out double reached) > 0)
+                    log.Append($"; simplified from {unsimplified} within {tol * 1000:F1} mm" +
+                               (reached > tol ? $", to its budget within {reached * 1000:F1} mm (at most {coarse * 1000:F1})" : "") +
+                               $" (size {largest:F2} m, bulk {bulk:F2} m, vessel {vesselSize:F1} m)");
             }
 
             // closed and outward: the area vectors cancel and the enclosed volume (capped) is positive
@@ -841,6 +899,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 FindDryCandidates(b.Bvh, b.Verts, b.Tris, out b.DryState, out b.DryReach);
                 b.DryNone = Array.IndexOf(b.DryState, (sbyte)1) < 0;
             }
+            b.VesselSize = c.VesselSize;
             b.Ticks = Stopwatch.GetTimestamp() - t0;
             return b;
         }
@@ -849,6 +908,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // next needed, but what came made with it
         private void InstallMesh(MeshBuild b)
         {
+            meshVesselSize = b.VesselSize;
             rawVerts = b.RawVerts;
             rawTris = b.RawTris;
             capStart = b.CapStart;
@@ -897,6 +957,18 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 simplexKey = levelKey = long.MinValue;
                 dryKey = keep ? long.MinValue + 1 : long.MinValue;
             }
+        }
+
+        // the vessel's size the mesh was simplified for (m; 0: none known), and whether the vessel has outgrown it either
+        // way (MeshVesselResize)
+        private double meshVesselSize;
+
+        private bool VesselResized()
+        {
+            if (meshVesselSize <= 0)
+                return false;
+            double now = VesselSize();
+            return now > 0 && (now > MeshVesselResize * meshVesselSize || now * MeshVesselResize < meshVesselSize);
         }
 
         // the vessel's size (m): the span of its parts' origins, and the largest part's own bounds (0 with no vessel)
@@ -1075,39 +1147,70 @@ namespace FerramAerospaceResearch.FARAeroComponents
         }
 
         /// <summary>
-        /// Whether a face's point (world, just off it) is in the lee of this part's or its neighbours' bodies along a
-        /// direction (world: upstream, the way the face moves through the water): a ray from it that way meets them.
+        /// Whether a face's point (world: its centroid, 2 mm off it along its normal n) is in the lee of this part's or
+        /// its neighbours' bodies along a direction (world: upstream, the way the face moves through the water): a ray
+        /// from it that way meets them.
         /// Kept per (triangle, strip) (LeeRefreshSteps, LeeRefreshTurn); cast reports whether a ray went out.
         /// </summary>
-        internal bool LeeCached(int tri, int strip, Vector3 point, Vector3 dir)
+        internal bool LeeCached(int tri, int strip, in Vector3 centroid, in Vector3 n, in Vector3 dir)
         {
             if (shadowBvh == null)
                 return false;
-            Vector3 d = (leeToLocal * dir).normalized;
+            // (the direction in the part's space, a unit, as Vector3's normalized has it; in plain floats)
+            float dx = lee00 * dir.x + lee01 * dir.y + lee02 * dir.z;
+            float dy = lee10 * dir.x + lee11 * dir.y + lee12 * dir.z;
+            float dz = lee20 * dir.x + lee21 * dir.y + lee22 * dir.z;
+            float mag = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            if (mag > 1e-5f)
+            {
+                dx /= mag;
+                dy /= mag;
+                dz /= mag;
+            }
+            else
+                dx = dy = dz = 0;
             int key = tri * 64 + strip;
             // (each entry's period offset by its key: the casts spread over the steps, not all in one)
             int period = (gatherCount + (key & 0x7fffffff) % LeeRefreshSteps) / LeeRefreshSteps;
-            if (leeCache.TryGetValue(key, out var e) && e.period == period && Vector3.Dot(e.dir, d) > LeeRefreshTurn)
+            if (leeCache.TryGetValue(key, out var e) && e.period == period && e.dir.x * dx + e.dir.y * dy + e.dir.z * dz > LeeRefreshTurn)
                 return e.lee;
             long t0 = Stopwatch.GetTimestamp();
-            bool lee = shadowBvh.AnyHit(leeWorldToLocal.MultiplyPoint3x4(point), d, -1);
+            float px = centroid.x + n.x * 0.002f, py = centroid.y + n.y * 0.002f, pz = centroid.z + n.z * 0.002f;
+            ref Matrix4x4 w = ref leeWorldToLocal;
+            var o = new Vector3(w.m00 * px + w.m01 * py + w.m02 * pz + w.m03, w.m10 * px + w.m11 * py + w.m12 * pz + w.m13,
+                                w.m20 * px + w.m21 * py + w.m22 * pz + w.m23);
+            var d = new Vector3(dx, dy, dz);
+            bool lee = shadowBvh.AnyHit(o, d, -1);
             leeCache[key] = (d, period, lee);
             ProfileLeeTicks += Stopwatch.GetTimestamp() - t0;
             ProfileLeeRays++;
             return lee;
         }
 
-        // the part's world-to-local rotation and matrix for this step's lee rays (once a step, not once a face); and the
+        // the part's world-to-local rotation (as a matrix: what its inverse rotation times a vector works out to) and
+        // matrix for this step's lee rays (once a step, not once a face); and the
         // cache pruned of its stale entries once it holds many times the faces it could (its keys follow the strips,
         // which move with the wetted length)
-        private Quaternion leeToLocal = Quaternion.identity;
+        private float lee00 = 1, lee01, lee02, lee10, lee11 = 1, lee12, lee20, lee21, lee22 = 1;
         private Matrix4x4 leeWorldToLocal = Matrix4x4.identity;
         private readonly List<int> leeStale = new List<int>();
 
         internal void LeeFrame()
         {
             Transform tf = part.partTransform;
-            leeToLocal = Quaternion.Inverse(tf.rotation);
+            Quaternion q = Quaternion.Inverse(tf.rotation);
+            float x2 = q.x * 2, y2 = q.y * 2, z2 = q.z * 2;
+            float xx = q.x * x2, yy = q.y * y2, zz = q.z * z2, xy = q.x * y2, xz = q.x * z2, yz = q.y * z2;
+            float wx = q.w * x2, wy = q.w * y2, wz = q.w * z2;
+            lee00 = 1 - (yy + zz);
+            lee01 = xy - wz;
+            lee02 = xz + wy;
+            lee10 = xy + wz;
+            lee11 = 1 - (xx + zz);
+            lee12 = yz - wx;
+            lee20 = xz - wy;
+            lee21 = yz + wx;
+            lee22 = 1 - (xx + yy);
             leeWorldToLocal = tf.worldToLocalMatrix;
             if (leeCache.Count <= Math.Max(leePruneAt, 4 * Math.Max(256, capStart)))
                 return;
@@ -2533,6 +2636,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 top = Math.Min(top, d);
                 bottom = Math.Max(bottom, d);
             }
+            long lap = Lap(SecGatherVerts, t0);
             // the part's buoyancy, whether its mesh finds water or not (KSP may have the part under where its mesh is
             // not): stock's off where its pressure gives it, else held to its mesh's box
             // (buoyancy from shape off: stock's as it is)
@@ -2562,6 +2666,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
             // Past its own mesh, or a hull plate's past the vessel's: a hull of other parts keeps each part's buoyancy its
             // own, as it was built for (a submarine's sail, a wing's seams: hollows that are no air tank)
             float[] dryF = OwnsBuoyancy ? DryFaces(up, depth0) : null;
+            lap = Lap(SecGatherShadowDry, lap);
 
             // the faces that meet another wet part this step
             stamp++;
@@ -2606,6 +2711,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 buriedShare = all > 0 ? buried / all : 0;
             }
 
+            lap = Lap(SecGatherContacts, lap);
             Vector3 com = part.rb.worldCenterOfMass;
             float scale = (float)(rho * Gravity);
             // (what is left open once its edges are capped: a weld missed, a loop not closed; nothing, usually)
@@ -2635,6 +2741,13 @@ namespace FerramAerospaceResearch.FARAeroComponents
             // (in plain floats: Mono calls each Vector3 operator)
             float comx = com.x, comy = com.y, comz = com.z, upx = up.x, upy = up.y, upz = up.z;
             float[] gx = clipX, gy = clipY, gz = clipZ, gd = clipD;
+            // (the pieces written into their buffers' arrays in place, the counts set after)
+            bool pressure = OwnsBuoyancy && !sealedIn, foil = Foil;
+            Vector3[] hsF = HsForces.Items, hsT = HsTorques.Items, hsP = HsPoints.Items, pNormal = PolyNormals.Items;
+            float[] hsPr = HsPressures.Items;
+            int[] pCount = PolyCounts.Items, pTri = PolyTris.Items;
+            int hsN = HsForces.Count, hsRoom = Math.Min(Math.Min(hsF.Length, hsT.Length), Math.Min(hsP.Length, hsPr.Length));
+            int polyN = PolyCounts.Count, polyRoom = Math.Min(pCount.Length, Math.Min(pNormal.Length, pTri.Length));
             for (int i = 0; i + 2 < tris.Length; i += 3)
             {
                 int a = tris[i], b = tris[i + 1], c = tris[i + 2];
@@ -2659,17 +2772,25 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 // (the part under the water, Sutherland-Hodgman against depth > 0: each vertex's depth with it, a
                 // crossing's the surface's)
                 int m = 0;
-                ClipEdge(va, da, vb, db, gx, gy, gz, gd, ref m);
-                ClipEdge(vb, db, vc, dc, gx, gy, gz, gd, ref m);
-                ClipEdge(vc, dc, va, da, gx, gy, gz, gd, ref m);
+                ClipEdge(in va, da, in vb, db, gx, gy, gz, gd, ref m);
+                ClipEdge(in vb, db, in vc, dc, gx, gy, gz, gd, ref m);
+                ClipEdge(in vc, dc, in va, da, gx, gy, gz, gd, ref m);
                 if (m < 3)
                     continue;
                 // (a part sealed inside others is dry: no pressure)
                 // (a sealed face looking into another wet part keeps its pressure: the other's face against it
                 // cancels it, and each part's buoyancy stays its own, so no part feels the water's level push; only a
                 // face sealed in over air, a void the parts close in, loses it)
-                if (OwnsBuoyancy && !sealedIn)
+                if (pressure)
                 {
+                    if (hsN + m - 2 > hsRoom)
+                    {
+                        hsF = HsForces.Room(hsN, m - 2);
+                        hsT = HsTorques.Room(hsN, m - 2);
+                        hsP = HsPoints.Room(hsN, m - 2);
+                        hsPr = HsPressures.Room(hsN, m - 2);
+                        hsRoom = Math.Min(Math.Min(hsF.Length, hsT.Length), Math.Min(hsP.Length, hsPr.Length));
+                    }
                     // hydrostatic pressure rho g depth on the wet piece, integrated exactly: linear over each fan
                     // triangle, so its force is A mean(p) and its first moment A/12 (sum p_i r_i + sum p_i sum r_i)
                     // (the centroid would put a long, sloping piece's force too far up it); on a closed surface it
@@ -2710,33 +2831,53 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         float msy = (po * roy + p1 * r1y + p2 * r2y + ps * (roy + r1y + r2y)) * mk;
                         float msz = (po * roz + p1 * r1z + p2 * r2z + ps * (roz + r1z + r2z)) * mk;
                         float fs = scale * ta * ps / 3f;
-                        var hf = new Vector3(-pnx * fs, -pny * fs, -pnz * fs);
+                        ref Vector3 hf = ref hsF[hsN];
+                        hf.x = -pnx * fs;
+                        hf.y = -pny * fs;
+                        hf.z = -pnz * fs;
                         // (the moment's cross the force's direction, -pn)
-                        var ht = new Vector3(-(msy * pnz - msz * pny), -(msz * pnx - msx * pnz), -(msx * pny - msy * pnx));
-                        HsForces.Add(hf);
-                        HsTorques.Add(ht);
+                        ref Vector3 ht = ref hsT[hsN];
+                        ht.x = -(msy * pnz - msz * pny);
+                        ht.y = -(msz * pnx - msx * pnz);
+                        ht.z = -(msx * pny - msy * pnx);
                         HsForceSum.x += hf.x;
                         HsForceSum.y += hf.y;
                         HsForceSum.z += hf.z;
                         HsTorqueSum.x += ht.x;
                         HsTorqueSum.y += ht.y;
                         HsTorqueSum.z += ht.z;
-                        HsPoints.Add(new Vector3((ox + q1x + q2x) / 3f, (oy + q1y + q2y) / 3f, (oz + q1z + q2z) / 3f));
-                        HsPressures.Add(scale * ps / 3f);
+                        ref Vector3 hp = ref hsP[hsN];
+                        hp.x = (ox + q1x + q2x) / 3f;
+                        hp.y = (oy + q1y + q2y) / 3f;
+                        hp.z = (oz + q1z + q2z) / 3f;
+                        hsPr[hsN++] = scale * ps / 3f;
                     }
                 }
-                if (Foil || i / 3 >= capStart || anyContact && contactStamp[i / 3] == stamp || shadow != null && shadow[i / 3] ||
+                if (foil || i / 3 >= capStart || anyContact && contactStamp[i / 3] == stamp || shadow != null && shadow[i / 3] ||
                     dryF != null && dryF[i / 3] >= 0.5f)
                     continue;
                 for (int j = 0; j < m; j++)
                     PolyVerts.Add(new Vector3(gx[j], gy[j], gz[j]));
-                PolyCounts.Add(m);
-                PolyNormals.Add(new Vector3(nx, ny, nz));
-                PolyTris.Add(i / 3);
+                if (polyN == polyRoom)
+                {
+                    pCount = PolyCounts.Room(polyN, 1);
+                    pNormal = PolyNormals.Room(polyN, 1);
+                    pTri = PolyTris.Room(polyN, 1);
+                    polyRoom = Math.Min(pCount.Length, Math.Min(pNormal.Length, pTri.Length));
+                }
+                pCount[polyN] = m;
+                ref Vector3 pn = ref pNormal[polyN];
+                pn.x = nx;
+                pn.y = ny;
+                pn.z = nz;
+                pTri[polyN++] = i / 3;
             }
-            ProfilePolygons += PolyCounts.Count;
+            HsForces.Count = HsTorques.Count = HsPoints.Count = HsPressures.Count = hsN;
+            PolyCounts.Count = PolyNormals.Count = PolyTris.Count = polyN;
+            ProfilePolygons += polyN;
+            Lap(SecGatherClip, lap);
             ProfileGatherTicks += Stopwatch.GetTimestamp() - t0;
-            return PolyCounts.Count > 0 || HsForces.Count > 0;
+            return polyN > 0 || hsN > 0;
         }
 
         // a triangle's piece in the band above the water (heights 0 to band), if it faces down past FaceThreshold
@@ -2768,7 +2909,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
         }
 
         // Sutherland-Hodgman against depth > 0, an edge: emits its start vertex if under, and the crossing (at depth 0)
-        private static void ClipEdge(Vector3 p, float dp, Vector3 q, float dq, float[] x, float[] y, float[] z, float[] d, ref int m)
+        private static void ClipEdge(in Vector3 p, float dp, in Vector3 q, float dq, float[] x, float[] y, float[] z, float[] d, ref int m)
         {
             if (dp > 0)
             {
@@ -2785,6 +2926,41 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 z[m] = p.z + (q.z - p.z) * t;
                 d[m++] = 0;
             }
+        }
+    }
+
+    /// <summary>
+    /// A step's values, added in order: a List's Add, Count and indexer over an array that Clear keeps as it is
+    /// (List.Clear zeroes all it held: each step, every wet piece's vertices and forces). Items, up to Count, for the
+    /// loops over them.
+    /// </summary>
+    internal sealed class StepBuffer<T> where T : struct
+    {
+        public T[] Items = new T[16];
+        public int Count;
+
+        public T this[int i] => Items[i];
+
+        public void Clear() => Count = 0;
+
+        public void Add(T value)
+        {
+            if (Count == Items.Length)
+                Array.Resize(ref Items, 2 * Count);
+            Items[Count++] = value;
+        }
+
+        /// <summary>Items with room for more past its first count (those kept), to write them in place; Count is
+        /// the caller's to set.</summary>
+        public T[] Room(int count, int more)
+        {
+            if (count + more > Items.Length)
+            {
+                var grown = new T[Math.Max(count + more, 2 * Items.Length)];
+                Array.Copy(Items, grown, count);
+                Items = grown;
+            }
+            return Items;
         }
     }
 
@@ -2895,6 +3071,12 @@ namespace FerramAerospaceResearch.FARAeroComponents
         private double[] overPlanOf = new double[8];
         // (radiation damping's per strip: its force per planform and vertical speed, its strip's mean vertical speed)
         private readonly double[] radC = new double[PartHydrodynamics.MaxStrips], radMean = new double[PartHydrodynamics.MaxStrips];
+        // (each strip's threshold for a face to be its bottom's, top's or a side's, and the band it comes in over)
+        private readonly float[] faceT = new float[PartHydrodynamics.MaxStrips], faceBand = new float[PartHydrodynamics.MaxStrips];
+        // (the hull's parts, by index)
+        private PartHydrodynamics[] hullParts = new PartHydrodynamics[8];
+        // (how far the flow clears a transom at each strip, 0 to 1: TransomClearFn)
+        private readonly double[] cleared = new double[PartHydrodynamics.MaxStrips];
 
         private static void Zeroed<T>(ref T[] a, int n)
         {
@@ -2915,7 +3097,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
 
         private struct Strip
         {
-            public List<Vector2> Spans;  // lateral extents of its downward-facing pieces, merged into wetted widths
+            public float[] SpanLo, SpanHi; // lateral extents of its downward-facing pieces (SpanCount), merged into wetted widths
+            public int SpanCount;
             public Share[] Shares;       // each part's piece of it
             public int ShareCount;
             public double Planform;      // downward-facing area projected on the water plane
@@ -3071,6 +3254,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 if (hd.Prepare())
                     wet.Add(hd);
             pending.Clear();
+            PartHydrodynamics.Lap(PartHydrodynamics.SecPrepare, t0);
             if (wet.Count == 0)
                 return;
             PartHydrodynamics.ProfileSteps++;
@@ -3084,14 +3268,20 @@ namespace FerramAerospaceResearch.FARAeroComponents
             long gathered = PartHydrodynamics.ProfileGatherTicks - g0;
             if (wet.Count > 0)
             {
+                long lap = Stopwatch.GetTimestamp();
                 Group(vessel);
+                PartHydrodynamics.Lap(PartHydrodynamics.SecGroup, lap);
                 PartHydrodynamics.ProfileHulls += hulls.Count;
                 foreach (HullResult h in hulls)
                 {
                     SolveHull(h, vessel);
+                    lap = Stopwatch.GetTimestamp();
                     ApplyHullDamping(h);
+                    PartHydrodynamics.Lap(PartHydrodynamics.SecHullDamping, lap);
                 }
+                lap = Stopwatch.GetTimestamp();
                 VesselLoads(vessel);
+                PartHydrodynamics.Lap(PartHydrodynamics.SecVesselLoads, lap);
                 solvedThisStep = true;
             }
             PartHydrodynamics.ProfileSolveTicks += Stopwatch.GetTimestamp() - t0 - gathered;
@@ -3132,17 +3322,28 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 xHat = Vector3.ProjectOnPlane(vessel.transform.forward, up).normalized;
             Vector3 yHat = Vector3.Cross(up, xHat);
             Vector3 o = (Vector3)vessel.CoMD;
+            // (in plain floats: Mono calls each Vector3 operator)
+            float xHx = xHat.x, xHy = xHat.y, xHz = xHat.z, yHx = yHat.x, yHy = yHat.y, yHz = yHat.z;
+            float ox = o.x, oy = o.y, oz = o.z;
             for (int i = 0; i < n; i++)
             {
                 groupOf[i] = i;
                 float x0 = float.MaxValue, x1 = float.MinValue, y0 = float.MaxValue, y1 = float.MinValue;
-                foreach (Vector3 p in wet[i].PolyVerts)
+                Vector3[] pv = wet[i].PolyVerts.Items;
+                int count = wet[i].PolyVerts.Count;
+                for (int j = 0; j < count; j++)
                 {
-                    float x = Vector3.Dot(p - o, xHat), y = Vector3.Dot(p - o, yHat);
-                    x0 = Math.Min(x0, x);
-                    x1 = Math.Max(x1, x);
-                    y0 = Math.Min(y0, y);
-                    y1 = Math.Max(y1, y);
+                    Vector3 p = pv[j];
+                    float rx = p.x - ox, ry = p.y - oy, rz = p.z - oz;
+                    float x = rx * xHx + ry * xHy + rz * xHz, y = rx * yHx + ry * yHy + rz * yHz;
+                    if (x < x0)
+                        x0 = x;
+                    if (x > x1)
+                        x1 = x;
+                    if (y < y0)
+                        y0 = y;
+                    if (y > y1)
+                        y1 = y;
                 }
                 range[4 * i] = x0;
                 range[4 * i + 1] = x1;
@@ -3196,6 +3397,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
         {
             List<PartHydrodynamics> parts = hull.Parts;
             PartHydrodynamics first = parts[0];
+            long lap = Stopwatch.GetTimestamp();
             // (a foil's own group, or parts with no bottom to strip, host no foil: LastHull set once strips are found)
             foreach (PartHydrodynamics hd in parts)
             {
@@ -3257,8 +3459,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
             for (int pi = 0; pi < parts.Count; pi++)
             {
                 frameStart[pi] = nFrame;
-                List<Vector3> pv = parts[pi].PolyVerts;
-                int count = pv.Count;
+                Vector3[] pv = parts[pi].PolyVerts.Items;
+                int count = parts[pi].PolyVerts.Count;
                 for (int j = 0; j < count; j++)
                 {
                     Vector3 w = pv[j];
@@ -3292,6 +3494,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         hd.LastHydrostaticTorque = hsT * keep;
                         hd.part.AddTorque((Vector3d)hd.LastHydrostaticTorque);
                     }
+                PartHydrodynamics.Lap(PartHydrodynamics.SecHullSetup, lap);
                 return;
             }
 
@@ -3347,6 +3550,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
             Zeroed(ref radiationOf, nParts);
             Zeroed(ref radTorqueOf, nParts);
             Zeroed(ref comOf, nParts);
+            PartHydrodynamics.Lap(PartHydrodynamics.SecHullSetup, lap);
             long piecesT0 = Stopwatch.GetTimestamp();
             FramePoly rest = polyRest, cut = polyCut, beyond = polyBeyond;
             for (int pi = 0; pi < nParts; pi++)
@@ -3363,9 +3567,10 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 // (a frame point's depth below this part's own water level: depthAt - z)
                 float depthAt = hd.OriginDepth - Vector3.Dot(p0 - hd.Origin, up);
                 int at = frameStart[pi];
-                List<int> polyCounts = hd.PolyCounts;
-                List<Vector3> polyNormals = hd.PolyNormals;
-                for (int poly = 0; poly < polyCounts.Count; poly++)
+                int[] polyCounts = hd.PolyCounts.Items, polyTris = hd.PolyTris.Items;
+                Vector3[] polyNormals = hd.PolyNormals.Items;
+                int nPoly = hd.PolyCounts.Count;
+                for (int poly = 0; poly < nPoly; poly++)
                 {
                     int count = polyCounts[poly];
                     Vector3 n = polyNormals[poly];
@@ -3382,33 +3587,52 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         if (x > pxMax)
                             pxMax = x;
                     }
-                    int k0 = Mathf.Clamp((int)((pxMin - xMin) / dx), 0, nStrips - 1);
-                    int k1 = Mathf.Clamp((int)((pxMax - xMin) / dx), 0, nStrips - 1);
-                    // (cut at each strip's far side in turn: the piece in it, the rest on to the next; the last as it is)
-                    int room = 2 * count + 2 * (k1 - k0) + 4;
-                    rest.Ensure(room);
-                    cut.Ensure(room);
-                    beyond.Ensure(room);
-                    Array.Copy(frameX, at, rest.X, 0, count);
-                    Array.Copy(frameY, at, rest.Y, 0, count);
-                    Array.Copy(frameZ, at, rest.Z, 0, count);
-                    rest.N = count;
+                    int last = nStrips - 1, k0 = (int)((pxMin - xMin) / dx), k1 = (int)((pxMax - xMin) / dx);
+                    k0 = k0 < 0 ? 0 : k0 > last ? last : k0;
+                    k1 = k1 < 0 ? 0 : k1 > last ? last : k1;
+                    // (cut at each strip's far side in turn: the piece in it, the rest on to the next; the last as it is.
+                    // All in one strip: the polygon where it lies in the frame, no copy of it)
+                    if (k1 > k0)
+                    {
+                        int room = 2 * count + 2 * (k1 - k0) + 4;
+                        rest.Ensure(room);
+                        cut.Ensure(room);
+                        beyond.Ensure(room);
+                        float[] toX = rest.X, toY = rest.Y, toZ = rest.Z;
+                        for (int j = 0; j < count; j++)
+                        {
+                            toX[j] = frameX[at + j];
+                            toY[j] = frameY[at + j];
+                            toZ[j] = frameZ[at + j];
+                        }
+                        rest.N = count;
+                    }
                     for (int k = k0; k <= k1; k++)
                     {
-                        FramePoly piece = rest;
-                        if (k < k1)
+                        // (the piece: its vertices from q0 to qEnd in qx, qy, qz)
+                        float[] qx = frameX, qy = frameY, qz = frameZ;
+                        int q0 = at, pn = count;
+                        if (k1 > k0)
                         {
-                            SplitAt(rest, cut, beyond, xMin + (k + 1) * dx);
-                            piece = cut;
+                            FramePoly piece = rest;
+                            if (k < k1)
+                            {
+                                SplitAt(rest, cut, beyond, xMin + (k + 1) * dx);
+                                piece = cut;
+                            }
+                            qx = piece.X;
+                            qy = piece.Y;
+                            qz = piece.Z;
+                            q0 = 0;
+                            pn = piece.N;
                         }
+                        int qEnd = q0 + pn;
                         float area = 0, cfx = 0, cfy = 0, cfz = 0;
-                        int pn = piece.N;
-                        float[] qx = piece.X, qy = piece.Y, qz = piece.Z;
                         if (pn >= 3)
                         {
                             // its area and centroid (fan from its first vertex, each triangle's signed by the normal)
-                            float ox = qx[0], oy = qy[0], oz = qz[0];
-                            for (int j = 1; j + 1 < pn; j++)
+                            float ox = qx[q0], oy = qy[q0], oz = qz[q0];
+                            for (int j = q0 + 1; j + 1 < qEnd; j++)
                             {
                                 float e1x = qx[j] - ox, e1y = qy[j] - oy, e1z = qz[j] - oz, e2x = qx[j + 1] - ox, e2y = qy[j + 1] - oy, e2z = qz[j + 1] - oz;
                                 float ta = 0.5f * ((e1y * e2z - e1z * e2y) * nfx + (e1z * e2x - e1x * e2z) * nfy + (e1x * e2y - e1y * e2x) * nfz);
@@ -3433,7 +3657,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                             // down (a side's)
                             float yLo = float.MaxValue, yHi = float.MinValue, uLo = float.MaxValue, uHi = float.MinValue;
                             float sTop = secTop[k], sBottom = secBottom[k];
-                            for (int j = 0; j < pn; j++)
+                            for (int j = q0; j < qEnd; j++)
                             {
                                 float y = qy[j], z = qz[j];
                                 float d = depthAt - z;   // (its own water level's)
@@ -3474,7 +3698,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                             float vn = vx * nwx + vy * nwy + vz * nwz;
                             // skin friction against the surface's own slip through the water
                             float vtx = vx - nwx * vn, vty = vy - nwy * vn, vtz = vz - nwz * vn;
-                            float vtm = Mathf.Sqrt(vtx * vtx + vty * vty + vtz * vtz);
+                            float vtm = (float)Math.Sqrt(vtx * vtx + vty * vty + vtz * vtz);
                             ref Share sh = ref ShareOf(ref strips[k], pi);
                             sh.WettedArea += area;
                             sh.FrictionWeight += area;
@@ -3495,7 +3719,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                             ref Piece pc = ref pieces[pieceCount++];
                             pc.Part = pi;
                             pc.Strip = k;
-                            pc.Tri = hd.PolyTris[poly];
+                            pc.Tri = polyTris[poly];
                             pc.Area = area;
                             pc.Down = down;
                             pc.Lat = lat;
@@ -3554,13 +3778,15 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 for (int pi = 0; pi < nParts; pi++)
                 {
                     PartHydrodynamics hd = parts[pi];
-                    List<Vector3> rv = hd.RimVerts;
-                    if (rv.Count == 0)
+                    if (hd.RimVerts.Count == 0)
                         continue;
+                    Vector3[] rv = hd.RimVerts.Items;
+                    int[] rimCounts = hd.RimCounts.Items;
                     float depthAt = hd.OriginDepth - Vector3.Dot(p0 - hd.Origin, up);
                     int at = 0;
-                    foreach (int count in hd.RimCounts)
+                    for (int rim = 0, nRim = hd.RimCounts.Count; rim < nRim; rim++)
                     {
+                        int count = rimCounts[rim];
                         rest.Ensure(2 * count + 2 * nStrips + 4);
                         cut.Ensure(2 * count + 2 * nStrips + 4);
                         beyond.Ensure(2 * count + 2 * nStrips + 4);
@@ -3725,8 +3951,21 @@ namespace FerramAerospaceResearch.FARAeroComponents
             }
 
             // (the lee rays in each part's own space)
+            if (hullParts.Length < nParts)
+                hullParts = new PartHydrodynamics[Math.Max(nParts, 2 * hullParts.Length)];
             for (int pi = 0; pi < nParts; pi++)
+            {
+                hullParts[pi] = parts[pi];
                 parts[pi].LeeFrame();
+            }
+            // (each strip's threshold and band for its pieces' facing, below)
+            for (int k = 0; k < nStrips; k++)
+            {
+                faceT[k] = Math.Max(1e-3f, (float)(PartHydrodynamics.FaceThreshold * sec[k]));
+                faceBand[k] = (float)(0.1 * (1 - sec[k]));
+            }
+            float aheadX = ahead.x, aheadY = ahead.y, aheadZ = ahead.z;
+            double impactK = 0.5 * PartHydrodynamics.ImpactPressureCoefficient * rho;
 
             // the pieces in their strips: a side's (looking across the flow, under the water), the bottom's or the top's,
             // from FaceThreshold on as far as their section is at the surface, ramped in over a band of 0.1 as far as it
@@ -3736,39 +3975,44 @@ namespace FerramAerospaceResearch.FARAeroComponents
             {
                 ref Piece pc = ref pieces[i];
                 int k = pc.Strip;
-                if (radiating && pc.Down > 0 && radC[k] > 0)
+                float down = pc.Down, absLat = Math.Abs(pc.Lat);
+                if (radiating && down > 0 && radC[k] > 0)
                 {
                     // (heave in full; pitch, the strips' means about it, and roll, each piece about its strip's, by shape)
                     double wMean = radMean[k], wr = radWHull + radPitch * (wMean - radWHull) + radRoll * (pc.V.x * uHx + pc.V.y * uHy + pc.V.z * uHz - wMean);
-                    float frk = -(float)(radC[k] * wr * pc.Area * pc.Down);
-                    AddAt(ref radiationOf[pc.Part], ref radTorqueOf[pc.Part], uHx * frk, uHy * frk, uHz * frk, pc.Centroid, comOf[pc.Part]);
+                    float frk = -(float)(radC[k] * wr * pc.Area * down);
+                    AddAt(ref radiationOf[pc.Part], ref radTorqueOf[pc.Part], uHx * frk, uHy * frk, uHz * frk, in pc.Centroid, in comOf[pc.Part]);
                 }
-                float t = Math.Max(1e-3f, (float)(PartHydrodynamics.FaceThreshold * sec[k])), band = (float)(0.1 * (1 - sec[k]));
+                float t = faceT[k], band = faceBand[k];
                 float side, bottom, top;
                 if (band < 1e-4f)
                 {
-                    side = Math.Abs(pc.Lat) > t ? 1 : 0;
-                    bottom = pc.Down > t ? 1 : 0;
-                    top = -pc.Down > t ? 1 : 0;
+                    side = absLat > t ? 1 : 0;
+                    bottom = down > t ? 1 : 0;
+                    top = -down > t ? 1 : 0;
                 }
                 else
                 {
-                    side = Mathf.Clamp01((Math.Abs(pc.Lat) - t) / band);
-                    bottom = Mathf.Clamp01((pc.Down - t) / band);
-                    top = Mathf.Clamp01((-pc.Down - t) / band);
+                    // (each held to 0 - 1)
+                    side = (absLat - t) / band;
+                    side = side < 0 ? 0 : side > 1 ? 1 : side;
+                    bottom = (down - t) / band;
+                    bottom = bottom < 0 ? 0 : bottom > 1 ? 1 : bottom;
+                    top = (-down - t) / band;
+                    top = top < 0 ? 0 : top > 1 ? 1 : top;
                 }
                 if (side > 0)
-                    AddPiece(ref (pc.Lat > 0 ? ref stbds[k] : ref ports[k]), pc.Part, pc.Area * Math.Abs(pc.Lat) * side, pc.N, pc.Centroid, pc.V,
-                             Shrunk(pc.SpanUp, side));
+                    AddPiece(ref (pc.Lat > 0 ? ref stbds[k] : ref ports[k]), in pc, pc.Area * absLat * side, pc.SpanUp.x, pc.SpanUp.y, side);
                 if (bottom > 0)
                 {
-                    AddPiece(ref strips[k], pc.Part, pc.Area * pc.Down * bottom, pc.N, pc.Centroid, pc.V, Shrunk(pc.SpanAcross, bottom));
-                    double pf = pc.Area * pc.Down * bottom;
-                    strips[k].LatSum += pf * Math.Abs(pc.Lat);
-                    strips[k].DownSum += pf * pc.Down;
+                    ref Strip sk = ref strips[k];
+                    AddPiece(ref sk, in pc, pc.Area * down * bottom, pc.SpanAcross.x, pc.SpanAcross.y, bottom);
+                    double pf = pc.Area * down * bottom;
+                    sk.LatSum += pf * absLat;
+                    sk.DownSum += pf * down;
                 }
                 else if (top > 0)
-                    AddPiece(ref tops[k], pc.Part, pc.Area * -pc.Down * top, pc.N, pc.Centroid, pc.V, Shrunk(pc.SpanAcross, top));
+                    AddPiece(ref tops[k], in pc, pc.Area * -down * top, pc.SpanAcross.x, pc.SpanAcross.y, top);
 
                 // a face pushed into the water, as much as the bottom's strip does not take it (and the flow reaches it,
                 // Lee): at the surface as much as
@@ -3779,24 +4023,26 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 // pressure given back along the hull but for what the displacement model's resistance stands for (its
                 // form drag and its entrance angle take a blunt bow; a bulb's or a sonar dome's round nose recovers its
                 // stagnation pressure); the face's motion past that, a slam or a heave, still strikes)
-                float bluff = Mathf.Clamp01((pc.Axial - 0.9f) / 0.1f);
                 float vnImpact = pc.Vn;
                 if (wPlan < 1)
-                    vnImpact -= (float)(aheadU * Math.Max(0, pc.N.x * ahead.x + pc.N.y * ahead.y + pc.N.z * ahead.z) * (1 - wPlan) * sec[k]);
+                    vnImpact -= (float)(aheadU * Math.Max(0, pc.N.x * aheadX + pc.N.y * aheadY + pc.N.z * aheadZ) * (1 - wPlan) * sec[k]);
                 if (vnImpact <= 0)
                     continue;
+                float bluff = (pc.Axial - 0.9f) / 0.1f;
+                bluff = bluff < 0 ? 0 : bluff > 1 ? 1 : bluff;
                 float w = (1 - bottom) * (float)(sec[k] + (1 - sec[k]) * bluff);
                 if (w <= 0)
                     continue;
                 // (the flow must reach it: a face in the lee of the hull, the body right ahead of it upstream, takes no
                 // stagnation pressure: a lip behind the 11-A's sternpost, an end cap facing into a cargo bay)
-                if (parts[pc.Part].LeeCached(pc.Tri, k, pc.Centroid + pc.N * 0.002f, pc.V))
+                PartHydrodynamics hp = hullParts[pc.Part];
+                if (hp.LeeCached(pc.Tri, k, in pc.Centroid, in pc.N, in pc.V))
                     continue;
-                double pImpact = 0.5 * PartHydrodynamics.ImpactPressureCoefficient * rho * vnImpact * vnImpact * w;
-                if (pImpact > parts[pc.Part].LastImpactPressure)
-                    parts[pc.Part].LastImpactPressure = pImpact;
+                double pImpact = impactK * vnImpact * vnImpact * w;
+                if (pImpact > hp.LastImpactPressure)
+                    hp.LastImpactPressure = pImpact;
                 float fk = -(float)(pImpact * pc.Area);
-                AddAt(ref impactOf[pc.Part], ref impactTorqueOf[pc.Part], pc.N.x * fk, pc.N.y * fk, pc.N.z * fk, pc.Centroid, comOf[pc.Part]);
+                AddAt(ref impactOf[pc.Part], ref impactTorqueOf[pc.Part], pc.N.x * fk, pc.N.y * fk, pc.N.z * fk, in pc.Centroid, in comOf[pc.Part]);
             }
             // (each part's impact once: its force and its moment about its CoM, as the pieces' at their points; and its
             // radiation damping's)
@@ -3814,7 +4060,9 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     parts[pi].part.AddForce((Vector3d)radiationOf[pi] * 0.001);
                     parts[pi].part.AddTorque((Vector3d)radTorqueOf[pi] * 0.001);
                 }
+            Array.Clear(hullParts, 0, nParts);
             PartHydrodynamics.ProfileImpactTicks += Stopwatch.GetTimestamp() - impactT0;
+            lap = PartHydrodynamics.Lap(PartHydrodynamics.SecHullPiecesImpact, piecesT0);
 
             // (under: the most any wet section is under; each section's own sec blends its terms)
             double under = 0, secSum = 0, secWeight = 0;
@@ -3937,6 +4185,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
             double planformTotal = 0;
             Zeroed(ref momentumOf, nParts);
             Zeroed(ref crossflowOf, nParts);
+            lap = PartHydrodynamics.Lap(PartHydrodynamics.SecHullMomentum, lap);
             Zeroed(ref frictionOf, nParts);
             Zeroed(ref wettedOf, nParts);
             Zeroed(ref wetAtOf, nParts);
@@ -4033,6 +4282,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 }
             }
 
+            lap = PartHydrodynamics.Lap(PartHydrodynamics.SecHullLoads, lap);
             // the top's and sides' strips, under the water: their loads on the parts (no friction: the bottom's shares
             // carry it all)
             if (under > 0)
@@ -4106,12 +4356,14 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 }
             // (and only as the flow clears it: on its transom Froude number U / sqrt(g T), T its section's depth there,
             // from TransomClearFn to twice it; a hull drifting or slow keeps its transom wet, its buoyancy whole)
-            double Cleared(int e)
-            {
-                double fn = U / Math.Sqrt(first.Gravity * Math.Max(0.005, secBottom[e]));
-                double x = Math.Max(0, Math.Min(1, (fn - PartHydrodynamics.TransomClearFn) / Math.Max(1e-3, PartHydrodynamics.TransomClearFn)));
-                return x * x * (3 - 2 * x);
-            }
+            // (each strip's, once: the pieces of the runs ending at it all ask)
+            if (transomOn)
+                for (int e = 0; e < nStrips; e++)
+                {
+                    double fn = U / Math.Sqrt(first.Gravity * Math.Max(0.005, secBottom[e]));
+                    double x = Math.Max(0, Math.Min(1, (fn - PartHydrodynamics.TransomClearFn) / Math.Max(1e-3, PartHydrodynamics.TransomClearFn)));
+                    cleared[e] = x * x * (3 - 2 * x);
+                }
             for (int pi = 0; pi < parts.Count; pi++)
             {
                 PartHydrodynamics hd = parts[pi];
@@ -4131,42 +4383,68 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         hsTorque = hd.HsTorqueSum;
                     }
                     else
-                    for (int i = 0; i < hd.HsForces.Count; i++)
                     {
-                        int k = Mathf.Clamp((int)((Vector3.Dot(hd.HsPoints[i] - p0, xHat) - xMin) / dx), 0, nStrips - 1);
-                        // in a wake (behind a run), the share of the pressure the hollow above its surface takes, as the step
-                        // ventilates: all of it above the surface, the wake's depth's share of it below
-                        float wake = 0;
-                        if (strips[k].WakeDepth >= 0)
+                        // (in plain floats, as the pieces: Mono calls each Vector3 operator)
+                        Vector3[] hsF = hd.HsForces.Items, hsT = hd.HsTorques.Items, hsP = hd.HsPoints.Items;
+                        float[] hsPr = hd.HsPressures.Items;
+                        Vector3 hdOrigin = hd.Origin;
+                        float originDepth = hd.OriginDepth, hox = hdOrigin.x, hoy = hdOrigin.y, hoz = hdOrigin.z;
+                        float hcx = hsCom.x, hcy = hsCom.y, hcz = hsCom.z;
+                        float sfx = 0, sfy = 0, sfz = 0, stx = 0, sty = 0, stz = 0;
+                        for (int i = 0, nHs = hd.HsForces.Count; i < nHs; i++)
                         {
-                            float depth = hd.OriginDepth - Vector3.Dot(hd.HsPoints[i] - hd.Origin, up);
-                            wake = depth <= strips[k].WakeDepth ? 1 : strips[k].WakeDepth / depth;
-                        }
-                        else if (strips[k].Separated)
-                            wake = 1;
-                        float w = (float)((1 - take * sec[k]) * (1 - vented * sec[k] * wake));
-                        // (behind a step, its hollow and the afterbody in its wake: the suction, StepSuction)
-                        if (stepSuction > 0 && (strips[k].WakeDepth >= 0 || strips[k].Separated) && hd.HsPressures[i] > 0)
-                            w *= (float)(1 - Math.Min(1, stepSuction * sec[k] / hd.HsPressures[i]));
-                        Vector3 fi = hd.HsForces[i] * w, ti = hd.HsTorques[i] * w;
-                        if (transomOn && strips[k].RunEnd >= 0)
-                        {
-                            double d = Vector3.Dot(hd.HsPoints[i] - p0, xHat) - (xMin + strips[k].RunEnd * dx);
-                            double kept = Math.Tanh(Math.Max(0, d) / transomLen);
-                            double open = (strips[k].RunEnd <= aftWet ? 1 : vented) * Cleared(strips[k].RunEnd);
-                            // (its lift only: the closed hull's pressure along the flow balanced as it was, the resistance
-                            // that leaves already the strips' and waves' (all of it taken, NSS C1 ran 1.3 - 1.4x its tank's
-                            // resistance below 6 m/s, ~50 N of it its transom's lost push, rho g T^2 B / 2))
-                            float lost = (float)((1 - kept) * sec[k] * wPlan * open);
-                            if (lost > 0)
+                            float px = hsP[i].x, py = hsP[i].y, pz = hsP[i].z;
+                            float along = (px - p0x) * xHx + (py - p0y) * xHy + (pz - p0z) * xHz;
+                            int k = (int)((along - xMin) / dx);
+                            k = k < 0 ? 0 : k > nStrips - 1 ? nStrips - 1 : k;
+                            ref Strip sk = ref strips[k];
+                            // in a wake (behind a run), the share of the pressure the hollow above its surface takes, as the step
+                            // ventilates: all of it above the surface, the wake's depth's share of it below
+                            float wake = 0;
+                            if (sk.WakeDepth >= 0)
                             {
-                                Vector3 fUp = up * (Vector3.Dot(fi, up) * lost);
-                                fi -= fUp;
-                                ti -= Vector3.Cross(hd.HsPoints[i] - hsCom, fUp);
+                                float depth = originDepth - ((px - hox) * uHx + (py - hoy) * uHy + (pz - hoz) * uHz);
+                                wake = depth <= sk.WakeDepth ? 1 : sk.WakeDepth / depth;
                             }
+                            else if (sk.Separated)
+                                wake = 1;
+                            float w = (float)((1 - take * sec[k]) * (1 - vented * sec[k] * wake));
+                            // (behind a step, its hollow and the afterbody in its wake: the suction, StepSuction)
+                            if (stepSuction > 0 && (sk.WakeDepth >= 0 || sk.Separated) && hsPr[i] > 0)
+                                w *= (float)(1 - Math.Min(1, stepSuction * sec[k] / hsPr[i]));
+                            float fix = hsF[i].x * w, fiy = hsF[i].y * w, fiz = hsF[i].z * w;
+                            float tix = hsT[i].x * w, tiy = hsT[i].y * w, tiz = hsT[i].z * w;
+                            if (transomOn && sk.RunEnd >= 0)
+                            {
+                                double d = along - (xMin + sk.RunEnd * dx);
+                                double kept = Math.Tanh(Math.Max(0, d) / transomLen);
+                                double open = (sk.RunEnd <= aftWet ? 1 : vented) * cleared[sk.RunEnd];
+                                // (its lift only: the closed hull's pressure along the flow balanced as it was, the resistance
+                                // that leaves already the strips' and waves' (all of it taken, NSS C1 ran 1.3 - 1.4x its tank's
+                                // resistance below 6 m/s, ~50 N of it its transom's lost push, rho g T^2 B / 2))
+                                float lost = (float)((1 - kept) * sec[k] * wPlan * open);
+                                if (lost > 0)
+                                {
+                                    float fu = (fix * uHx + fiy * uHy + fiz * uHz) * lost;
+                                    float ux = uHx * fu, uy = uHy * fu, uz = uHz * fu;
+                                    float rx = px - hcx, ry = py - hcy, rz = pz - hcz;
+                                    fix -= ux;
+                                    fiy -= uy;
+                                    fiz -= uz;
+                                    tix -= ry * uz - rz * uy;
+                                    tiy -= rz * ux - rx * uz;
+                                    tiz -= rx * uy - ry * ux;
+                                }
+                            }
+                            sfx += fix;
+                            sfy += fiy;
+                            sfz += fiz;
+                            stx += tix;
+                            sty += tiy;
+                            stz += tiz;
                         }
-                        hsForce += fi;
-                        hsTorque += ti;
+                        hsForce = new Vector3(sfx, sfy, sfz);
+                        hsTorque = new Vector3(stx, sty, stz);
                     }
                     float keep = (float)(hd.StockBuoyancy >= 0 ? hd.StockBuoyancy : 1);
                     hydrostatic = hsForce * (keep * 0.001f);
@@ -4291,6 +4569,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
             hull.Planform = planformTotal;
             hull.Limiter = limiter;
             hull.Strips = wetStrips;
+            PartHydrodynamics.Lap(PartHydrodynamics.SecHullRest, lap);
         }
 
         // the water's loads on the vessel, once a step after its hulls are solved:
@@ -4337,9 +4616,10 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 loadRb[n] = rb;
                 loadF[n] = loadT[n] = Vector3.zero;
                 n++;
-                m += rb.mass;
-                c += (Vector3d)rb.worldCenterOfMass * rb.mass;
-                vv += (Vector3d)rb.velocity * rb.mass;
+                float pm = rb.mass;
+                m += pm;
+                c += (Vector3d)rb.worldCenterOfMass * pm;
+                vv += (Vector3d)rb.velocity * pm;
             }
             if (n < 2 || m <= 0)
                 return;
@@ -4410,7 +4690,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
             {
                 Rigidbody rb = loadRb[i];
                 Vector3d r = (Vector3d)rb.worldCenterOfMass - c;
-                Vector3 fd = (Vector3)(rb.mass * (a + Vector3d.Cross(alpha, r)));
+                float rbMass = rb.mass;
+                Vector3 fd = (Vector3)(rbMass * (a + Vector3d.Cross(alpha, r)));
                 Vector3 vOff = rb.velocity - (Vector3)(vv + Vector3d.Cross(wv, r)), wOff = rb.angularVelocity - wvf, td = Vector3.zero;
                 Quaternion q = rb.rotation * rb.inertiaTensorRotation;
                 Vector3 it = rb.inertiaTensor;
@@ -4420,7 +4701,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     float k = ax == 0 ? it.x : ax == 1 ? it.y : it.z;
                     td += e * (k * (sh * Vector3.Dot(e, al) - dampK * Vector3.Dot(e, wOff)));
                 }
-                Vector3 df = (fd - loadF[i]) * sh - vOff * (rb.mass * dampK), dt = td - loadT[i] * sh;
+                Vector3 df = (fd - loadF[i]) * sh - vOff * (rbMass * dampK), dt = td - loadT[i] * sh;
                 if (df.sqrMagnitude > 0)
                     rb.AddForce(df);
                 if (dt.sqrMagnitude > 0)
@@ -4444,9 +4725,10 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 Rigidbody rb = hd.part.rb;
                 if (!rigidSeen.Add(rb))
                     continue;
-                m += rb.mass;
-                c += (Vector3d)rb.worldCenterOfMass * rb.mass;
-                v += (Vector3d)rb.velocity * rb.mass;
+                float pm = rb.mass;
+                m += pm;
+                c += (Vector3d)rb.worldCenterOfMass * pm;
+                v += (Vector3d)rb.velocity * pm;
             }
             hullMass = (float)m;
             if (m <= 0 || rigidSeen.Count == 1)
@@ -5061,9 +5343,12 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     if (jump == 0)
                         continue;
                     int span = i - end + 1;
+                    // (each strip's x0 the one before's x1: its PlateLoad kept)
+                    double load0 = PlateLoad(0);
                     for (int j = i; j >= end; j--)
                     {
-                        double x0 = (double)(i - j) / span, x1 = (double)(i - j + 1) / span, plate = (PlateLoad(x1) - PlateLoad(x0)) / (Math.PI / 2);
+                        double x1 = (double)(i - j + 1) / span, load1 = PlateLoad(x1), plate = (load1 - load0) / (Math.PI / 2);
+                        load0 = load1;
                         ss[j].Load += jump * plate;
                         ss[j].Steady += (1 - w) * steady * plate;
                     }
@@ -5110,10 +5395,12 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     }
                 }
                 double chord = Math.Max(1e-3, runSpan - s0);
+                double plate0 = PlateLoad((0 - s0) / chord);
                 for (int j = k; j >= end; j--)
                 {
-                    double x0 = (k - j - s0) / chord, x1 = (k - j + 1 - s0) / chord;
-                    double add = w * total * (PlateLoad(x1) - PlateLoad(x0)) / (Math.PI / 2);
+                    double x1 = (k - j + 1 - s0) / chord, plate1 = PlateLoad(x1);
+                    double add = w * total * (plate1 - plate0) / (Math.PI / 2);
+                    plate0 = plate1;
                     ss[j].Load += add;
                     ss[j].Steady += add;
                 }
@@ -5181,7 +5468,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // a strip's wetted width with the water piled up beside it (PartHydrodynamics.PileUpWetting): the calm water's and
         // the bottom above it the piled-up water wets, its planform over the strip's length (one copy of it, as friction
         // counts the bottom)
-        private static double PiledWidth(Strip s, float dx)
+        private static double PiledWidth(in Strip s, float dx)
         {
             double dup = s.Planform > 0 ? Math.Min(1, s.Width * dx / s.Planform) : 1;
             return s.Width + dup * s.RimPlan / dx;
@@ -5193,7 +5480,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
             s.Normal = s.NormalSum.normalized;
             s.Point = s.CentroidSum / (float)s.Planform;
             // wetted widths: the merged lateral spans (copies and inner faces overlap, separate hulls don't)
-            MergeSpans(s.Spans, out double width, out double sumHalfWidth2);
+            MergeSpans(s.SpanLo, s.SpanHi, s.SpanCount, out double width, out double sumHalfWidth2);
             s.Width = width;
             s.V = Vector3.Dot(s.VelocitySum / (float)s.Planform, s.Normal);
             s.Ma = ka * sumHalfWidth2;
@@ -5221,16 +5508,16 @@ namespace FerramAerospaceResearch.FARAeroComponents
 
         private static void ResetStrip(ref Strip s)
         {
-            List<Vector2> spans = s.Spans ?? new List<Vector2>();
+            float[] spanLo = s.SpanLo ?? new float[16], spanHi = s.SpanHi ?? new float[16];
             Share[] shares = s.Shares ?? new Share[2];
-            spans.Clear();
             s = default;
-            s.Spans = spans;
+            s.SpanLo = spanLo;
+            s.SpanHi = spanHi;
             s.Shares = shares;
         }
 
         // a force (fx, fy, fz) at a point added to a part's force and its moment about the part's CoM (plain floats)
-        private static void AddAt(ref Vector3 force, ref Vector3 moment, float fx, float fy, float fz, Vector3 at, Vector3 com)
+        private static void AddAt(ref Vector3 force, ref Vector3 moment, float fx, float fy, float fz, in Vector3 at, in Vector3 com)
         {
             float rx = at.x - com.x, ry = at.y - com.y, rz = at.z - com.z;
             force.x += fx;
@@ -5241,36 +5528,42 @@ namespace FerramAerospaceResearch.FARAeroComponents
             moment.z += rx * fy - ry * fx;
         }
 
-        // a facing piece of a strip (planform: its area projected on the water plane), and its part's share of it
-        private static void AddPiece(ref Strip st, int part, double planform, Vector3 n, Vector3 centroid, Vector3 v, Vector2 span)
+        // a facing piece of a strip (planform: its area projected on the water plane), and its part's share of it; its
+        // span (lo to hi) shrunk about its middle to a share of it (a face part way into a strip)
+        private static void AddPiece(ref Strip st, in Piece pc, double planform, float lo, float hi, float share)
         {
             float pf = (float)planform;
             st.Planform += planform;
-            st.NormalSum.x += n.x * pf;
-            st.NormalSum.y += n.y * pf;
-            st.NormalSum.z += n.z * pf;
-            float cx = centroid.x * pf, cy = centroid.y * pf, cz = centroid.z * pf;
+            st.NormalSum.x += pc.N.x * pf;
+            st.NormalSum.y += pc.N.y * pf;
+            st.NormalSum.z += pc.N.z * pf;
+            float cx = pc.Centroid.x * pf, cy = pc.Centroid.y * pf, cz = pc.Centroid.z * pf;
             st.CentroidSum.x += cx;
             st.CentroidSum.y += cy;
             st.CentroidSum.z += cz;
-            st.VelocitySum.x += v.x * pf;
-            st.VelocitySum.y += v.y * pf;
-            st.VelocitySum.z += v.z * pf;
-            ref Share sh = ref ShareOf(ref st, part);
+            st.VelocitySum.x += pc.V.x * pf;
+            st.VelocitySum.y += pc.V.y * pf;
+            st.VelocitySum.z += pc.V.z * pf;
+            ref Share sh = ref ShareOf(ref st, pc.Part);
             sh.Planform += planform;
             sh.CentroidSum.x += cx;
             sh.CentroidSum.y += cy;
             sh.CentroidSum.z += cz;
-            st.Spans.Add(span);
-        }
-
-        // a span shrunk about its middle to a share of it (a face part way into a strip)
-        private static Vector2 Shrunk(Vector2 span, float share)
-        {
-            if (share >= 1)
-                return span;
-            float mid = (span.x + span.y) / 2, half = (span.y - span.x) / 2 * share;
-            return new Vector2(mid - half, mid + half);
+            if (share < 1)
+            {
+                float mid = (lo + hi) / 2, half = (hi - lo) / 2 * share;
+                lo = mid - half;
+                hi = mid + half;
+            }
+            int n = st.SpanCount;
+            if (n == st.SpanLo.Length)
+            {
+                Array.Resize(ref st.SpanLo, 2 * n);
+                Array.Resize(ref st.SpanHi, 2 * n);
+            }
+            st.SpanLo[n] = lo;
+            st.SpanHi[n] = hi;
+            st.SpanCount = n + 1;
         }
 
         private static ref Share ShareOf(ref Strip s, int part)
@@ -5284,35 +5577,83 @@ namespace FerramAerospaceResearch.FARAeroComponents
             return ref s.Shares[s.ShareCount++];
         }
 
-        // (spans by their start: one comparer, not a delegate and its wrapper made each sort)
-        private sealed class SpanStart : IComparer<Vector2>
+        // spans (lo[i] to hi[i], from on, short of to) put in order of their starts: a quicksort on the floats, the
+        // short runs by insertion (a strip's pieces by the hundred, every strip each step: a List's Sort calls a
+        // comparer for each pair). Spans starting alike in any order: their union is the same
+        private static void SortSpans(float[] lo, float[] hi, int from, int to)
         {
-            internal static readonly SpanStart Instance = new SpanStart();
-            public int Compare(Vector2 a, Vector2 b) => a.x.CompareTo(b.x);
+            while (to - from > 12)
+            {
+                // (the pivot: the middle of the first, the middle and the last)
+                float a = lo[from], b = lo[(from + to) >> 1], c = lo[to - 1];
+                float p = a < b ? (b < c ? b : a < c ? c : a) : (a < c ? a : b < c ? c : b);
+                int i = from, j = to - 1;
+                while (i <= j)
+                {
+                    while (lo[i] < p)
+                        i++;
+                    while (lo[j] > p)
+                        j--;
+                    if (i > j)
+                        break;
+                    float tl = lo[i], th = hi[i];
+                    lo[i] = lo[j];
+                    hi[i] = hi[j];
+                    lo[j] = tl;
+                    hi[j] = th;
+                    i++;
+                    j--;
+                }
+                // (the shorter side now, the longer one next: the depth stays small)
+                if (j + 1 - from < to - i)
+                {
+                    SortSpans(lo, hi, from, j + 1);
+                    from = i;
+                }
+                else
+                {
+                    SortSpans(lo, hi, i, to);
+                    to = j + 1;
+                }
+            }
+            for (int i = from + 1; i < to; i++)
+            {
+                float tl = lo[i], th = hi[i];
+                int j = i;
+                for (; j > from && lo[j - 1] > tl; j--)
+                {
+                    lo[j] = lo[j - 1];
+                    hi[j] = hi[j - 1];
+                }
+                lo[j] = tl;
+                hi[j] = th;
+            }
         }
 
-        // total width of the union of spans, and the sum of each merged run's half-width squared (added mass per length)
-        private static void MergeSpans(List<Vector2> spans, out double width, out double sumHalfWidth2)
+        // total width of the union of a strip's spans, and the sum of each merged run's half-width squared (added mass
+        // per length)
+        private static void MergeSpans(float[] spanLo, float[] spanHi, int count, out double width, out double sumHalfWidth2)
         {
             width = sumHalfWidth2 = 0;
-            if (spans.Count == 0)
+            if (count == 0)
                 return;
-            spans.Sort(SpanStart.Instance);
-            float lo = spans[0].x, hi = spans[0].y;
-            for (int i = 1; i <= spans.Count; i++)
+            SortSpans(spanLo, spanHi, 0, count);
+            float lo = spanLo[0], hi = spanHi[0];
+            for (int i = 1; i <= count; i++)
             {
-                if (i < spans.Count && spans[i].x <= hi + 0.01f)
+                if (i < count && spanLo[i] <= hi + 0.01f)
                 {
-                    hi = Math.Max(hi, spans[i].y);
+                    if (spanHi[i] > hi)
+                        hi = spanHi[i];
                     continue;
                 }
                 double w = hi - lo;
                 width += w;
                 sumHalfWidth2 += w * w / 4;
-                if (i < spans.Count)
+                if (i < count)
                 {
-                    lo = spans[i].x;
-                    hi = spans[i].y;
+                    lo = spanLo[i];
+                    hi = spanHi[i];
                 }
             }
         }
