@@ -13,10 +13,12 @@ The craft's aerodynamic coefficients over a grid of flight conditions and contro
 
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using ferram4;
 
 namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
 {
@@ -37,14 +39,27 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
         public double this[int index] => Count == 1 ? Min : Min + index * (Max - Min) / (Count - 1);
     }
 
+    /// <summary>A control surface to deflect alone, with its number in the tab and the files.</summary>
+    internal class ExportSurface
+    {
+        public int Number;
+        public FARControllableSurface Module;
+        public double MaxDeflection; // degrees
+    }
+
     /// <summary>What a row is computed for.</summary>
     internal class ExportPoint
     {
         public double? Altitude; // m
         public InstantConditionSimInput Input;
+        public ExportSurface Surface; // the one deflected alone, if any
+        public double Deflection; // of that surface, degrees
     }
 
-    /// <summary>Every combination of the ranges, at one flap and spoiler setting.</summary>
+    /// <summary>
+    /// Every combination of the ranges, at one flap and spoiler setting. With surfaces, each combination is repeated
+    /// for each of them deflected alone.
+    /// </summary>
     internal class ExportGrid
     {
         public ExportRange? Altitude; // m, for the real skin friction there; null for FAR's fixed value
@@ -56,13 +71,27 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
         public ExportRange Roll;
         public int Flaps;
         public bool Spoilers;
+        public List<ExportSurface> Surfaces = new List<ExportSurface>();
+        public ExportRange Deflection; // of the surface's largest one, -1 to 1
 
         public long RowCount => (long)(Altitude?.Count ?? 1) *
-                                Mach.Count * Alpha.Count * Beta.Count * Pitch.Count * Yaw.Count * Roll.Count;
+                                Mach.Count * Alpha.Count * Beta.Count * Pitch.Count * Yaw.Count * Roll.Count *
+                                (Surfaces.Count == 0 ? 1 : (long)Surfaces.Count * Deflection.Count);
 
-        /// <summary>The inputs of a row. Roll changes at every row, then yaw, and so on up to altitude.</summary>
+        /// <summary>
+        /// The inputs of a row. The surface's deflection changes at every row, then the surface, roll, up to altitude.
+        /// </summary>
         public ExportPoint Point(long row)
         {
+            var point = new ExportPoint();
+            if (Surfaces.Count > 0)
+            {
+                double partOfMax = TakeValue(Deflection, ref row);
+                point.Surface = Surfaces[(int)(row % Surfaces.Count)];
+                point.Deflection = partOfMax * point.Surface.MaxDeflection;
+                row /= Surfaces.Count;
+            }
+
             var input = new InstantConditionSimInput {flaps = Flaps, spoilers = Spoilers};
             input.rollValue = TakeValue(Roll, ref row);
             input.yawValue = TakeValue(Yaw, ref row);
@@ -72,7 +101,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             input.machNumber = TakeValue(Mach, ref row);
             if (input.machNumber.NearlyEqual(0))
                 input.machNumber = 0.001;
-            var point = new ExportPoint {Input = input};
+            point.Input = input;
             if (Altitude.HasValue)
                 point.Altitude = TakeValue(Altitude.Value, ref row);
             return point;
@@ -93,8 +122,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
     /// </summary>
     internal class CoefficientExportSim
     {
-        internal const string Header = "altitude_m,mach,alpha_deg,beta_deg,pitch,yaw,roll,flaps,spoilers," +
-                                       "CX,CY,CZ,CMX,CMY,CMZ,Sref_m2,cref_m,bref_m,xCoM_m,yCoM_m,zCoM_m";
+        internal const string Header = "altitude_m,mach,alpha_deg,beta_deg,pitch,yaw,roll,surface,deflection_deg," +
+                                       "flaps,spoilers,CX,CY,CZ,CMX,CMY,CMZ,Sref_m2,cref_m,bref_m,xCoM_m,yCoM_m,zCoM_m";
 
         private const double SecondsPerFrame = 0.03;
 
@@ -118,6 +147,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             FARAeroUtil.ResetEditorParts();
             Vector3d centerOfMass = CenterOfMassFromRoot();
             RowsDone = 0;
+            if (grid.Surfaces.Count > 0)
+                WriteSurfaces(grid.Surfaces, Path.ChangeExtension(path, null) + "_surfaces.csv");
             writer = new StreamWriter(path);
             try
             {
@@ -167,7 +198,9 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
                                                             point.Altitude.Value,
                                                             point.Input.machNumber,
                                                             instantCondition._bodyLength);
-                    writer.WriteLine(Row(point, Solve(point.Input), centerOfMass));
+                    InstantConditionSimOutput output =
+                        point.Surface == null ? Solve(point.Input) : SolveDeflected(point);
+                    writer.WriteLine(Row(point, output, centerOfMass));
                     RowsDone++;
                 }
             }
@@ -195,6 +228,51 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             return output;
         }
 
+        private InstantConditionSimOutput SolveDeflected(ExportPoint point)
+        {
+            FARControllableSurface surface = point.Surface.Module;
+            surface.EditorDeflection =
+                point.Deflection * DeflectionSign(EditorToBody(surface.part.partTransform.forward));
+            try
+            {
+                return Solve(point.Input);
+            }
+            finally
+            {
+                surface.EditorDeflection = 0;
+            }
+        }
+
+        /// <summary>
+        /// 1 or -1, for a positive deflection to be the trailing edge down, or left on an upright surface. More
+        /// incidence pushes a surface away from its normal (its part's forward, here along the body axes).
+        /// </summary>
+        internal static int DeflectionSign(Vector3d normal)
+        {
+            double side = Math.Abs(normal.z) >= Math.Abs(normal.y) ? normal.z : -normal.y;
+            return side >= 0 ? 1 : -1;
+        }
+
+        /// <summary>Which part each number of the surface column is.</summary>
+        private static void WriteSurfaces(List<ExportSurface> surfaces, string path)
+        {
+            using var file = new StreamWriter(path);
+            file.WriteLine("surface,part,x_m,y_m,z_m,max_deflection_deg");
+            foreach (ExportSurface surface in surfaces)
+            {
+                Part part = surface.Module.part;
+                Vector3d position = FromRoot(part.partTransform.position);
+                file.WriteLine(string.Format(CultureInfo.InvariantCulture,
+                                             "{0},{1},{2:G7},{3:G7},{4:G7},{5:G7}",
+                                             surface.Number,
+                                             part.partInfo.name,
+                                             position.x,
+                                             position.y,
+                                             position.z,
+                                             surface.MaxDeflection));
+            }
+        }
+
         internal static string Row(ExportPoint point, InstantConditionSimOutput output, Vector3d centerOfMass)
         {
             InstantConditionSimInput input = point.Input;
@@ -203,6 +281,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             {
                 point.Altitude,
                 input.machNumber, input.alpha, input.beta, input.pitchValue, input.yawValue, input.rollValue,
+                point.Surface?.Number, point.Surface == null ? (double?)null : point.Deflection,
                 input.flaps, input.spoilers ? 1 : 0,
                 force.x, force.y, force.z, moment.x, moment.y, moment.z,
                 output.Area, output.MAC, output.Span,

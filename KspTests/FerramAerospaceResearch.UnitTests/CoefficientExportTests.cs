@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation;
@@ -72,6 +73,51 @@ namespace FerramAerospaceResearch.UnitTests
                 }
         }
 
+        /// <summary>With surfaces, every point once for each deflection of each surface, deflections fastest.</summary>
+        [Fact]
+        public void EachSurfaceDeflectedAloneAtEveryPoint()
+        {
+            ExportGrid grid = Grid();
+            long points = grid.RowCount;
+            Assert.Null(grid.Point(0).Surface);
+
+            grid.Surfaces = new List<ExportSurface>
+            {
+                new ExportSurface { Number = 2, MaxDeflection = 20 },
+                new ExportSurface { Number = 3, MaxDeflection = 40 },
+                new ExportSurface { Number = 7, MaxDeflection = 15 }
+            };
+            grid.Deflection = new ExportRange(-1, 1, 5);
+            Assert.Equal(points * 3 * 5, grid.RowCount);
+            var rows = new HashSet<(double, string, int, double)>();
+            for (long i = 0; i < grid.RowCount; i++)
+            {
+                ExportPoint p = grid.Point(i);
+                Assert.Same(grid.Surfaces[(int)(i / 5 % 3)], p.Surface);
+                Assert.Equal((-1 + 0.5 * (i % 5)) * p.Surface.MaxDeflection, p.Deflection, 12);
+                rows.Add((p.Input.machNumber, string.Join(" ", Values(p.Input)), p.Surface.Number, p.Deflection));
+            }
+
+            Assert.Equal(grid.RowCount, rows.Count);
+        }
+
+        /// <summary>
+        /// Positive for a trailing edge down or left, whichever way the part faces: its normal along the body axes (x
+        /// forward, y right, z down), which more incidence pushes it away from.
+        /// </summary>
+        [SkippableTheory]
+        [InlineData(0, 1, 1)]        // a wing's surface, normal down: pushed up
+        [InlineData(0, -1, -1)]      // the same one turned over
+        [InlineData(-1, 0, 1)]       // a rudder, normal left: pushed right
+        [InlineData(1, 0, -1)]
+        [InlineData(0.5, 0.8, 1)]    // the two sides of a V tail
+        [InlineData(-0.5, 0.8, 1)]
+        public void DeflectionIsPositiveTrailingEdgeDownOrLeft(double right, double down, int sign)
+        {
+            UnityRuntime.Require();   // Vector3d
+            Assert.Equal(sign, CoefficientExportSim.DeflectionSign(new Vector3d(0, right, down)));
+        }
+
         private static InstantConditionSimInput Point(ExportGrid grid, long row) => grid.Point(row).Input;
 
         private static double[] Values(InstantConditionSimInput p) =>
@@ -133,10 +179,14 @@ namespace FerramAerospaceResearch.UnitTests
             {
                 CultureInfo.CurrentCulture = new CultureInfo("fr-FR");   // a decimal comma
                 string row = CoefficientExportSim.Row(point, output, new Vector3d(-1.5, 0, 0.5));
-                Assert.Equal(",0.5,0,0,-0.25,0,0,3,0,-0.125,0,0.75,0,0,0,10.5,2,4,-1.5,0,0.5", row);
+                Assert.Equal(",0.5,0,0,-0.25,0,0,,,3,0,-0.125,0,0.75,0,0,0,10.5,2,4,-1.5,0,0.5", row);
                 Assert.Equal(CoefficientExportSim.Header.Split(',').Length, row.Split(',').Length);
+                point.Surface = new ExportSurface { Number = 2 };
+                point.Deflection = -7.5;
                 point.Altitude = 2000;
-                Assert.Equal("2000", CoefficientExportSim.Row(point, output, Vector3d.zero).Split(',')[0]);
+                string[] fields = CoefficientExportSim.Row(point, output, Vector3d.zero).Split(',');
+                Assert.Equal("2000", fields[0]);
+                Assert.Equal(new[] { "2", "-7.5", "3", "0" }, fields.Skip(7).Take(4));
             }
             finally
             {
