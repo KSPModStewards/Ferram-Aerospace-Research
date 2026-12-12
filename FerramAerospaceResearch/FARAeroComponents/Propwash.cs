@@ -24,7 +24,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // (the stream is followed this many diameters behind the disc; past that: none)
         public static double MaxDiameters = 8;
 
-        private struct Disc
+        internal struct Disc
         {
             public Vector3 Center, Axis;   // Axis: the thrust's direction (forward); the stream runs to -Axis
             public float Radius, Thrust;   // m, N
@@ -101,6 +101,16 @@ namespace FerramAerospaceResearch.FARAeroComponents
             if (discs.Count == 0)
                 return velocity;
             w.PlanformCorners(corners);
+            return Apply(corners, discs, velocity, rho);
+        }
+
+        /// <summary>
+        /// The airspeed over a planform (corners: leading edge root, trailing edge root, trailing edge tip, leading edge
+        /// tip) with the discs' slipstreams on it: its square over the velocity's is the planform's mean dynamic pressure
+        /// over the free stream's (the unit tests' PropwashTests check it against NACA WR L-411's tail surveys).
+        /// </summary>
+        internal static Vector3d Apply(Vector3[] corners, List<Disc> discs, Vector3d velocity, double rho)
+        {
             // a 4 x 3 grid over the planform (span by chord), each point the middle of its cell
             const int ns = 4, nc = 3;
             double q0 = velocity.sqrMagnitude, qSum = 0;

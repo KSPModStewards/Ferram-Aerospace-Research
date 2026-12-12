@@ -1166,7 +1166,8 @@ namespace FerramAerospaceResearch
         // off: the free stream only. Set in the model options window, kept per save
         [ModelOption("Propeller slipstream",
                      "Wing panels and control surfaces behind a propeller fly in its slipstream: a tail keeps its authority and pitch damping at low speed.",
-                     "The free stream only, behind propellers too (old behavior).")]
+                     "The free stream only, behind propellers too (old behavior).",
+                     Group = typeof(RecommendedOptions), Order = 240)]
         public static bool propwash = true;
 
         // a failed fuselage bottom's torn share, its water's drag and flooding (PartHydrodynamics.BottomOpenShare; 0: a
