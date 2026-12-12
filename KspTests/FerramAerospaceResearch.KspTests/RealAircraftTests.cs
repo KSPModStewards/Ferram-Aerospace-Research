@@ -1205,11 +1205,12 @@ namespace FerramAerospaceResearch.KspTests
         {
             // param recommended: the Recommended group on or off (the saved state by default). The options below are
             // set with it on, as their own settings; it is switched off after them as from the window (each of its
-            // options off: master's model)
+            // options off: master's model). param hydro: FAR's hydrodynamics
             ModelOptionGroup recommended = ModelOptions.GetGroup(typeof(RecommendedOptions));
             bool recommendedOn = ctx.ParamBool("recommended", savedRecommended);
             recommended?.Switch(true);
             object[] optionsBefore = OptionValues();
+            FARDebugValues.hydrodynamics = ctx.ParamBool("hydro", savedHydro);
             predictHolds = ctx.ParamBool("predict", false);
             predictOnly = ctx.ParamBool("predictOnly", !predictHolds);
             predSplitWarned = false;
@@ -1331,6 +1332,7 @@ namespace FerramAerospaceResearch.KspTests
                             $", supersonic wing lift {(FARDebugValues.supersonicWingLift ? "by its leading edge" : "FAR's")}" +
                             $", old-model fixes {(FARDebugValues.modelFixes ? "on" : "off")}" +
                             $", Recommended {(ModelOptions.GetGroup(typeof(RecommendedOptions))?.On != false ? "on" : "off")}" +
+                            $", hydrodynamics {(FARDebugValues.hydrodynamics ? "on" : "off")}" +
                             "; aerodynamic failures off, " +
                             $"joints unbreakable; attitude held by {FarFlightProbe.HoldMode} (wn {FarFlightProbe.HoldWn:0.#} rad/s)";
 
@@ -1678,7 +1680,7 @@ namespace FerramAerospaceResearch.KspTests
 
         private static bool savedDetachedNewton, savedBaseDrag, savedPlateDrag, savedCrossflowEta, savedFaceNormal, savedRocketBells, savedSchlichting, savedSupBases, savedNearField,
                             savedLocalIncl, savedAirBreathingFlow, savedWettedFriction, savedBodySonicPressure, savedTransonicRise, savedWingWaveDrag, savedSupersonicWingLift, savedModelFixes;
-        private static bool savedRecommended = true;
+        private static bool savedRecommended = true, savedHydro = true;
         private static string savedHoldMode = FarFlightProbe.HoldMode;
         private static double savedHoldWn = FarFlightProbe.HoldWn;
 
@@ -1731,6 +1733,7 @@ namespace FerramAerospaceResearch.KspTests
             savedCrash = CheatOptions.NoCrashDamage;
             savedHoldMode = FarFlightProbe.HoldMode;
             savedHoldWn = FarFlightProbe.HoldWn;
+            savedHydro = FARDebugValues.hydrodynamics;
             if (!savedRecommended)
                 recommended.Load(false);
         }
@@ -1742,6 +1745,7 @@ namespace FerramAerospaceResearch.KspTests
             ModelOptionGroup recommended = ModelOptions.GetGroup(typeof(RecommendedOptions));
             recommended?.Switch(true);
             object[] optionsBefore = OptionValues();
+            FARDebugValues.hydrodynamics = savedHydro;
             FARDebugValues.allowStructuralFailures = savedFailures;
             FARDebugValues.wholeWingAspectRatio = savedWholeWing;
             FARDebugValues.newtonianBodyCrossflow = savedNewtonBody;
