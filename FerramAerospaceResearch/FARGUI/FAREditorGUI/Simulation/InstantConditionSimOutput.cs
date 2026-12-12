@@ -64,5 +64,11 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
         // friction) == WingCd in attached flow.
         public double WingCdInduced;
         public double WingCdProfile;
+
+        // Reference values of the coefficients: the area, the chord of Cm, the span of Cn and C_roll. The chord and span
+        // are the wings' effective ones, which change with the flow direction.
+        public double Area;
+        public double MAC;
+        public double Span;
     }
 }
