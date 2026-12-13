@@ -606,7 +606,8 @@ namespace FerramAerospaceResearch.KspTests
         /// A part's water state (HydroState: its bottom failed, open and flooded) saved in its
         /// FARAeroPartModule's node and loaded from it, on the C172 floatplane's float: an untouched part saves none of
         /// it; a holed one saves all three and another part loads them; the keys the module's old fields wrote (all three,
-        /// false and 0 included) load. The water model's state is the module's own (PartHydrodynamics.State).
+        /// false and 0 included) load. The water model's state is the module's own (PartHydrodynamics.State). The
+        /// water model's default (FARSettings.Hydrodynamics) on: the water tests' ModuleManager patch turned it on.
         /// </summary>
         [UITest(Kind = "Check", Mods = TestWarp.WaterMods, StartsAt = StartState.Sph, Craft = "Cessna 172M Floatplane Hinged",
                 CraftDir = "SPH", TimeoutSec = 900)]
@@ -620,6 +621,9 @@ namespace FerramAerospaceResearch.KspTests
             string Saved(ConfigNode n) => string.Join(", ", keys.Where(n.HasValue).Select(k => $"{k} = {n.GetValue(k)}"));
             try
             {
+                // (the default for a new save off in FARConfig; mods/FARTestFloatplane/Hydrodynamics.cfg turns it on)
+                Assert.True(FerramAerospaceResearch.Settings.FARSettings.Hydrodynamics,
+                            "the water model's default for a new save turned on by a ModuleManager patch");
                 Assert.True(ReferenceEquals(a.EnsureHydrodynamics().State, a.waterState), "the water model's state the module's");
 
                 var clean = new ConfigNode("MODULE");

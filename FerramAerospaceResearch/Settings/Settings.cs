@@ -15,7 +15,8 @@ namespace FerramAerospaceResearch.Settings
 
         // water forces from each part's geometry (PartHydrodynamics); off: the water share of the aero force, scaled
         // by stock's submerged drag and lift scalars, as before (submergedDragMultiplier/submergedLiftMultiplier apply).
-        // The default for a new save: in game it is FARDebugValues.hydrodynamics, kept per save
-        [ConfigValue("hydrodynamics")] public static bool Hydrodynamics = true;
+        // The default for a new save (off; FARConfig's, so a ModuleManager patch can turn it on): in game it is
+        // FARDebugValues.hydrodynamics, kept per save
+        [ConfigValue("hydrodynamics")] public static bool Hydrodynamics;
     }
 }

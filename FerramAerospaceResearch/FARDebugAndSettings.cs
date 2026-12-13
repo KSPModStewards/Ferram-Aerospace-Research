@@ -1205,7 +1205,7 @@ namespace FerramAerospaceResearch
             }
         }
 
-        private static bool hydrodynamicsOn = true;
+        private static bool hydrodynamicsOn;
 
         // the editor's "Water: hull plate" toggle shown (FARAeroPartModule.UpdateHullPlateToggle); off by default. Set in
         // the model options window, kept per save

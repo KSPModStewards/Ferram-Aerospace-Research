@@ -430,19 +430,30 @@ namespace FerramAerospaceResearch.KspTests
     /// <summary>
     /// The water model's switches a test can set (parameter waterDamping: stock, explicit or none, the wet parts' stock
     /// water drag and angular drag: PartHydrodynamics.WaterDamping; byDefault: the test's own when not given), put back
-    /// after it.
+    /// after it. The water model (FARDebugValues.hydrodynamics, off by default) on, or off with parameter hydro false or
+    /// off, from the start: before the test puts its craft on the water.
     /// </summary>
     internal static class WaterParams
     {
         private static PartHydrodynamics.WaterDampingMode? dampingWas;
         private static bool? linearFlapWas;
         private static double? recoveryWas, crossflowWas, stripWas, fadeWas, faceWas;
-        private static bool? wholeWingWas, propwashWas, shapeBuoyancyWas;
+        private static bool? wholeWingWas, propwashWas, shapeBuoyancyWas, hydroWas;
         // any other of the model's constants (parameter hd.<name>, a public static double of PartHydrodynamics): as they were
         private static readonly Dictionary<System.Reflection.FieldInfo, double> constantsWas = new Dictionary<System.Reflection.FieldInfo, double>();
 
         public static void Apply(TestContext ctx, PartHydrodynamics.WaterDampingMode? byDefault = null)
         {
+            // (only a change it made put back: a test that sets it itself puts back its own)
+            string hp = ctx.Param("hydro");
+            bool hydro = !string.Equals(hp, "false", StringComparison.OrdinalIgnoreCase) &&
+                         !string.Equals(hp, "off", StringComparison.OrdinalIgnoreCase);
+            if (FARDebugValues.hydrodynamics != hydro)
+            {
+                hydroWas ??= FARDebugValues.hydrodynamics;
+                FARDebugValues.hydrodynamics = hydro;
+            }
+            ctx.Record("hydrodynamics", FARDebugValues.hydrodynamics.ToString());
             dampingWas ??= PartHydrodynamics.WaterDamping;
             string p = ctx.Param("waterDamping");
             if (!string.IsNullOrEmpty(p))
@@ -533,6 +544,9 @@ namespace FerramAerospaceResearch.KspTests
 
         public static void Restore()
         {
+            if (hydroWas.HasValue)
+                FARDebugValues.hydrodynamics = hydroWas.Value;
+            hydroWas = null;
             if (propwashWas.HasValue)
                 FARDebugValues.propwash = propwashWas.Value;
             propwashWas = null;
