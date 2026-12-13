@@ -235,7 +235,7 @@ namespace FerramAerospaceResearch.KspTests
             public string[] Lines = Array.Empty<string>();
             private GUIStyle style, shadow;
             public int Frame;
-            public bool Paused;
+            public bool Paused = false;
             public string Video, Ffmpeg = "ffmpeg";
             public int Fps = 30;
             public int Height = 720, Crf = 24;    // (the demo clips': 720p (aspect kept), crf 24, x264 medium; Height 0: as captured)
@@ -244,7 +244,7 @@ namespace FerramAerospaceResearch.KspTests
             public float SoundVolume = 0.5f;   // the listener's volume while it records: KspTest mutes the game (MASTER_VOLUME 0),
                                                // and AudioRenderer sends the speakers silence meanwhile anyway
             private float listenerWas = -1;
-            public bool ToneTest;    // (diagnostic: a quiet 440 Hz tone played while recording, to tell a silent game from a broken capture)
+            public bool ToneTest = false;    // (diagnostic: a quiet 440 Hz tone played while recording, to tell a silent game from a broken capture)
             private float peak;
             private int peakFrames;
             private AudioSource tone;
