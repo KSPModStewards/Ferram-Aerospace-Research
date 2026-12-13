@@ -537,10 +537,12 @@ namespace FerramAerospaceResearch.KspTests
 
         /// <summary>
         /// The "Water: hull plate" toggle (FARAeroPartModule.hullPlate) on the C172 floatplane in the hangar: hidden on
-        /// every part with the model option off (its default). On, shown on every part but the FAR wings and the thin
-        /// plates (PartHydrodynamics.IsThinPlate, the water model's own test in flight): its thin procedural struts
-        /// hidden, its two floats (marked hulls) shown. Hydrodynamics off, or the option off again: hidden, the floats
-        /// still marked.
+        /// every part with the model option off (its default). On, shown on the parts a hull is made of
+        /// (FARAeroPartModule.HullShaped: procedural parts, tanks, structural parts, cargo bays) but the FAR wings and the
+        /// thin plates (PartHydrodynamics.IsThinPlate, the water model's own test in flight): its thin procedural struts
+        /// hidden, its two floats (marked hulls) shown, its engine and probe core hidden. Hydrodynamics off, or the
+        /// option off again: hidden, the floats still marked. Of stock's parts, the Mk1 fuselage, the nose cone and the
+        /// tail connector are hull parts; the cockpit, the intakes and the airbrake are not.
         /// </summary>
         [UITest(Kind = "Check", Mods = TestWarp.WaterMods, StartsAt = StartState.Sph, Craft = "Cessna 172M Floatplane Hinged",
                 CraftDir = "SPH", TimeoutSec = 900)]
@@ -568,8 +570,23 @@ namespace FerramAerospaceResearch.KspTests
                 Assert.True(thin.Count >= 2 && thin.All(p => p.partInfo.name == "proceduralStructural"),
                             $"the struts thin plates: {Names(thin)}");
                 Assert.True(floats.Count == 2 && !floats.Any(thin.Contains), $"the two floats marked, not thin: {Names(floats)}");
-                List<Part> wrong = parts.Where(p => Aero(p) != null && Shown(p) != !(wings.Contains(p) || thin.Contains(p))).ToList();
-                Assert.True(wrong.Count == 0, $"shown on all but the wings and thin plates; wrong on {Names(wrong)}");
+                List<Part> other = parts.Where(p => Aero(p) != null && !FARAeroPartModule.HullShaped(p)).ToList();
+                ctx.Record("not hull parts", Names(other));
+                Assert.True(new[] { "FARTest.O320E2D", "probeCoreOcto" }.All(n => other.Any(p => p.partInfo.name.StartsWith(n))),
+                            $"the engine and the probe core no hull parts: {Names(other)}");
+                List<Part> wrong = parts.Where(p => Aero(p) != null &&
+                                                    Shown(p) != !(wings.Contains(p) || thin.Contains(p) || other.Contains(p))).ToList();
+                Assert.True(wrong.Count == 0, $"shown on the hull parts but the wings and thin plates; wrong on {Names(wrong)}");
+
+                // stock's: (name, a hull part)
+                var stock = new[] { ("MK1Fuselage", true), ("noseCone", true), ("airplaneTail", true), ("Mark1Cockpit", false),
+                                    ("airScoop", false), ("CircularIntake", false), ("airbrake1", false) };
+                string Stock((string n, bool _) s) => $"{s.n} {PartLoader.getPartInfoByName(s.n)?.category}: " +
+                                                       (PartLoader.getPartInfoByName(s.n)?.partPrefab is Part pp ? FARAeroPartModule.HullShaped(pp).ToString() : "none");
+                ctx.Record("stock parts", string.Join(", ", stock.Select(Stock)));
+                List<string> stockWrong = stock.Where(s => !(PartLoader.getPartInfoByName(s.Item1)?.partPrefab is Part pp) ||
+                                                           FARAeroPartModule.HullShaped(pp) != s.Item2).Select(Stock).ToList();
+                Assert.True(stockWrong.Count == 0, $"stock's hull parts; wrong: {string.Join(", ", stockWrong)}");
 
                 FARDebugValues.hydrodynamics = false;
                 Assert.True(!parts.Any(Shown), $"no toggle with hydrodynamics off: shown on {Names(parts.Where(Shown))}");
@@ -586,9 +603,9 @@ namespace FerramAerospaceResearch.KspTests
         }
 
         /// <summary>
-        /// A part's water state (HydroState: its bottom failed, open and flooded, its vessel floated on it) saved in its
+        /// A part's water state (HydroState: its bottom failed, open and flooded) saved in its
         /// FARAeroPartModule's node and loaded from it, on the C172 floatplane's float: an untouched part saves none of
-        /// it; a holed one saves all four and another part loads them; the keys the module's old fields wrote (all four,
+        /// it; a holed one saves all three and another part loads them; the keys the module's old fields wrote (all three,
         /// false and 0 included) load. The water model's state is the module's own (PartHydrodynamics.State).
         /// </summary>
         [UITest(Kind = "Check", Mods = TestWarp.WaterMods, StartsAt = StartState.Sph, Craft = "Cessna 172M Floatplane Hinged",
@@ -599,7 +616,7 @@ namespace FerramAerospaceResearch.KspTests
             List<FARAeroPartModule> aero = EditorLogic.fetch.ship.parts.Select(p => p.FindModuleImplementing<FARAeroPartModule>())
                                                      .Where(m => m != null).ToList();
             FARAeroPartModule a = aero.First(m => m.hullPlate), b = aero.First(m => m != a && m.hullPlate);
-            string[] keys = { "waterBottomFailed", "waterOpenArea", "waterFloodVolume", "waterFloatedOn" };
+            string[] keys = { "waterBottomFailed", "waterOpenArea", "waterFloodVolume" };
             string Saved(ConfigNode n) => string.Join(", ", keys.Where(n.HasValue).Select(k => $"{k} = {n.GetValue(k)}"));
             try
             {
@@ -613,30 +630,28 @@ namespace FerramAerospaceResearch.KspTests
                 a.waterState.BottomFailed = true;
                 a.waterState.OpenArea = 0.123456789;
                 a.waterState.FloodVolume = 1.5;
-                a.waterState.FloatedOn = true;
                 var holed = new ConfigNode("MODULE");
                 a.Save(holed);
                 ctx.Record("holed", $"{a.part.partInfo.name}: [{Saved(holed)}]");
                 b.Load(holed);
                 HydroState s = b.waterState;
-                Assert.True(s.BottomFailed && s.FloatedOn && s.OpenArea == 0.123456789 && s.FloodVolume == 1.5,
-                            $"loaded: failed {s.BottomFailed}, open {s.OpenArea:R}, flood {s.FloodVolume:R}, floated on {s.FloatedOn}");
+                Assert.True(s.BottomFailed && s.OpenArea == 0.123456789 && s.FloodVolume == 1.5,
+                            $"loaded: failed {s.BottomFailed}, open {s.OpenArea:R}, flood {s.FloodVolume:R}");
 
                 var old = new ConfigNode("MODULE");
                 old.AddValue("name", nameof(FARAeroPartModule));
                 old.AddValue("waterBottomFailed", "False");
-                old.AddValue("waterFloatedOn", "True");
                 old.AddValue("waterOpenArea", "0");
                 old.AddValue("waterFloodVolume", "0.25");
                 b.Load(old);
-                Assert.True(!s.BottomFailed && s.FloatedOn && s.OpenArea == 0 && s.FloodVolume == 0.25,
-                            $"old keys loaded: failed {s.BottomFailed}, open {s.OpenArea:R}, flood {s.FloodVolume:R}, floated on {s.FloatedOn}");
+                Assert.True(!s.BottomFailed && s.OpenArea == 0 && s.FloodVolume == 0.25,
+                            $"old keys loaded: failed {s.BottomFailed}, open {s.OpenArea:R}, flood {s.FloodVolume:R}");
             }
             finally
             {
                 foreach (HydroState s in new[] { a.waterState, b.waterState })
                 {
-                    s.BottomFailed = s.FloatedOn = false;
+                    s.BottomFailed = false;
                     s.OpenArea = s.FloodVolume = 0;
                 }
             }

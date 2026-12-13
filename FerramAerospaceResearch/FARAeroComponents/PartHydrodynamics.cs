@@ -321,7 +321,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // 30 - 43 kPa on a gear-up transport's fuselage under strips at 150 - 420, and its bottom never failed),
         // smoothed over BottomHoldSec, past its
         // strength (Pa): a hull's (HullGrade: a hull plate, FARWingAerodynamicModel.hullPlate or a thin plate, or a part
-        // marked a boat's hull, FARAeroPartModule.hullPlate, or one its vessel floated on, FloatedOn) HullPlateStrength
+        // marked a boat's hull, FARAeroPartModule.hullPlate) HullPlateStrength
         // (0: never), any other part's, an engine's
         // nacelle too, BottomStrength (a transport's fuselage: NASA TM X-2445's scale-strength model bottoms failed at
         // 12 - 17 psi, 83 - 117 kPa, in every gear-up ditching, and their open frames' drag shortened the runs).
@@ -637,7 +637,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // the bottom failing (BottomStrength): its water pressure smoothed over BottomHoldSec (Pa); whether it has failed,
         // its open area and the water in it are State's (saved with the part)
         public double HeldPressure;
-        // what outlives a flight (its bottom's failure, FloatedOn): its FARAeroPartModule's, read and written here directly
+        // what outlives a flight (its bottom's failure): its FARAeroPartModule's, read and written here directly
         internal readonly HydroState State;
         // (where its bottom is open: the torn area's centroid, part space; HoleSet false: none yet, its wet centroid)
         internal Vector3 HoleAt;
@@ -673,7 +673,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     wingModel = w;
                 else if (m is FARAeroPartModule a)
                     aeroModule = a;
-            // (its bottom as saved: failed, open, the water in it; whether it was floated on)
+            // (its bottom as saved: failed, open, the water in it)
             State = aeroModule != null ? aeroModule.waterState : new HydroState();
         }
 
@@ -681,17 +681,13 @@ namespace FerramAerospaceResearch.FARAeroComponents
 
         /// <summary>
         /// Its bottom a hull's (HullPlateStrength, not BottomStrength): a hull plate, a part marked a boat's hull
-        /// (FARAeroPartModule.hullPlate), or a part its vessel has floated on (FloatedOn)
+        /// (FARAeroPartModule.hullPlate). A float or a boat's hull of other parts holed itself planing (a planing
+        /// bottom's strip at its spray root reads ~q, past a fuselage's BottomStrength above ~14 m/s: TN 470's 11-A
+        /// models and a C172's floats in their runs) until marked; nothing tells it from a ditching plane's fuselage, so
+        /// its maker marks it ("Water: hull plate", shown by the model option FARDebugValues.showHullPlateToggle)
         /// </summary>
-        internal bool HullGrade => IsHullPlate || State.FloatedOn || aeroModule != null && aeroModule.hullPlate && FARDebugValues.hydrodynamics;
+        internal bool HullGrade => IsHullPlate || aeroModule != null && aeroModule.hullPlate && FARDebugValues.hydrodynamics;
 
-        // a part wet while its vessel moved slower than FloatedOnSpeed (m/s) is one it floats on, a boat's hull or a float,
-        // built for the water (HullGrade) from then on, and saved so (State.FloatedOn): a planing
-        // bottom's strip at its spray root reads ~q, past a fuselage's BottomStrength above ~14 m/s, and TN 470's 11-A
-        // models and a C172's floats holed themselves in their runs. A ditching plane's fuselage meets the water at speed,
-        // and so does a float that first meets it landing (a floatplane off a runway): nothing tells the two apart, so
-        // such a float is marked a hull in the editor (FARAeroPartModule.hullPlate, "Water: hull plate")
-        public static double FloatedOnSpeed = 3;
 
         // FAR's meshes as last taken (part space, before simplifying), and whether these are the same (1 mm)
         private Vector3[] rawVerts;
@@ -2511,8 +2507,6 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 DecayHeldPressure();
                 return false;
             }
-            if (!State.FloatedOn && vessel.srfSpeed < FloatedOnSpeed)
-                State.FloatedOn = true;
             CelestialBody body = vessel.mainBody;
             return body != null && body.ocean && EnsureMesh();
         }

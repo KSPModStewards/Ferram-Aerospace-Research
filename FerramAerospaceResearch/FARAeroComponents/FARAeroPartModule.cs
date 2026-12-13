@@ -223,25 +223,52 @@ namespace FerramAerospaceResearch.FARAeroComponents
 
         // a boat's hull or a float (FARDebugValues.hydrodynamics): its bottom holds the water's pressure as a hull plate's
         // does (PartHydrodynamics.HullPlateStrength, not a fuselage's BottomStrength). Only the bottom's strength: its
-        // water and buoyancy stay a closed part's. A part its vessel floats on slowly is graded so anyway
-        // (HydroState.FloatedOn); a float that first meets the water landing at speed needs this. Shown only as
-        // UpdateHullPlateToggle says: not on a wing panel (its own, FARWingAerodynamicModel.hullPlate) or a thin plate (a
-        // hull plate already), and only with the model option on. Set, it holds with the toggle hidden
+        // water and buoyancy stay a closed part's. A boat built of other parts than hull plates (a fuselage float, a
+        // tank hull) is marked so by its maker; nothing else tells it from a fuselage ditching. Shown only as
+        // UpdateHullPlateToggle says: on a part a hull is made of (HullShaped), not a wing panel (its own,
+        // FARWingAerodynamicModel.hullPlate) or a thin plate (a hull plate already), and only with the model option on.
+        // Set, it holds with the toggle hidden
         [KSPField(guiName = "Water: hull plate", isPersistant = true, guiActiveEditor = false, guiActive = false),
          UI_Toggle(scene = UI_Scene.Editor)]
         public bool hullPlate;
 
         /// <summary>The hull plate toggle shown or hidden: in the editor, with hydrodynamics and the model option
-        /// (FARDebugValues.showHullPlateToggle) on, on a part that is neither a FAR wing nor a thin plate
-        /// (PartHydrodynamics.IsThinPlate, the test the water model makes in flight, on its FAR meshes as they are
-        /// now).</summary>
+        /// (FARDebugValues.showHullPlateToggle) on, on a part a hull is made of (HullShaped; or one marked already, to
+        /// unmark it) that is neither a FAR wing nor a thin plate (PartHydrodynamics.IsThinPlate, the test the water model makes in flight, on its FAR meshes as
+        /// they are now).</summary>
         internal void UpdateHullPlateToggle()
         {
             Fields[nameof(hullPlate)].guiActiveEditor = HighLogic.LoadedSceneIsEditor && FARDebugValues.hydrodynamics &&
-                                                        FARDebugValues.showHullPlateToggle &&
+                                                        FARDebugValues.showHullPlateToggle && (hullPlate || HullShaped(part)) &&
                                                         part.FindModuleImplementingFast<FARWingAerodynamicModel>() == null &&
                                                         part.FindModuleImplementingFast<FARControllableSurface>() == null &&
                                                         !PartHydrodynamics.IsThinPlate(part);
+        }
+
+        /// <summary>
+        /// A part a boat's hull or a float is made of: a procedural part, or a fuel tank, a structural part or a cargo
+        /// bay by its category (a fuselage is one of these), not a strut or a fuel line, or an aerodynamic part that is
+        /// neither an intake nor a lifting surface (a nose or tail cone: a float's bow). Not an engine, a cockpit or
+        /// command pod, a wheel or the like: their bottoms are no hull.
+        /// </summary>
+        internal static bool HullShaped(Part part)
+        {
+            if (part.Modules.Contains("ProceduralPart"))
+                return true;
+            if (part is CompoundPart || part.partInfo == null)
+                return false;
+            switch (part.partInfo.category)
+            {
+                case PartCategories.FuelTank:
+                case PartCategories.Structural:
+                case PartCategories.Payload:
+                    return true;
+                case PartCategories.Aero:
+                    return part.FindModuleImplementing<ModuleResourceIntake>() == null &&
+                           part.FindModuleImplementing<ModuleLiftingSurface>() == null;
+                default:
+                    return false;
+            }
         }
 
         /// <summary>UpdateHullPlateToggle on each part of the editor's ship (a model option changed).</summary>
@@ -254,7 +281,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     m.UpdateHullPlateToggle();
         }
 
-        // its water state that outlives a flight (its bottom's failure, whether its vessel floated on it): saved in its
+        // its water state that outlives a flight (its bottom's failure): saved in its
         // node, the water model reading and writing it directly
         internal readonly HydroState waterState = new HydroState();
 

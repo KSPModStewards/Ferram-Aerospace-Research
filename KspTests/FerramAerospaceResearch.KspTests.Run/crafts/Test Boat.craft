@@ -131,6 +131,7 @@ PART
 	MODULE
 	{
 		name = FARAeroPartModule
+		hullPlate = True
 		isEnabled = True
 		stagingEnabled = True
 		EVENTS
