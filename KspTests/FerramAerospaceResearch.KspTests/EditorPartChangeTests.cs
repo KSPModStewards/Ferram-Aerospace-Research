@@ -542,7 +542,9 @@ namespace FerramAerospaceResearch.KspTests
         /// thin plates (PartHydrodynamics.IsThinPlate, the water model's own test in flight): its thin procedural struts
         /// hidden, its two floats (marked hulls) shown, its engine and probe core hidden. Hydrodynamics off, or the
         /// option off again: hidden, the floats still marked. Of stock's parts, the Mk1 fuselage, the nose cone and the
-        /// tail connector are hull parts; the cockpit, the intakes and the airbrake are not.
+        /// tail connector are hull parts; the cockpit, the intakes and the airbrake are not. The wings' own toggle
+        /// (FARWingAerodynamicModel.hullPlate) by the same option: shown on every wing with it on, hidden with it or
+        /// hydrodynamics off.
         /// </summary>
         [UITest(Kind = "Check", Mods = TestWarp.WaterMods, StartsAt = StartState.Sph, Craft = "Cessna 172M Floatplane Hinged",
                 CraftDir = "SPH", TimeoutSec = 900)]
@@ -552,17 +554,23 @@ namespace FerramAerospaceResearch.KspTests
             yield return Far.Settled("the C172 floatplane");
             List<Part> parts = EditorLogic.fetch.ship.parts;
             FARAeroPartModule Aero(Part p) => p.FindModuleImplementing<FARAeroPartModule>();
+            FARWingAerodynamicModel Wing(Part p) => p.FindModuleImplementing<FARWingAerodynamicModel>();
             bool Shown(Part p) => Aero(p) != null && Aero(p).Fields[nameof(FARAeroPartModule.hullPlate)].guiActiveEditor;
+            bool WingShown(Part p) => Wing(p) != null && Wing(p).Fields[nameof(FARWingAerodynamicModel.hullPlate)].guiActiveEditor;
             string Names(IEnumerable<Part> ps) => string.Join(", ", ps.Select(p => p.partInfo.name));
             bool hydroWas = FARDebugValues.hydrodynamics, optionWas = FARDebugValues.showHullPlateToggle;
             try
             {
                 FARDebugValues.hydrodynamics = true;
                 FARDebugValues.showHullPlateToggle = false;
-                Assert.True(!parts.Any(Shown), $"no toggle with the option off: shown on {Names(parts.Where(Shown))}");
+                Assert.True(!parts.Any(Shown) && !parts.Any(WingShown),
+                            $"no toggle with the option off: shown on {Names(parts.Where(p => Shown(p) || WingShown(p)))}");
 
                 FARDebugValues.showHullPlateToggle = true;
-                List<Part> wings = parts.Where(p => p.FindModuleImplementing<FARWingAerodynamicModel>() != null).ToList();
+                List<Part> wings = parts.Where(p => Wing(p) != null).ToList();
+                Assert.True(wings.Count > 0 && wings.All(WingShown) && !wings.Any(Shown),
+                            $"the wings' own toggle shown on every wing ({wings.Count}), not the part's: " +
+                            $"own hidden on {Names(wings.Where(p => !WingShown(p)))}, part's shown on {Names(wings.Where(Shown))}");
                 List<Part> thin = parts.Where(p => !wings.Contains(p) && PartHydrodynamics.IsThinPlate(p)).ToList();   // (its wing panels thin too)
                 List<Part> floats = parts.Where(p => Aero(p) != null && Aero(p).hullPlate).ToList();
                 ctx.Record("parts", $"{parts.Count}: {wings.Count} wings, {thin.Count} thin plates not wings ({Names(thin)}), " +
@@ -589,11 +597,13 @@ namespace FerramAerospaceResearch.KspTests
                 Assert.True(stockWrong.Count == 0, $"stock's hull parts; wrong: {string.Join(", ", stockWrong)}");
 
                 FARDebugValues.hydrodynamics = false;
-                Assert.True(!parts.Any(Shown), $"no toggle with hydrodynamics off: shown on {Names(parts.Where(Shown))}");
+                Assert.True(!parts.Any(Shown) && !parts.Any(WingShown),
+                            $"no toggle with hydrodynamics off: shown on {Names(parts.Where(p => Shown(p) || WingShown(p)))}");
                 FARDebugValues.hydrodynamics = true;
-                Assert.True(floats.All(Shown), "the floats' toggle back with hydrodynamics");
+                Assert.True(floats.All(Shown) && wings.All(WingShown), "the floats' and wings' toggles back with hydrodynamics");
                 FARDebugValues.showHullPlateToggle = false;
-                Assert.True(!parts.Any(Shown) && floats.All(p => Aero(p).hullPlate), "hidden with the option off again, the floats still marked");
+                Assert.True(!parts.Any(Shown) && !parts.Any(WingShown) && floats.All(p => Aero(p).hullPlate),
+                            "hidden with the option off again, the floats still marked");
             }
             finally
             {

@@ -1211,7 +1211,7 @@ namespace FerramAerospaceResearch
         // the editor's "Water: hull plate" toggle shown (FARAeroPartModule.UpdateHullPlateToggle); off by default. Set in
         // the model options window, kept per save
         [ModelOption("Show hull plate toggle",
-                     "Parts in the editor show a \"Water: hull plate\" toggle (with hydrodynamics on): a boat's hull or a float marked so holds the water's pressure on its bottom as a hull plate does, not as a fuselage. On fuselages, tanks, cargo bays, nose cones and procedural parts; not on cockpits, wings (their own toggle) or thin plates (hull plates already).",
+                     "Parts in the editor show a \"Water: hull plate\" toggle (with hydrodynamics on): a boat's hull or a float marked so holds the water's pressure on its bottom as a hull plate does, not as a fuselage. On fuselages, tanks, cargo bays, nose cones and procedural parts, and on wing panels (marked, a panel of a hull, not a foil); not on cockpits or thin plates (hull plates already).",
                      "No hull plate toggle in the editor. Parts already marked stay marked.",
                      Group = typeof(WaterOptions), Model = FarModel.Hydro, Order = 50)]
         public static bool showHullPlateToggle

@@ -226,7 +226,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
         // water and buoyancy stay a closed part's. A boat built of other parts than hull plates (a fuselage float, a
         // tank hull) is marked so by its maker; nothing else tells it from a fuselage ditching. Shown only as
         // UpdateHullPlateToggle says: on a part a hull is made of (HullShaped), not a wing panel (its own,
-        // FARWingAerodynamicModel.hullPlate) or a thin plate (a hull plate already), and only with the model option on.
+        // FARWingAerodynamicModel.hullPlate, shown by the same option) or a thin plate (a hull plate already), and only
+        // with the model option on.
         // Set, it holds with the toggle hidden
         [KSPField(guiName = "Water: hull plate", isPersistant = true, guiActiveEditor = false, guiActive = false),
          UI_Toggle(scene = UI_Scene.Editor)]
@@ -235,13 +236,16 @@ namespace FerramAerospaceResearch.FARAeroComponents
         /// <summary>The hull plate toggle shown or hidden: in the editor, with hydrodynamics and the model option
         /// (FARDebugValues.showHullPlateToggle) on, on a part a hull is made of (HullShaped; or one marked already, to
         /// unmark it) that is neither a FAR wing nor a thin plate (PartHydrodynamics.IsThinPlate, the test the water model makes in flight, on its FAR meshes as
-        /// they are now).</summary>
+        /// they are now). A FAR wing's or control surface's own toggle (FARWingAerodynamicModel.hullPlate) with the same
+        /// option, on every wing panel.</summary>
         internal void UpdateHullPlateToggle()
         {
-            Fields[nameof(hullPlate)].guiActiveEditor = HighLogic.LoadedSceneIsEditor && FARDebugValues.hydrodynamics &&
-                                                        FARDebugValues.showHullPlateToggle && (hullPlate || HullShaped(part)) &&
-                                                        part.FindModuleImplementingFast<FARWingAerodynamicModel>() == null &&
-                                                        part.FindModuleImplementingFast<FARControllableSurface>() == null &&
+            bool option = HighLogic.LoadedSceneIsEditor && FARDebugValues.hydrodynamics && FARDebugValues.showHullPlateToggle;
+            FARWingAerodynamicModel wing = part.FindModuleImplementingFast<FARWingAerodynamicModel>() ??
+                                           part.FindModuleImplementingFast<FARControllableSurface>();
+            if (wing != null)
+                wing.Fields[nameof(FARWingAerodynamicModel.hullPlate)].guiActiveEditor = option;
+            Fields[nameof(hullPlate)].guiActiveEditor = option && wing == null && (hullPlate || HullShaped(part)) &&
                                                         !PartHydrodynamics.IsThinPlate(part);
         }
 

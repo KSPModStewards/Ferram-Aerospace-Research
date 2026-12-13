@@ -86,8 +86,9 @@ namespace ferram4
         // a panel of a hull's skin, not a foil (FARDebugValues.hydrodynamics): the water on it is the hull's (its
         // strips, its pressure; the air it encloses with the others its buoyancy), not this wing model's lift and drag
         // at the water's density. A wing panel can't tell the two apart: a rudder or a hydrofoil in the water and a
-        // hull's bottom plate are the same part. Its lift and drag in the air are its wing model's still
-        [KSPField(guiName = "Water: hull plate", isPersistant = true, guiActiveEditor = true, guiActive = false),
+        // hull's bottom plate are the same part. Its lift and drag in the air are its wing model's still. Shown in the
+        // editor only with hydrodynamics and the Show hull plate toggle option on (FARAeroPartModule.UpdateHullPlateToggle)
+        [KSPField(guiName = "Water: hull plate", isPersistant = true, guiActiveEditor = false, guiActive = false),
          UI_Toggle(scene = UI_Scene.Editor)]
         public bool hullPlate;
 
