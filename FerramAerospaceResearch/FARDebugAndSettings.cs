@@ -1159,7 +1159,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Buoyancy from shape",
                      "A part's buoyancy from the water's pressure on its closed shape (with the air a hull of plates encloses), stock's held to what its shape displaces, a planing hull's lifted share fading with speed.",
                      "Stock buoyancy as it is, for every part (old behavior); the hydrodynamics' planing and flow forces are kept.",
-                     Group = typeof(WaterOptions), Order = 20)]
+                     Group = typeof(WaterOptions), Model = FarModel.Hydro, Order = 20)]
         public static bool shapeBuoyancy = true;
 
         // the slipstream of the vessel's propellers on its wing panels and control surfaces (FARAeroComponents.Propwash);
@@ -1174,7 +1174,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Torn bottom: {0:P1} of a failed bottom",
                      "A fuselage bottom that fails under the water's pressure tears open this share of the bottom the water overloaded: the water it scoops up drags it and floods it.",
                      "A failed bottom stays closed: no scooped water's drag, no flooding.",
-                     Group = typeof(WaterOptions), Order = 40, Min = 0, Max = PartHydrodynamics.BottomOpenShareMax, Step = 0.005,
+                     Group = typeof(WaterOptions), Model = FarModel.Hydro, Order = 40, Min = 0, Max = PartHydrodynamics.BottomOpenShareMax, Step = 0.005,
                      DefaultIn = typeof(PartHydrodynamics), Default = nameof(PartHydrodynamics.BottomOpenShareDefault))]
         public static double bottomHoleShare
         {
@@ -1189,7 +1189,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Hydrodynamics",
                      "Water forces from each part's shape in the water: planing, a submerged hull's flow, its buoyancy as set below; foils in the water's density.",
                      "The water as thick air: the aero forces scaled by the submerged drag and lift multipliers, stock buoyancy (old behavior).",
-                     Group = typeof(WaterOptions), Order = 10,
+                     Group = typeof(WaterOptions), Model = FarModel.Hydro, Order = 10,
                      DefaultIn = typeof(FARSettings), Default = nameof(FARSettings.Hydrodynamics))]
         public static bool hydrodynamics
         {
@@ -1212,7 +1212,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Show hull plate toggle",
                      "Parts in the editor show a \"Water: hull plate\" toggle (with hydrodynamics on): a boat's hull or a float marked so holds the water's pressure on its bottom as a hull plate does, not as a fuselage. On fuselages, tanks, cargo bays, nose cones and procedural parts; not on cockpits, wings (their own toggle) or thin plates (hull plates already).",
                      "No hull plate toggle in the editor. Parts already marked stay marked.",
-                     Group = typeof(WaterOptions), Order = 50)]
+                     Group = typeof(WaterOptions), Model = FarModel.Hydro, Order = 50)]
         public static bool showHullPlateToggle
         {
             get => showHullPlateToggleOn;
