@@ -54,7 +54,7 @@ namespace FerramAerospaceResearch.KspTests
                 {
                     const double beta = 5;
                     string name = $"M{F(mach)} {F(aoa)} deg";
-                    yield return Export(ctx, "sideslip " + name, rows,
+                    yield return Export(ctx, r, "sideslip " + name, rows,
                                         ("mach", mach, mach, 1), ("alpha", aoa, aoa, 1), ("beta", -beta, beta, 3));
                     double left = rows[0]["CY"], none = rows[1]["CY"], right = rows[2]["CY"];
                     double cyb = (right - left) / (2 * beta * Mathf.Deg2Rad) * rows[0]["Sref_m2"] / a.SrefM2;
@@ -68,7 +68,7 @@ namespace FerramAerospaceResearch.KspTests
                 ctx.Step("The normal and axial forces along the entry");
                 foreach (EntryPoint p in a.Entry.Where(p => p.Mach >= 5))
                 {
-                    yield return Export(ctx, "entry " + p.Name, rows, ("mach", p.Mach, p.Mach, 1), ("alpha", p.AoADeg, p.AoADeg, 1));
+                    yield return Export(ctx, r, "entry " + p.Name, rows, ("mach", p.Mach, p.Mach, 1), ("alpha", p.AoADeg, p.AoADeg, 1));
                     double toReal = rows[0]["Sref_m2"] / a.SrefM2;
                     double cn = -rows[0]["CZ"] * toReal, ca = -rows[0]["CX"] * toReal;
                     double refCn = BodyN(p.RefCL, p.RefCD, p.AoADeg), refCa = BodyA(p.RefCL, p.RefCD, p.AoADeg);
@@ -78,7 +78,7 @@ namespace FerramAerospaceResearch.KspTests
                 }
 
                 ctx.Step("The control inputs");
-                yield return Export(ctx, "controls", rows, ("mach", 0.5, 0.5, 1), ("alpha", 5, 5, 1), ("pitch", -1, 1, 3),
+                yield return Export(ctx, r, "controls", rows, ("mach", 0.5, 0.5, 1), ("alpha", 5, 5, 1), ("pitch", -1, 1, 3),
                                     ("yaw", -1, 1, 3), ("roll", -1, 1, 3));
                 foreach ((string input, string moment, string way) in new[]
                          {
@@ -92,6 +92,10 @@ namespace FerramAerospaceResearch.KspTests
                     Assert.True(m[0] < m[1] - 1e-4 && m[1] < m[2] - 1e-4,
                                 $"{input} input turns the craft {way} ({moment} {m[0]:G4}, {m[1]:G4}, {m[2]:G4} at -1, 0, 1)");
                 }
+
+                ctx.Step("Every input at once");
+                yield return Export(ctx, r, "every input", rows, ("mach", 0.6, 5, 3), ("alpha", -10, 40, 3), ("beta", -10, 10, 3),
+                                    ("pitch", -1, 1, 3), ("yaw", -1, 1, 3), ("roll", -1, 1, 3));
             }
             finally
             {
@@ -108,6 +112,7 @@ namespace FerramAerospaceResearch.KspTests
         /// </summary>
         private static IEnumerator Export(
             TestContext ctx,
+            Report r,
             string name,
             List<Dictionary<string, double>> rows,
             params (string input, double low, double high, int points)[] ranges
@@ -138,12 +143,15 @@ namespace FerramAerospaceResearch.KspTests
             {
                 rows.Add(Enumerable.Range(0, line.Length).Where(i => line[i] != "")
                                    .ToDictionary(i => lines[0][i], i => double.Parse(line[i], Inv)));
-                RowIsTheSolvers(rows[rows.Count - 1], $"{name}, row {rows.Count}");
+                RowIsTheSolvers(r, rows[rows.Count - 1], $"{name} row {rows.Count}");
             }
         }
 
-        /// <summary>A row's body-axis forces, taken along the wind axes, are the solver's lift, drag and side force.</summary>
-        private static void RowIsTheSolvers(Dictionary<string, double> row, string what)
+        /// <summary>
+        /// A row's body-axis forces and moments, taken along the wind axes, are the solver's, and so are its reference
+        /// values. The solver's own go in the results, unrounded.
+        /// </summary>
+        private static void RowIsTheSolvers(Report r, Dictionary<string, double> row, string what)
         {
             var input = new InstantConditionSimInput
             {
@@ -153,6 +161,11 @@ namespace FerramAerospaceResearch.KspTests
             InstantConditionSimOutput solver = default;
             for (int pass = 0; pass < 8; pass++)   // as the export: a wing reads its neighbours as the solve before left them
                 Far.EditorSim.GetClCdCmSteady(input, out solver, true, true);
+            r.Row("solver", "row,Cl,Cd,Cy,Cm,Cn,C_roll,Area,MAC,Span",
+                  new object[] { what }.Concat(new[]
+                  {
+                      solver.Cl, solver.Cd, solver.Cy, solver.Cm, solver.Cn, solver.C_roll, solver.Area, solver.MAC, solver.Span
+                  }.Select(value => value.ToString("R", Inv))).ToArray());
 
             double sa = Math.Sin(input.alpha * Math.PI / 180), ca = Math.Cos(input.alpha * Math.PI / 180);
             double sb = Math.Sin(input.beta * Math.PI / 180), cb = Math.Cos(input.beta * Math.PI / 180);
@@ -163,6 +176,14 @@ namespace FerramAerospaceResearch.KspTests
             Assert.Near(solver.Cd, -(x * ca * cb + y * sb + z * sa * cb), tol, $"{what}: the solver's drag");
             Assert.Near(solver.Cl, x * sa - z * ca, tol, $"{what}: the solver's lift");
             Assert.Near(solver.Cy, -x * ca * sb + y * cb - z * sa * sb, tol, $"{what}: the solver's side force");
+
+            Assert.Near(solver.Area, row["Sref_m2"], tol * solver.Area, $"{what}: the solver's area");
+            Assert.Near(solver.MAC, row["cref_m"], tol * solver.MAC, $"{what}: the solver's chord");
+            Assert.Near(solver.Span, row["bref_m"], tol * solver.Span, $"{what}: the solver's span");
+            double l = row["CMX"] * solver.Span, m = row["CMY"] * solver.MAC, n = row["CMZ"] * solver.Span;
+            Assert.Near(solver.C_roll, (l * ca * cb + m * sb + n * sa * cb) / solver.Span, tol, $"{what}: the solver's roll moment");
+            Assert.Near(solver.Cm, (-l * ca * sb + m * cb - n * sa * sb) / solver.MAC, tol, $"{what}: the solver's pitch moment");
+            Assert.Near(solver.Cn, (n * ca - l * sa) / solver.Span, tol, $"{what}: the solver's yaw moment");
         }
     }
 }
