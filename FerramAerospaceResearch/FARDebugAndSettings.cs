@@ -425,6 +425,13 @@ namespace FerramAerospaceResearch
                     break;
             }
 
+            // bottom right, on every tab: the model options window shown or hidden (as the toolbar button's right click)
+            GUILayout.BeginHorizontal();
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button("Model Options", GUILayout.ExpandWidth(false)))
+                ToggleModelOptions();
+            GUILayout.EndHorizontal();
+
             GUI.DragWindow();
             debugWinPos = GUIUtils.ClampToScreen(debugWinPos);
         }
