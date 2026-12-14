@@ -9,9 +9,19 @@ template; the shape fields are set here).
 
 wings: the main wing panels (structuralWing, deltaWing) as B9 procedural TypeA panels of the planform FAR gives the
 stock parts (FerramAerospaceResearch.cfg: MAC 2.25, taper 0.091 for both; b_2 1.875, mid-chord sweep 44.99 deg for the
-structural wing; b_2 3.75, 26.57 deg for the delta wing). With zero-width edges a B9 chord is its base width, its
-mid-chord sweep atan(offsetTip / length), and its root mid-chord at the part origin, as FAR has the stock wings' (no
-rootMidChordOffsetFromOrig). B9 builds its panel along the other side of the part's span axis from the stock model, so
+structural wing; b_2 3.75, 26.57 deg for the delta wing). B9 gives FAR a chord of base width plus edge widths and a
+mid-chord sweep of atan(offsetTip / length). The leading edge has zero width; the trailing edge is the same width at
+root and tip (TE_WIDTH, out of the base width), so it closes the panel to an edge as the stock plates are, instead of
+leaving a blunt base 0.12 m thick at the root that FAR's base drag would charge. A trailing edge of one width moves the
+whole chord aft by half of it, and B9 moves FAR's mid-chord there too (rootMidChordOffsetFromOrig). The stock meshes
+are not FAR's planform about the part origin: their trailing edges are forward of it (the delta wing's 0.41 m, the
+structural wing's 0.23 m, measured in the SPH), so each panel moves forward by that much (TE_FORWARD, along the craft's
+z, its nose) to end where the stock wing ends. Left there, the delta panels reached past the tail fin into the plane's
+last voxel section, a base FAR charged: the twin's drag 12 % over the stock plane's. The price: B9 hands FAR the planform
+of the panel it builds, so the twin's FAR wings sit forward of FAR's stock ones (the delta's 0.26 m: 0.412 forward less
+the trailing edge's 0.15 aft; the structural wing's 0.08 m), and the twin's neutral point with them (ProceduralTwinTests
+records both). FAR's stock wings lift from their config planform, not their meshes, so no twin matches both.
+B9 builds its panel along the other side of the part's span axis from the stock model, so
 each panel is turned 180 deg about its chord (local y): it reaches outboard, its leading edge still forward.
 
 tanks: the fuel tanks (fuelTank.long, the FL-T800: 1.25 m x 3.75 m; fuelTank, the FL-T400: 1.25 m x 1.875 m) as
@@ -24,6 +34,8 @@ B9 = "B9.Aero.Wing.Procedural.TypeA"
 PP = "proceduralTankLiquid"
 PLANFORM = {"structuralWing": (1.875, 44.99), "deltaWing": (3.75, 26.57)}
 MAC, TAPER = 2.25, 0.091
+TE_WIDTH = 0.3
+TE_FORWARD = {"structuralWing": 0.228, "deltaWing": 0.412}
 TANKS = {"fuelTank.long": (1.25, 3.75), "fuelTank": (1.25, 1.875)}
 
 
@@ -107,14 +119,20 @@ def flip_y(line):
     return "rot = %.9g,%.9g,%.9g,%.9g" % (nx, ny, nz, nw)
 
 
+def forward(line, dz):
+    """pos = x,y,z moved dz along the craft's z (its nose)."""
+    x, y, z = (float(v) for v in line.split("=", 1)[1].split(","))
+    return "pos = %.9g,%.9g,%.9g" % (x, y, z + dz)
+
+
 def wing(kind, modules):
     semispan, sweep = PLANFORM[kind]
     root = 2 * MAC / (1 + TAPER)
-    values = {"sharedBaseLength": semispan, "sharedBaseWidthRoot": root, "sharedBaseWidthTip": TAPER * root,
+    values = {"sharedBaseLength": semispan, "sharedBaseWidthRoot": root - TE_WIDTH, "sharedBaseWidthTip": TAPER * root - TE_WIDTH,
               "sharedBaseOffsetRoot": 0, "sharedBaseOffsetTip": semispan * math.tan(math.radians(sweep)),
               "sharedBaseThicknessRoot": 0.12, "sharedBaseThicknessTip": 0.04,
               "sharedEdgeWidthLeadingRoot": 0, "sharedEdgeWidthLeadingTip": 0,
-              "sharedEdgeWidthTrailingRoot": 0, "sharedEdgeWidthTrailingTip": 0}
+              "sharedEdgeTypeTrailing": 3, "sharedEdgeWidthTrailingRoot": TE_WIDTH, "sharedEdgeWidthTrailingTip": TE_WIDTH}
     return [set_fields(n, values) if "name = WingProcedural" in n else n for n in modules]
 
 
@@ -155,6 +173,7 @@ for s, e in blocks(stock):
     keys = [ln for ln in top_lines(block) if not ln.startswith("part =")]
     if TURN:
         keys = [flip_y(ln) if ln.startswith("rot =") else ln for ln in keys]
+        keys = [forward(ln, TE_FORWARD[kind]) if ln.startswith("pos =") else ln for ln in keys]
     new = "PART\n{\n\tpart = %s_%s\n" % (NEW, pid) + "".join("\t%s\n" % ln for ln in keys) + "\n".join(MAKE(kind, modules)) + "\n}"
     renames["%s_%s" % (kind, pid)] = "%s_%s" % (NEW, pid)
     pieces.append((s, e, new))

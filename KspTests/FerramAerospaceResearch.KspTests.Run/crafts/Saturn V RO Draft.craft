@@ -1,0 +1,659 @@
+ship = Saturn V RO Draft
+version = 1.12.5
+description = Saturn V (AS-503) in RO parts, draft (saturn_ro.py): SaturnRo_Build snaps and saves it
+type = VAB
+size = 20,111,20
+persistentId = 2977726991
+rot = 0,0,0,0
+missionFlag = Squad/Flags/default
+vesselType = Debris
+PART
+{
+	part = ROT-KatnissTank-Separate_4200000002
+	partName = Part
+	persistentId = 3100000001
+	pos = 0,0.0000,0
+	attPos = 0,0,0
+	attPos0 = 0,0.0000,0
+	rot = 0,0,0,1
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Radial
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	link = ROT-GenericTank-Separate_4200000003
+	link = ROE-F1_4200000001
+	link = ROE-F1_4200000012
+	link = ROE-F1_4200000013
+	link = ROE-F1_4200000014
+	link = ROE-F1_4200000015
+	attN = top,ROT-GenericTank-Separate_4200000003
+	attN = bottom,ROE-F1_4200000001
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ModuleROTank
+		isEnabled = True
+		currentDiameter = 10.0600
+		currentVScale = 1.0000
+		currentVariant = S-I
+		currentNose = Model-None
+		currentCore = katniss-SIC
+		currentMount = Model-None
+	}
+}
+PART
+{
+	part = ROE-F1_4200000001
+	partName = Part
+	persistentId = 3100000000
+	pos = 0,-20.7271,0
+	attPos = 0,0,0
+	attPos0 = 0,0.0000,0
+	rot = 0,0,0,1
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Radial
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	attN = top,ROT-KatnissTank-Separate_4200000002
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = ROT-GenericTank-Separate_4200000003
+	partName = Part
+	persistentId = 3100000002
+	pos = 0,20.4130,0
+	attPos = 0,0,0
+	attPos0 = 0,0.0000,0
+	rot = 0,0,0,1
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Radial
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	link = ROT-GenericTank-Separate_4200000004
+	attN = bottom,ROT-KatnissTank-Separate_4200000002
+	attN = top,ROT-GenericTank-Separate_4200000004
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ModuleROTank
+		isEnabled = True
+		currentDiameter = 10.0600
+		currentVScale = 1.0000
+		currentLength = 5.3718
+		currentVariant = Kerolox
+		currentNose = TankCap-Flat
+		currentCore = 0.5x-Kerolox
+		currentMount = TankCap-Flat
+	}
+}
+PART
+{
+	part = ROT-GenericTank-Separate_4200000004
+	partName = Part
+	persistentId = 3100000003
+	pos = 0,33.5496,0
+	attPos = 0,0,0
+	attPos0 = 0,0.0000,0
+	rot = 0,0,0,1
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Radial
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	link = ROT-Nose-Separate_4200000005
+	attN = bottom,ROT-GenericTank-Separate_4200000003
+	attN = top,ROT-Nose-Separate_4200000005
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ModuleROTank
+		isEnabled = True
+		currentDiameter = 10.0600
+		currentVScale = 1.0000
+		currentLength = 20.9014
+		currentVariant = Hydrolox
+		currentNose = TankCap-Flat
+		currentCore = 4.0x-Hydrolox
+		currentMount = TankCap-Flat
+	}
+}
+PART
+{
+	part = ROT-Nose-Separate_4200000005
+	partName = Part
+	persistentId = 3100000004
+	pos = 0,46.7350,0
+	attPos = 0,0,0
+	attPos0 = 0,0.0000,0
+	rot = 0,0,0,1
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Radial
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	link = ROT-GenericTank-Separate_4200000006
+	attN = bottom,ROT-GenericTank-Separate_4200000004
+	attN = top,ROT-GenericTank-Separate_4200000006
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ModuleROTank
+		isEnabled = True
+		currentDiameter = 10.0600
+		currentVScale = 1.0874
+		currentVariant = Adapters
+		currentNose = Model-None
+		currentCore = Adapter-3-2-Short
+		currentMount = TankCap-Flat
+	}
+}
+PART
+{
+	part = ROT-GenericTank-Separate_4200000006
+	partName = Part
+	persistentId = 3100000005
+	pos = 0,56.4044,0
+	attPos = 0,0,0
+	attPos0 = 0,0.0000,0
+	rot = 0,0,0,1
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Radial
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	link = proceduralStructural_4200000007
+	attN = bottom,ROT-Nose-Separate_4200000005
+	attN = top,proceduralStructural_4200000007
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ModuleROTank
+		isEnabled = True
+		currentDiameter = 6.6416
+		currentVScale = 1.0000
+		currentLength = 13.8691
+		currentVariant = Hydrolox
+		currentNose = TankCap-Flat
+		currentCore = 2.0x-Hydrolox
+		currentMount = TankCap-Flat
+	}
+}
+PART
+{
+	part = proceduralStructural_4200000007
+	partName = Part
+	persistentId = 3100000006
+	pos = 0,67.6039,0
+	attPos = 0,0,0
+	attPos0 = 0,0.0000,0
+	rot = 0,0,0,1
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Radial
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	link = ROC-ApolloSMB2BDB_4200000008
+	attN = bottom,ROT-GenericTank-Separate_4200000006
+	attN = top,ROC-ApolloSMB2BDB_4200000008
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+	MODULE
+	{
+		name = ProceduralPart
+		isEnabled = True
+		shapeName = Cone
+	}
+	MODULE
+	{
+		name = ProceduralShapeCone
+		isEnabled = True
+		topDiameter = 3.9100
+		bottomDiameter = 6.6416
+		length = 8.5300
+	}
+}
+PART
+{
+	part = ROC-ApolloSMB2BDB_4200000008
+	partName = Part
+	persistentId = 3100000007
+	pos = 0,74.8689,0
+	attPos = 0,0,0
+	attPos0 = 0,0.0000,0
+	rot = 0,0,0,1
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Radial
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	link = ROC-ApolloDecouplerBDB_4200000009
+	attN = bottom,proceduralStructural_4200000007
+	attN = top,ROC-ApolloDecouplerBDB_4200000009
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = ROC-ApolloDecouplerBDB_4200000009
+	partName = Part
+	persistentId = 3100000008
+	pos = 0,78.2689,0
+	attPos = 0,0,0
+	attPos0 = 0,0.0000,0
+	rot = 0,0,0,1
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Radial
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	link = ROC-ApolloCMBDB_4200000010
+	attN = bottom,ROC-ApolloSMB2BDB_4200000008
+	attN = top,ROC-ApolloCMBDB_4200000010
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = ROC-ApolloCMBDB_4200000010
+	partName = Part
+	persistentId = 3100000009
+	pos = 0,80.3189,0
+	attPos = 0,0,0
+	attPos0 = 0,0.0000,0
+	rot = 0,0,0,1
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Radial
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	link = ROC-ApolloLESBDB_4200000011
+	attN = bottom,ROC-ApolloDecouplerBDB_4200000009
+	attN = top,ROC-ApolloLESBDB_4200000011
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = ROC-ApolloLESBDB_4200000011
+	partName = Part
+	persistentId = 3100000010
+	pos = 0,86.9689,0
+	attPos = 0,0,0
+	attPos0 = 0,0.0000,0
+	rot = 0,0,0,1
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Radial
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 0
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	attN = bottom,ROC-ApolloCMBDB_4200000010
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = ROE-F1_4200000012
+	partName = Part
+	persistentId = 3100000011
+	pos = 0,-20.7271,0
+	attPos = 0,0,0
+	attPos0 = 0,0.0000,0
+	rot = 0,0,0,1
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Radial
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	srfN = srfAttach,ROT-KatnissTank-Separate_4200000002,collisionMesh,0|0|0,0|1|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = ROE-F1_4200000013
+	partName = Part
+	persistentId = 3100000012
+	pos = 0,-20.7271,0
+	attPos = 0,0,0
+	attPos0 = 0,0.0000,0
+	rot = 0,0,0,1
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Radial
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	srfN = srfAttach,ROT-KatnissTank-Separate_4200000002,collisionMesh,0|0|0,0|1|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = ROE-F1_4200000014
+	partName = Part
+	persistentId = 3100000013
+	pos = 0,-20.7271,0
+	attPos = 0,0,0
+	attPos0 = 0,0.0000,0
+	rot = 0,0,0,1
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Radial
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	srfN = srfAttach,ROT-KatnissTank-Separate_4200000002,collisionMesh,0|0|0,0|1|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}
+PART
+{
+	part = ROE-F1_4200000015
+	partName = Part
+	persistentId = 3100000014
+	pos = 0,-20.7271,0
+	attPos = 0,0,0
+	attPos0 = 0,0.0000,0
+	rot = 0,0,0,1
+	attRot = 0,0,0,1
+	attRot0 = 0,0,0,1
+	mir = 1,1,1
+	symMethod = Radial
+	autostrutMode = Off
+	rigidAttachment = False
+	istg = 0
+	resPri = 0
+	dstg = 0
+	sidx = -1
+	sqor = -1
+	sepI = -1
+	attm = 1
+	sameVesselCollision = False
+	modCost = 0
+	modMass = 0
+	modSize = 0,0,0
+	srfN = srfAttach,ROT-KatnissTank-Separate_4200000002,collisionMesh,0|0|0,0|1|0,0|0|0
+	EVENTS
+	{
+	}
+	ACTIONS
+	{
+	}
+	PARTDATA
+	{
+	}
+}

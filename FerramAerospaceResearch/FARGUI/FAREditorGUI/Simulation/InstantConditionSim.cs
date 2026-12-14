@@ -81,6 +81,18 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
         private List<FARAeroPartModule> _currentAeroModules;
         private List<FARWingAerodynamicModel> _wingAerodynamicModel;
 
+        // Skin friction from THIS wing's own chord (MAC), the way flight computes it. A single vehicle-length value
+        // understates wing skin friction badly, since a wing chord is far shorter than the fuselage (higher Reynolds ->
+        // lower Cf), which under-predicts wing profile drag. Reynolds/length is length-independent, so scale it by the
+        // wing's MAC.
+        private static double? WingSkinFriction(FARWingAerodynamicModel w, double? reynoldsPerLength, double? skinFriction, double mach)
+        {
+            double wingMAC = w.GetMAC();
+            return reynoldsPerLength > 0 && wingMAC > 0
+                       ? FARAeroUtil.SkinFrictionDrag(reynoldsPerLength.Value * wingMAC, mach)
+                       : skinFriction;
+        }
+
         // Unused: nothing in FAR calls it (commented out after the test suite's coverage run)
         // internal List<FARWingAerodynamicModel> WingModels => _wingAerodynamicModel;
 
@@ -253,25 +265,35 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             double? skinFriction = AeroCondition?.SkinFriction;
             double? condReynoldsPerLength = AeroCondition?.ReynoldsPerLength;
 
+            // with the old-model fixes, every wing takes this condition's airflow before any wing's force is taken: a
+            // wing reads its neighbours' angle of attack from the airflow they last had, and one later in the list
+            // still had the previous condition's (a rudder behind fin pieces listed after it lifted at no sideslip
+            // after a call in sideslip)
+            bool primeFirst = FARDebugValues.modelFixes;
+            if (primeFirst)
+                foreach (FARWingAerodynamicModel w in _wingAerodynamicModel)
+                {
+                    if (!(w && w.part))
+                        continue;
+                    w.ComputeForceEditor(velocity, input.machNumber, 2, WingSkinFriction(w, condReynoldsPerLength, skinFriction, input.machNumber));
+                    if (clear)
+                        w.EditorClClear(reset_stall);
+                }
+
             foreach (FARWingAerodynamicModel w in _wingAerodynamicModel)
             {
                 if (!(w && w.part))
                     continue;
 
-                // Skin friction from THIS wing's own chord (MAC), the way flight computes it. A single
-                // vehicle-length value understates wing skin friction badly, since a wing chord is far
-                // shorter than the fuselage (higher Reynolds -> lower Cf), which under-predicts wing
-                // profile drag. Reynolds/length is length-independent, so scale it by the wing's MAC.
-                double wingMAC = w.GetMAC();
-                double? wingSkinFriction = condReynoldsPerLength > 0 && wingMAC > 0
-                                               ? FARAeroUtil.SkinFrictionDrag(condReynoldsPerLength.Value * wingMAC,
-                                                                              input.machNumber)
-                                               : skinFriction;
+                double? wingSkinFriction = WingSkinFriction(w, condReynoldsPerLength, skinFriction, input.machNumber);
 
-                w.ComputeForceEditor(velocity, input.machNumber, 2, wingSkinFriction);
+                if (!primeFirst)
+                {
+                    w.ComputeForceEditor(velocity, input.machNumber, 2, wingSkinFriction);
 
-                if (clear)
-                    w.EditorClClear(reset_stall);
+                    if (clear)
+                        w.EditorClClear(reset_stall);
+                }
 
                 Vector3d relPos = w.GetAerodynamicCenter() - CoM;
 
