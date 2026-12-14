@@ -35,6 +35,21 @@ v2 (2026-12-03), after the first reshape (python real_737_geometry.py --v2 "<cra
 - the dorsal fin: a triangle panel under the fin's leading edge (21 deg over the body to h 3.45, then the fin's 54 deg)
 - the main gear: from the body's sides (rolled out 36 deg) to the wing roots' undersides at s 19.69, y 2.86 (fig 2.2.5:
   15.60 m behind the nose leg, 5.72 m track), upright, the wheels' bottom kept
+
+v3 (2026-12-14), the HL craft's wing (python real_737_geometry.py --hl "Boeing 737-800 HL FAR.craft" [plain craft]):
+- the wing 0.20 m aft, to the plain craft's leading edge (it stood that far ahead at every station; the plain craft's
+  is the drawing's), and each flap's and aileron's trailing edge on the plain craft's (the outboard flaps had stopped
+  0.1-0.17 m short of it, the ailerons 0.12 m past: a step between them)
+- the spoiler strips go (B9 control surfaces chordwise between each wing panel and its flap): FAR linked each flap to
+  the spoiler ahead of it, not to the wing, and so took its lift increment over the spoiler's area alone, and the inboard
+  spoiler linked to nothing ahead; the 737's spoilers lie on the fixed wing's upper surface, over the flap cove
+- each wing panel with a flap or an aileron on it runs aft to that surface's hinge (its slab widened, the leading edge
+  kept), so the surface's nose lies in the panel's trailing edge as the outboard flap's did behind its spoiler; the tip
+  panel closes the 0.17 m gap ahead of the aileron
+- the outer panel and the tip panel split from it at the aileron take the one panel's taper again (each had kept its
+  root 0.415 and tip 0.100 m: a fourfold step at the split), and each flap and aileron is as thick at its hinge as its
+  panel there (the inboard flap had the outboard one's thickness, half its panel's); the elevators and the rudder too
+- the main gear 0.30 m lower: its 2 m mount box ran from the inboard flap's hinge back through the flap's thin aft part
 """
 import math
 import re
@@ -534,25 +549,195 @@ def reattach(P, order):
             p.set("attRot0", fmt(qmul(qinv(pp.rot), p.rot)), tabs=1)
 
 
-def main(path, v2_only=False):
+# ---- v3: the HL craft's trailing edge
+SPOILERS = ("B9.Aero.Wing.Procedural.TypeB_4173780003", "B9.Aero.Wing.Procedural.TypeB_4173780004",
+            "B9.Aero.Wing.Procedural.TypeB_4173780007", "B9.Aero.Wing.Procedural.TypeB_4173780008")
+
+
+def local_axes(p):
+    return qrot(p.rot, (1, 0, 0)), qrot(p.rot, (0, 1, 0))
+
+
+def extend_to_hinge(panel_p, surf):
+    """a root-origin panel's trailing edge run aft to the hinge line of the control surface on it (origin mid-span on
+    the hinge, along its local x): the slab widened at root and tip to the hinge, its trailing-edge strip folded in (B9's
+    collider is the slab alone: FAR's rays from a surface behind a 1 m strip, the inboard panel's, ran out before they
+    reached it), the leading edge where it was"""
+    X, Y = local_axes(panel_p)
+    Xs, _ = local_axes(surf)
+    L = panel_p.num("sharedBaseLength")
+    wr, wt = panel_p.num("sharedBaseWidthRoot"), panel_p.num("sharedBaseWidthTip")
+    tr, tt = panel_p.num("sharedEdgeWidthTrailingRoot"), panel_p.num("sharedEdgeWidthTrailingTip")
+    ot = panel_p.num("sharedBaseOffsetTip")
+
+    def hinge_at(span):          # the hinge line's point at the panel's spanwise station
+        u = (span - np.dot(surf.pos - panel_p.pos, X)) / np.dot(Xs, X)
+        return surf.pos + Xs * u
+
+    te_r = panel_p.pos - Y * (wr / 2 + tr)
+    te_t = panel_p.pos + X * L - Y * (ot + wt / 2 + tt)
+    d_r = np.dot(te_r - hinge_at(0.0), Y)
+    d_t = np.dot(te_t - hinge_at(L), Y)
+    assert -0.05 < d_r < 1.5 and -0.05 < d_t < 1.5, (panel_p.id, surf.id, d_r, d_t)
+    gr, gt = d_r + tr, d_t + tt                 # the slab's growth: to the hinge, the strip in it
+    panel_p.set("sharedBaseWidthRoot", wr + gr)
+    panel_p.set("sharedBaseWidthTip", wt + gt)
+    panel_p.set("sharedEdgeWidthTrailingRoot", 0.0)
+    panel_p.set("sharedEdgeWidthTrailingTip", 0.0)
+    panel_p.set("sharedBaseOffsetTip", ot + (gt - gr) / 2)
+    panel_p.pos = panel_p.pos - Y * gr / 2
+    print("  %s: trailing edge %.3f m aft at the root, %.3f at the tip (to %s's hinge); a %.3f / %.3f m strip folded in"
+          % (panel_p.id, d_r, d_t, surf.id, tr, tt))
+
+
+def read_parts(path):
     text = open(path, encoding="utf-8").read().replace("\r\n", "\n")
     i = text.index("\nPART\n")
     head, body = text[:i + 1], text[i + 1:]
     blocks = [b for b in re.split(r"(?m)^(?=PART\n)", body) if b.strip()]
-    P = {}
-    order = []
+    P, order = {}, []
     for b in blocks:
         p = Part(b)
         P[p.id] = p
         order.append(p.id)
-    if not v2_only:
-        fuselage(P)
-        wing(P)
-        htail(P)
-        fin(P)
-    nose(P, order)
-    dorsal(P, order)
-    gear_on_wing(P)
+    return head, P, order
+
+
+def b9_edges(p):
+    """a B9 panel's or surface's top-view edges: (x, s) at its root and tip of its leading edge and trailing edge"""
+    X, Y = local_axes(p)
+    L = p.num("sharedBaseLength")
+    wr, wt = p.num("sharedBaseWidthRoot"), p.num("sharedBaseWidthTip")
+    lr, lt = p.num("sharedEdgeWidthLeadingRoot"), p.num("sharedEdgeWidthLeadingTip")
+    tr, tt = p.num("sharedEdgeWidthTrailingRoot"), p.num("sharedEdgeWidthTrailingTip")
+    if p.kind() == "TypeB":                      # origin mid-span on the hinge; the slab and trailing edge behind it
+        r, t = p.pos - X * L / 2, p.pos + X * L / 2
+        le, te = (r + Y * lr, t + Y * lt), (r - Y * (wr + tr), t - Y * (wt + tt))
+    else:                                         # root-origin, the root slab's centre; the tip offset aft
+        r, t = p.pos, p.pos + X * L - Y * p.num("sharedBaseOffsetTip")
+        le, te = (r + Y * (wr / 2 + lr), t + Y * (wt / 2 + lt)), (r - Y * (wr / 2 + tr), t - Y * (wt / 2 + tt))
+    return [(abs(a[0]), -a[2], abs(b[0]), -b[2]) for a, b in (le, te)]
+
+
+def outline(P, ids):
+    """the wing's leading and trailing edge (s, m aft) along its span |x|: the most forward and most aft B9 edge"""
+    xs = np.arange(1.35, 17.25, 0.01)
+    le, te = np.full(xs.shape, np.inf), np.full(xs.shape, -np.inf)
+    for pid in ids:
+        (x0, s0, x1, s1), (u0, t0, u1, t1) = b9_edges(P[pid])
+        for (a, sa, b, sb), arr, f in (((x0, s0, x1, s1), le, np.minimum), ((u0, t0, u1, t1), te, np.maximum)):
+            lo, hi = min(a, b), max(a, b)
+            m = (xs >= lo - 1e-6) & (xs <= hi + 1e-6)
+            if hi > lo:
+                arr[m] = f(arr[m], sa + (sb - sa) * (xs[m] - a) / (b - a))
+    return xs, le, te
+
+
+def wing_parts(P):
+    on_body = [pid for pid in P[CYL].links() if P[pid].is_b9() and P[pid].s < 30]
+    return [pid for pid in descendants(P, on_body) if pid not in ENGINES and pid not in MAIN_GEAR and P[pid].is_b9()]
+
+
+def hl_wing(P, order, plain):
+    assert all(s in P for s in SPOILERS), "no spoiler strips: already done?"
+    for s in SPOILERS:
+        for pid in order:
+            P[pid].block = re.sub(r"(?m)^\tlink = %s\n" % re.escape(s), "", P[pid].block)
+        order.remove(s)
+        del P[s]
+    # the outer wing split at the aileron (the plain craft's one panel, 0.415 -> 0.100 m over its span): each piece had
+    # kept the whole panel's root and tip thickness, a 0.100 -> 0.415 m step at the split; the one panel's taper again
+    for outer, tip in TIP_PANELS:
+        a, b = P[outer], P[tip]
+        t0, t1 = a.num("sharedBaseThicknessRoot"), b.num("sharedBaseThicknessTip")
+        la, lb = a.num("sharedBaseLength"), b.num("sharedBaseLength")
+        t_split = t0 + (t1 - t0) * la / (la + lb)
+        a.set("sharedBaseThicknessTip", t_split)
+        b.set("sharedBaseThicknessRoot", t_split)
+        print("  %s / %s: %.3f m thick at the split (was %.3f / %.3f)" % (outer, tip, t_split, t1, t0))
+    # the wing where the plain craft's is: its leading edge had stood 0.20 m ahead of the plain craft's (the drawing's
+    # within 0.07 m) at every station, the fuselage, engines and gear where the plain craft has them
+    ids = wing_parts(P)
+    pids = wing_parts(plain)
+    right = lambda Q, l: [i for i in l if Q[i].pos[0] > 0]
+    xs, le0, te0 = outline(plain, right(plain, pids))
+    _, le1, _ = outline(P, right(P, ids))
+    ok = np.isfinite(le0) & np.isfinite(le1)
+    shift = float(np.median(le0[ok] - le1[ok]))
+    assert 0 < shift < 0.4, shift
+    for pid in ids:
+        P[pid].pos = P[pid].pos + np.array([0, 0, -shift])
+    # the main gear 0.30 m lower: its mount box (2 m long, from 0.18 m ahead of the inboard flap's hinge to 1.86 m behind
+    # it) stood 0.26 m above the flap's middle, through its thin aft part; now under it, where the 737's wing-body fairing
+    # is, the wheels where the drawing has them in plan
+    for g in MAIN_GEAR:
+        P[g].pos = P[g].pos + np.array([0, -GEAR_DROP, 0])
+    print("  wing %.3f m aft (leading edge %.3f..%.3f m ahead of the plain craft's)" % (shift, (le0[ok] - le1[ok]).min(), (le0[ok] - le1[ok]).max()))
+    for pid in order:
+        p = P[pid]
+        if p.kind() != "TypeA":
+            continue
+        surfs = [P[c] for c in p.links() if P[c].kind() == "TypeB"]
+        for c in surfs:
+            if p.s < 30:
+                extend_to_hinge(p, c)
+                to_trailing_edge(c, xs, te0)
+            match_thickness(p, c)
+
+
+def to_trailing_edge(surf, xs, te):
+    """a control surface's trailing edge on the plain craft's (te along |x|): its depth behind the hinge at its root and
+    tip (the outboard flaps had stopped 0.1-0.17 m short of it and the ailerons 0.12 m past, a step between them)"""
+    X, Y = local_axes(surf)
+    L = surf.num("sharedBaseLength")
+    ends = sorted((surf.pos + X * k * L / 2 for k in (-1, 1)), key=lambda e: abs(e[0]))      # root inboard
+    depth = []
+    for e in ends:
+        target = float(np.interp(abs(e[0]), xs[np.isfinite(te)], te[np.isfinite(te)]))
+        # behind the hinge along -Y the s (= -z) grows by Y.z a metre
+        depth.append((target - (-e[2])) / Y[2] - surf.num("sharedBaseWidthRoot"))
+    was = (surf.num("sharedEdgeWidthTrailingRoot"), surf.num("sharedEdgeWidthTrailingTip"))
+    surf.set("sharedEdgeWidthTrailingRoot", depth[0])
+    surf.set("sharedEdgeWidthTrailingTip", depth[1])
+    print("  %s: trailing edge %.3f / %.3f m behind the hinge (was %.3f / %.3f)" % (surf.id, depth[0], depth[1], *was))
+
+
+GEAR_DROP = 0.30
+
+# (outer panel, the tip panel on it): the plain craft's outer panel split at the aileron
+TIP_PANELS = (("B9.Aero.Wing.Procedural.TypeA_4100000004", "B9.Aero.Wing.Procedural.TypeA_4173780001"),
+              ("B9.Aero.Wing.Procedural.TypeA_4100000005", "B9.Aero.Wing.Procedural.TypeA_4173780002"))
+
+
+def match_thickness(panel_p, surf):
+    """a control surface on a panel as thick at its hinge as the panel's slab where its root and tip are (they had the
+    plain wing's outboard taper wherever they were: the inboard flap half the inboard panel's thickness)"""
+    X, _ = local_axes(panel_p)
+    Xs, _ = local_axes(surf)
+    L, Ls = panel_p.num("sharedBaseLength"), surf.num("sharedBaseLength")
+    tr, tt = panel_p.num("sharedBaseThicknessRoot"), panel_p.num("sharedBaseThicknessTip")
+    # its root the end nearer the panel's root (a mirrored surface's local x runs inboard)
+    ends = sorted(np.dot(surf.pos + Xs * s * Ls / 2 - panel_p.pos, X) for s in (-1, 1))
+    t = [tr + (tt - tr) * min(max(e / L, 0.0), 1.0) for e in ends]
+    was = (surf.num("sharedBaseThicknessRoot"), surf.num("sharedBaseThicknessTip"))
+    surf.set("sharedBaseThicknessRoot", t[0])
+    surf.set("sharedBaseThicknessTip", t[1])
+    print("  %s: %.3f -> %.3f m thick (was %.3f -> %.3f)" % (surf.id, t[0], t[1], was[0], was[1]))
+
+
+def main(path, v2_only=False, hl=None):
+    head, P, order = read_parts(path)
+    if hl:
+        hl_wing(P, order, read_parts(hl)[1])
+    else:
+        if not v2_only:
+            fuselage(P)
+            wing(P)
+            htail(P)
+            fin(P)
+        nose(P, order)
+        dorsal(P, order)
+        gear_on_wing(P)
     reattach(P, order)
     head = re.sub(r"(?m)^size = .*$", "size = 34.45,13.0,38.0", head, count=1)
     head = re.sub(r"(?m)^(description = .*?)( \(geometry: real_737_geometry.py\))?$",
@@ -564,5 +749,9 @@ def main(path, v2_only=False):
 if __name__ == "__main__":
     if sys.argv[1] == "--v2":
         main(sys.argv[2], v2_only=True)
+    elif sys.argv[1] == "--hl":
+        # the plain craft beside it: the outline the HL wing takes
+        main(sys.argv[2], hl=sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])),
+                                                                                "Boeing 737-800 FAR.craft"))
     else:
         main(sys.argv[1])

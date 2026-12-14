@@ -140,6 +140,11 @@ namespace ferram4
         //the thickness ratio of the section this panel is part of: the wing's ahead of it for a control surface behind its
         //panel (FARWingInteraction.SectionThicknessRatio), its own otherwise - the skin friction's form factor's
         private double sectionThicknessRatio = DefaultThicknessRatio;
+        //the thickness ratio the wave drag takes (TransonicWaveDrag, SupersonicWaveDrag): the section's, a control
+        //surface's own part of it the wing it is attached to's. A control surface is the back of its wing's section; its
+        //own mesh is a stock slab as deep as the wing's (0.1875 m) on a short chord, 25 to 36 % thick, and wherever no wing
+        //counted ahead of it (a shielded panel, the flow along its span) it drew that much wave drag (issue 203)
+        private double waveThicknessRatio = DefaultThicknessRatio;
         private bool hasWingsDownstream;
 
         internal double ThicknessRatio => thicknessRatio;
@@ -1176,11 +1181,21 @@ namespace ferram4
             if (behind != null)
                 foreach (FARWingAerodynamicModel w in behind)
                     w?.UpdateSectionThicknessRatio();
+            //and the control surfaces attached to it, whose own part of the section is this wing's
+            foreach (Part child in part.children)
+                if (child != null && child.FindModuleImplementing<FARControllableSurface>() is FARControllableSurface c)
+                    ((FARWingAerodynamicModel)c).UpdateSectionThicknessRatio();
         }
 
         private void UpdateSectionThicknessRatio()
         {
             sectionThicknessRatio = wingInteraction?.SectionThicknessRatio(thicknessRatio) ?? thicknessRatio;
+            double own = thicknessRatio;
+            if (this is FARControllableSurface && part.parent != null &&
+                part.parent.FindModuleImplementing<FARWingAerodynamicModel>() is FARWingAerodynamicModel wing &&
+                !(wing is FARControllableSurface))
+                own = Math.Min(own, wing.thicknessRatio);
+            waveThicknessRatio = this is FARControllableSurface ? wingInteraction?.SectionThicknessRatio(own) ?? own : thicknessRatio;
         }
 
         /// <summary>
@@ -1208,22 +1223,32 @@ namespace ferram4
         ///     rises from its critical Mach to its sonic value, and is gone by Mach 1. A control surface behind a panel is that
         ///     panel's section: the panel carries the section's (by its chord over its own), the surface none.
         /// </summary>
+        /// <summary>
+        ///     The panel inside the voxel model's surface (less than a tenth of its area exposed: the geometric test
+        ///     shielding is from, a control surface's at any deflection): its volume is the body's, in the area rule's
+        ///     wave drag, and it has none of its own. A stock control surface used as a fuselage panel otherwise drew an
+        ///     isolated 19 % thick wing's (issue 203)
+        /// </summary>
+        private bool Buried => NUFAR_areaExposedFactor < 0.1 * S && !NUFAR_totalExposedAreaFactor.NearlyEqual(0);
+
         private double TransonicWaveDrag(double M, double cl)
         {
             if (M >= 1)
                 return 0;
             if (wingInteraction != null && wingInteraction.HasWingsUpstream && wingInteraction.EffectiveUpstreamInfluence > 0.5)
                 return 0;
+            if (Buried)
+                return 0;
             double cosSweep = Math.Max(_scratch.cosSweepAngle, 0.1);
             double cos2 = cosSweep * cosSweep;
-            double dragDivergenceMach = KornTechnologyFactor / cosSweep - thicknessRatio / cos2 - cl / (10 * cos2 * cosSweep);
+            double dragDivergenceMach = KornTechnologyFactor / cosSweep - waveThicknessRatio / cos2 - cl / (10 * cos2 * cosSweep);
             double criticalMach = dragDivergenceMach - 0.10772173450159418;
             if (M <= criticalMach)
                 return 0;
             double x = M - criticalMach;
             x *= x;
             double cd = 20 * x * x;
-            double peak = 0.025 * Math.Pow(cosSweep, 2.5) * Math.Pow(thicknessRatio / 0.1, 5.0 / 3.0);
+            double peak = 0.025 * Math.Pow(cosSweep, 2.5) * Math.Pow(waveThicknessRatio / 0.1, 5.0 / 3.0);
             if (cd > peak)
                 cd = peak;
             double bodyCriticalMach = BodyCriticalMach.Clamp(0.5, 0.99);
@@ -2348,9 +2373,11 @@ namespace ferram4
                 return 0;
             if (wingInteraction != null && wingInteraction.HasWingsUpstream && wingInteraction.EffectiveUpstreamInfluence > 0.5)
                 return 0;
+            if (Buried)
+                return 0;
             double onset = ((M - 1) / 0.2).Clamp(0, 1);
             onset *= onset * (3 - 2 * onset);
-            double tc2 = thicknessRatio * thicknessRatio;
+            double tc2 = waveThicknessRatio * waveThicknessRatio;
             if (!FARDebugValues.wholeWingAspectRatio)
             {
                 double outside = 1 - tanSweep / beta;

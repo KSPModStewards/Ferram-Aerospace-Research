@@ -103,6 +103,17 @@ namespace FerramAerospaceResearch.KspTests
                 Assert.True(FARConfig.GUIColors.GetColor(0) == now, "the graphs' Cl colour (GUIColors.GetColor(0)) is the one typed");
                 Assert.True(FARConfig.GUIColors.CdColor == cd, $"the Cd colour untouched ({FARConfig.GUIColors.CdColor} against {cd})");
 
+                ctx.Step("The debug window's Model Options button opens the model options window and closes it again");
+                if (ModelOptionsOpen)
+                    FARDebugAndSettings.ToggleModelOptions();
+                yield return Wait.Frames(3);
+                yield return Imgui.Click("Model Options", DebugWindow);
+                yield return Imgui.WaitWindow(ModelWindow);
+                Assert.True(ModelOptionsOpen, "the model options window open from the debug window's button");
+                yield return Imgui.Click("Model Options", DebugWindow);
+                yield return Wait.Frames(3);
+                Assert.False(ModelOptionsOpen, "the model options window closed by the button again");
+
                 ctx.Step("The toolbar button's right click: the model options window");
                 if (!ModelOptionsOpen)
                     FARDebugAndSettings.ToggleModelOptions();
@@ -884,10 +895,12 @@ namespace FerramAerospaceResearch.KspTests
         /// the test calls itself): low-res subvoxels (4 bits a plane) give the craft about the shape the high-res ones
         /// (8 bits) do. Then high-res again at the same voxel count, so the chunk pool is not rebuilt: the shape is the
         /// high-res one, not the low-res chunks read at the high-res scale. The setting and count put back give the
-        /// first shape.
+        /// first shape. Then the voxel count for a controllable vessel at a quarter, a half, all and twice the default:
+        /// the static analysis's Cd, Cl and Cm at Mach 0.5, 0.95, 1.2 and 2, 0 and 4 deg, each against twice the
+        /// default's (VoxelCountTests.Tolerance; the flight's side: VoxelCountTests.Flight_VoxelCountKeepsTheAero).
         /// </summary>
-        [UITest(Kind = "Check", StartsAt = StartState.Sph, Craft = Far.Plane, TimeoutSec = 900)]
-        public static IEnumerator Settings_LowResSubvoxelsKeepTheShape(TestContext ctx)
+        [UITest(Kind = "Check", StartsAt = StartState.Sph, Craft = Far.Plane, TimeoutSec = 1200)]
+        public static IEnumerator Settings_VoxelResolutionKeepsTheAero(TestContext ctx)
         {
             yield return Far.WaitForEditorVoxels();
             FARVoxelSettings vs = FARSettingsScenarioModule.VoxelSettings;
@@ -945,6 +958,32 @@ namespace FerramAerospaceResearch.KspTests
                 yield return Far.Revoxelize("the subvoxel setting put back");
                 if (highRes)
                     AssertNear(high, Shape("restored"), 1e-3, "with the setting put back");
+
+                // the series of voxel counts, finest first, on the setting as it was
+                var rows = new List<(double scale, int voxels, double mach, VoxelCountTests.Coeffs c)>();
+                foreach (double scale in VoxelCountTests.Scales)
+                {
+                    int voxels = (int)Math.Round(count * scale);
+                    ctx.Step($"{scale}x the voxels ({voxels})");
+                    restored = false;
+                    vs.numVoxelsControllableVessel = voxels;
+                    VehicleVoxel.VoxelSetup();
+                    yield return Far.Revoxelize($"{voxels} voxels");
+                    ctx.Record($"sections{scale}", $"{voxels} voxels: section {v.SectionThickness:F4} m, {v.GetCrossSectionAreas().Length} sections");
+                    foreach (double mach in VoxelCountTests.Machs)
+                    {
+                        FARGUI.FAREditorGUI.Simulation.InstantConditionSimOutput a0 = Far.Instant(0, mach), a4 = Far.Instant(VoxelCountTests.Alpha, mach);
+                        var c = new VoxelCountTests.Coeffs { Cd0 = a0.Cd, Cl0 = a0.Cl, Cm0 = a0.Cm, Cd4 = a4.Cd, Cl4 = a4.Cl, Cm4 = a4.Cm };
+                        rows.Add((scale, voxels, mach, c));
+                        ctx.Record($"editor{scale}x{mach}", c.ToString());
+                    }
+                }
+
+                vs.numVoxelsControllableVessel = count;
+                VehicleVoxel.VoxelSetup();
+                restored = true;
+                yield return Far.Revoxelize("the voxel count put back");
+                VoxelCountTests.AssertConverged(ctx, "editor", rows);
             }
             finally
             {
