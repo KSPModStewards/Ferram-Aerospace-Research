@@ -477,11 +477,6 @@ namespace ferram4
         /// <summary>Live total control-surface deflection, degrees. For the heatmap prediction check.</summary>
         public double ControlDeflection => AoAoffset;
 
-        /// <summary>
-        /// Deflection added to the control inputs' in the editor's simulation, degrees, positive for more incidence.
-        /// </summary>
-        internal double EditorDeflection { get; set; }
-
         private double lastAoAoffset
         {
             get => _ctrlScratch.lastAoAoffset;
@@ -1173,7 +1168,6 @@ namespace ferram4
                 AoAdesiredControl += AoA * pitchaxisDueToAoA * 0.01;
             }
 
-            AoAdesiredControl += EditorDeflection;
             AoAdesiredControl *= AoAsign;
             AoAdesiredControl = AoAdesiredControl.Clamp(-Math.Abs(maxdeflect), Math.Abs(maxdeflect));
             AoAcurrentControl = AoAdesiredControl;
