@@ -1,6 +1,6 @@
 ship = Boeing 737-800 HL FAR
 version = 1.12.5
-description = Real Boeing 737-800 planform with a 737-like trailing edge for FAR flap and spoiler checks: inboard and outboard flaps (40 deg max) and spoilers (40 deg) ahead of them (FAR test build: real_aircraft.py) (geometry: real_737_geometry.py)
+description = Real Boeing 737-800 planform with a 737-like trailing edge for FAR flap checks: inboard and outboard flaps (40 deg max) (FAR test build: real_aircraft.py) (geometry: real_737_geometry.py)
 type = SPH
 size = 34.45,13.0,38.0
 steamPublishedFileId = 0
@@ -637,9 +637,9 @@ PART
 	part = B9.Aero.Wing.Procedural.TypeA_4100000002
 	partName = Part
 	persistentId = 269376702
-	pos = 1.35,6.927143,9.039186
+	pos = 1.35,6.895282,7.821845
 	attPos = 0,0,0
-	attPos0 = 1.350015,-2.835814,0.9728571
+	attPos0 = 1.350015,-4.053155,1.004718
 	rot = -0.6949591,-0.03758383,-0.03642126,-0.7171421
 	attRot = 0,0,0,1
 	attRot0 = 0.01568575,-0.0523295,0.0008220612,-0.9985064
@@ -659,7 +659,6 @@ PART
 	modMass = 1.41567314
 	modSize = 0,0,0
 	link = FARTest.CFM56.7B26_4293066714
-	link = B9.Aero.Wing.Procedural.TypeB_4173780003
 	link = B9.Aero.Wing.Procedural.TypeB_4173780005
 	link = KF-ALG-Medium_4293043840
 	sym = B9.Aero.Wing.Procedural.TypeA_4100000003
@@ -716,18 +715,18 @@ PART
 		isAttached = True
 		isSetToDefaultValues = True
 		sharedBaseLength = 4.876715
-		sharedBaseWidthRoot = 1.946299
-		sharedBaseWidthTip = 0.3836
+		sharedBaseWidthRoot = 3.974947
+		sharedBaseWidthTip = 2.035976
 		sharedBaseOffsetRoot = 0
-		sharedBaseOffsetTip = 2.196927
+		sharedBaseOffsetTip = 2.008791
 		sharedBaseThicknessRoot = 0.8865278
 		sharedBaseThicknessTip = 0.414999992
 		sharedEdgeTypeLeading = 2
 		sharedEdgeWidthLeadingRoot = 0.6682231
 		sharedEdgeWidthLeadingTip = 0.424395
 		sharedEdgeTypeTrailing = 3
-		sharedEdgeWidthTrailingRoot = 1.04027
-		sharedEdgeWidthTrailingTip = 1.11
+		sharedEdgeWidthTrailingRoot = 0
+		sharedEdgeWidthTrailingTip = 0
 		sharedMaterialST = 1
 		sharedColorSTOpacity = 0
 		sharedColorSTHue = 0.100000001
@@ -845,9 +844,9 @@ PART
 	part = B9.Aero.Wing.Procedural.TypeA_4100000003
 	partName = Part
 	persistentId = 4090204897
-	pos = -1.35,6.927143,9.039186
+	pos = -1.35,6.895282,7.821845
 	attPos = 0,0,0
-	attPos0 = -1.349985,-2.835814,0.9728571
+	attPos0 = -1.349985,-4.053155,1.004718
 	rot = -0.03642126,-0.7171421,-0.6949591,-0.03758383
 	attRot = 0,0,0,1
 	attRot0 = 0.0008220612,-0.9985064,0.01568575,-0.0523295
@@ -867,7 +866,6 @@ PART
 	modMass = 1.41567314
 	modSize = 0,0,0
 	link = FARTest.CFM56.7B26_4293067306
-	link = B9.Aero.Wing.Procedural.TypeB_4173780004
 	link = B9.Aero.Wing.Procedural.TypeB_4173780006
 	link = KF-ALG-Medium_4293042758
 	sym = B9.Aero.Wing.Procedural.TypeA_4100000002
@@ -924,18 +922,18 @@ PART
 		isAttached = True
 		isSetToDefaultValues = True
 		sharedBaseLength = 4.876715
-		sharedBaseWidthRoot = 1.946299
-		sharedBaseWidthTip = 0.3836
+		sharedBaseWidthRoot = 3.974947
+		sharedBaseWidthTip = 2.035976
 		sharedBaseOffsetRoot = 0
-		sharedBaseOffsetTip = 2.196927
+		sharedBaseOffsetTip = 2.008791
 		sharedBaseThicknessRoot = 0.8865278
 		sharedBaseThicknessTip = 0.414999992
 		sharedEdgeTypeLeading = 2
 		sharedEdgeWidthLeadingRoot = 0.6682231
 		sharedEdgeWidthLeadingTip = 0.424395
 		sharedEdgeTypeTrailing = 3
-		sharedEdgeWidthTrailingRoot = 1.04027
-		sharedEdgeWidthTrailingTip = 1.11
+		sharedEdgeWidthTrailingRoot = 0
+		sharedEdgeWidthTrailingTip = 0
 		sharedMaterialST = 1
 		sharedColorSTOpacity = 0
 		sharedColorSTHue = 0.100000001
@@ -1053,9 +1051,9 @@ PART
 	part = B9.Aero.Wing.Procedural.TypeA_4100000004
 	partName = Part
 	persistentId = 2856461796
-	pos = 6.2,7.350045,6.267438
+	pos = 6.2,7.342076,5.810341
 	attPos = 0,0,0
-	attPos0 = 6.200016,-5.607562,0.549955
+	attPos0 = 6.200016,-6.06466,0.5579241
 	rot = -0.6949591,-0.03758383,-0.03642126,-0.7171421
 	attRot = 0,0,0,1
 	attRot0 = 0.01568575,-0.0523295,0.0008220612,-0.9985064
@@ -1075,7 +1073,6 @@ PART
 	modMass = 1.79327714
 	modSize = 0,0,0
 	link = B9.Aero.Wing.Procedural.TypeA_4173780001
-	link = B9.Aero.Wing.Procedural.TypeB_4173780007
 	link = B9.Aero.Wing.Procedural.TypeB_4293011896
 	sym = B9.Aero.Wing.Procedural.TypeA_4100000005
 	srfN = srfAttach,proceduralTankLiquid_4293393876,collisionMesh,0|0|0,-1|0|0,0|0|0
@@ -1131,12 +1128,12 @@ PART
 		isAttached = True
 		isSetToDefaultValues = True
 		sharedBaseLength = 8.044066
-		sharedBaseWidthRoot = 1.48329
-		sharedBaseWidthTip = 0.523437
+		sharedBaseWidthRoot = 1.9907
+		sharedBaseWidthTip = 0.8568134
 		sharedBaseOffsetRoot = 0
-		sharedBaseOffsetTip = 3.733577
+		sharedBaseOffsetTip = 3.64656
 		sharedBaseThicknessRoot = 0.414999992
-		sharedBaseThicknessTip = 0.100000001
+		sharedBaseThicknessTip = 0.185073
 		sharedEdgeTypeLeading = 2
 		sharedEdgeWidthLeadingRoot = 0.434714
 		sharedEdgeWidthLeadingTip = 0.538724
@@ -1260,9 +1257,9 @@ PART
 	part = B9.Aero.Wing.Procedural.TypeA_4100000005
 	partName = Part
 	persistentId = 1435523332
-	pos = -6.2,7.350045,6.267438
+	pos = -6.2,7.342076,5.810341
 	attPos = 0,0,0
-	attPos0 = -6.199985,-5.607562,0.549955
+	attPos0 = -6.199985,-6.06466,0.5579241
 	rot = -0.03642126,-0.7171421,-0.6949591,-0.03758383
 	attRot = 0,0,0,1
 	attRot0 = 0.0008220612,-0.9985064,0.01568575,-0.0523295
@@ -1282,7 +1279,6 @@ PART
 	modMass = 1.79327714
 	modSize = 0,0,0
 	link = B9.Aero.Wing.Procedural.TypeA_4173780002
-	link = B9.Aero.Wing.Procedural.TypeB_4173780008
 	link = B9.Aero.Wing.Procedural.TypeB_2522128156
 	sym = B9.Aero.Wing.Procedural.TypeA_4100000004
 	srfN = srfAttach,proceduralTankLiquid_4293393876,collisionMesh,0|0|0,-1|0|0,0|0|0
@@ -1338,12 +1334,12 @@ PART
 		isAttached = True
 		isSetToDefaultValues = True
 		sharedBaseLength = 8.044066
-		sharedBaseWidthRoot = 1.48329
-		sharedBaseWidthTip = 0.523437
+		sharedBaseWidthRoot = 1.9907
+		sharedBaseWidthTip = 0.8568134
 		sharedBaseOffsetRoot = 0
-		sharedBaseOffsetTip = 3.733577
+		sharedBaseOffsetTip = 3.64656
 		sharedBaseThicknessRoot = 0.414999992
-		sharedBaseThicknessTip = 0.100000001
+		sharedBaseThicknessTip = 0.185073
 		sharedEdgeTypeLeading = 2
 		sharedEdgeWidthLeadingRoot = 0.434714
 		sharedEdgeWidthLeadingTip = 0.538724
@@ -2789,7 +2785,7 @@ PART
 	persistentId = 864504214
 	pos = -4.83,6.438478,8.723771
 	attPos = 0,0,0
-	attPos0 = 3.410918,-0.3306086,-0.8396542
+	attPos0 = 3.410249,0.8871323,-0.8460118
 	rot = 0.707107,3.090861e-08,3.090861e-08,0.7071066
 	attRot = 0,0,0,1
 	attRot0 = -0.0008220753,0.9985064,-0.01568603,-0.05232955
@@ -3131,7 +3127,7 @@ PART
 	persistentId = 73640162
 	pos = 4.83,6.438478,8.723772
 	attPos = 0,0,0
-	attPos0 = 3.410918,-0.3306076,0.8396542
+	attPos0 = 3.410249,0.8871333,0.8460118
 	rot = 0.707107,-3.09086e-08,-3.09086e-08,0.7071066
 	attRot = 0,0,0,1
 	attRot0 = -0.01568603,0.05232955,-0.0008220753,-0.9985064
@@ -3459,9 +3455,9 @@ PART
 	part = KF-ALG-Medium_4293043840
 	partName = Part
 	persistentId = 3303204606
-	pos = 2.86,6.632487,5.435
+	pos = 2.86,6.332487,5.435
 	attPos = -0.0474286079,-1.38309693,0.0419476032
-	attPos0 = 1.482777,-3.611663,0.3381459
+	attPos0 = 1.450766,-2.403345,0.6427124
 	rot = 0,0,0,1
 	attRot = 0,0,0,1
 	attRot0 = 0.6949591,0.03758383,0.03642126,-0.7171421
@@ -3784,9 +3780,9 @@ PART
 	part = KF-ALG-Medium_4293042758
 	partName = Part
 	persistentId = 1648999933
-	pos = -2.86,6.632487,5.435
+	pos = -2.86,6.332487,5.435
 	attPos = 0.0474286079,-1.38309336,0.0419478416
-	attPos0 = 1.482777,-3.611663,-0.3381459
+	attPos0 = 1.450766,-2.403345,-0.6427124
 	rot = 0,0,0,1
 	attRot = 0,0,0,1
 	attRot0 = 0.03642126,0.7171421,0.6949591,-0.03758383
@@ -4433,9 +4429,9 @@ PART
 	part = B9.Aero.Wing.Procedural.TypeB_2522128156
 	partName = Part
 	persistentId = 2644489275
-	pos = -10.2,7.682654,3.466745
+	pos = -10.2,7.682654,3.263228
 	attPos = 0,0,0
-	attPos0 = 4.022033,-2.788863,-4.121579e-07
+	attPos0 = 4.022033,-2.535158,-4.121579e-07
 	rot = 0.6765455,-0.1632997,0.09456063,0.7118129
 	attRot = 0.707106709,0,0.707106709,0
 	attRot0 = 0.181798,0.9833359,6.026261e-08,2.48844e-08
@@ -4514,14 +4510,14 @@ PART
 		sharedBaseWidthTip = 0
 		sharedBaseOffsetRoot = 0.336496
 		sharedBaseOffsetTip = 0.336496
-		sharedBaseThicknessRoot = 0.414999992
-		sharedBaseThicknessTip = 0.18378678
+		sharedBaseThicknessRoot = 0.4133163
+		sharedBaseThicknessTip = 0.1867567
 		sharedEdgeTypeLeading = 2
 		sharedEdgeWidthLeadingRoot = 0.239999995
 		sharedEdgeWidthLeadingTip = 0.239999995
 		sharedEdgeTypeTrailing = 2
-		sharedEdgeWidthTrailingRoot = 1.06625
-		sharedEdgeWidthTrailingTip = 0.624878
+		sharedEdgeWidthTrailingRoot = 1.233742
+		sharedEdgeWidthTrailingTip = 0.6792492
 		sharedMaterialST = 1
 		sharedColorSTOpacity = 0
 		sharedColorSTHue = 0.100000001
@@ -4665,9 +4661,9 @@ PART
 	part = B9.Aero.Wing.Procedural.TypeB_4293011896
 	partName = Part
 	persistentId = 3006625835
-	pos = 10.2,7.682654,3.466745
+	pos = 10.2,7.682654,3.263228
 	attPos = 0,0,0
-	attPos0 = 4.022033,-2.788863,4.121579e-07
+	attPos0 = 4.022033,-2.535158,4.121579e-07
 	rot = -0.6765455,-0.1632997,0.09456063,-0.7118129
 	attRot = 0.707106709,0,0.707106709,0
 	attRot0 = -6.026261e-08,2.48844e-08,-0.181798,0.9833359
@@ -4746,14 +4742,14 @@ PART
 		sharedBaseWidthTip = 0
 		sharedBaseOffsetRoot = 0.336496
 		sharedBaseOffsetTip = 0.336496
-		sharedBaseThicknessRoot = 0.414999992
-		sharedBaseThicknessTip = 0.18378678
+		sharedBaseThicknessRoot = 0.4133163
+		sharedBaseThicknessTip = 0.1867567
 		sharedEdgeTypeLeading = 2
 		sharedEdgeWidthLeadingRoot = 0.239999995
 		sharedEdgeWidthLeadingTip = 0.239999995
 		sharedEdgeTypeTrailing = 2
-		sharedEdgeWidthTrailingRoot = 1.06625
-		sharedEdgeWidthTrailingTip = 0.624878
+		sharedEdgeWidthTrailingRoot = 1.233742
+		sharedEdgeWidthTrailingTip = 0.6792492
 		sharedMaterialST = 1
 		sharedColorSTOpacity = 0
 		sharedColorSTHue = 0.100000001
@@ -4897,9 +4893,9 @@ PART
 	part = B9.Aero.Wing.Procedural.TypeB_1716172512
 	partName = Part
 	persistentId = 4104910805
-	pos = -15.68,8.186971,1.177624
+	pos = -15.68,8.186971,0.9741066
 	attPos = 0,0,0
-	attPos0 = 1.488152,-1.227557,-1.312509e-07
+	attPos0 = 1.488152,-1.131452,-1.312509e-07
 	rot = 0.6765455,-0.1632997,0.09456063,0.7118129
 	attRot = -0.707106709,0,-0.707106709,0
 	attRot0 = 0.181798,0.9833359,6.026261e-08,2.48844e-08
@@ -4978,14 +4974,14 @@ PART
 		sharedBaseWidthTip = 0
 		sharedBaseOffsetRoot = 0.336496
 		sharedBaseOffsetTip = 0.336496
-		sharedBaseThicknessRoot = 0.18378678
-		sharedBaseThicknessTip = 0.100000001
+		sharedBaseThicknessRoot = 0.18445
+		sharedBaseThicknessTip = 0.100623
 		sharedEdgeTypeLeading = 2
 		sharedEdgeWidthLeadingRoot = 0.239999995
 		sharedEdgeWidthLeadingTip = 0.239999995
 		sharedEdgeTypeTrailing = 2
-		sharedEdgeWidthTrailingRoot = 0.624878
-		sharedEdgeWidthTrailingTip = 0.461569
+		sharedEdgeWidthTrailingRoot = 0.4992728
+		sharedEdgeWidthTrailingTip = 0.2941117
 		sharedMaterialST = 1
 		sharedColorSTOpacity = 0
 		sharedColorSTHue = 0.100000001
@@ -5129,9 +5125,9 @@ PART
 	part = B9.Aero.Wing.Procedural.TypeB_4293010342
 	partName = Part
 	persistentId = 3433605827
-	pos = 15.68,8.186971,1.177624
+	pos = 15.68,8.186971,0.9741066
 	attPos = 0,0,0
-	attPos0 = 1.488152,-1.227557,1.312509e-07
+	attPos0 = 1.488152,-1.131452,1.312509e-07
 	rot = -0.6765455,-0.1632997,0.09456063,-0.7118129
 	attRot = -0.707106709,0,-0.707106709,0
 	attRot0 = -6.026261e-08,2.48844e-08,-0.181798,0.9833359
@@ -5210,14 +5206,14 @@ PART
 		sharedBaseWidthTip = 0
 		sharedBaseOffsetRoot = 0.336496
 		sharedBaseOffsetTip = 0.336496
-		sharedBaseThicknessRoot = 0.18378678
-		sharedBaseThicknessTip = 0.100000001
+		sharedBaseThicknessRoot = 0.18445
+		sharedBaseThicknessTip = 0.100623
 		sharedEdgeTypeLeading = 2
 		sharedEdgeWidthLeadingRoot = 0.239999995
 		sharedEdgeWidthLeadingTip = 0.239999995
 		sharedEdgeTypeTrailing = 2
-		sharedEdgeWidthTrailingRoot = 0.624878
-		sharedEdgeWidthTrailingTip = 0.461569
+		sharedEdgeWidthTrailingRoot = 0.4992728
+		sharedEdgeWidthTrailingTip = 0.2941117
 		sharedMaterialST = 1
 		sharedColorSTOpacity = 0
 		sharedColorSTHue = 0.100000001
@@ -5442,8 +5438,8 @@ PART
 		sharedBaseWidthTip = 0
 		sharedBaseOffsetRoot = 0.3136446
 		sharedBaseOffsetTip = 0.3136446
-		sharedBaseThicknessRoot = 0.100000001
-		sharedBaseThicknessTip = 0.100000001
+		sharedBaseThicknessRoot = 0.35
+		sharedBaseThicknessTip = 0.12
 		sharedEdgeTypeLeading = 2
 		sharedEdgeWidthLeadingRoot = 0.239999995
 		sharedEdgeWidthLeadingTip = 0.239999995
@@ -5674,8 +5670,8 @@ PART
 		sharedBaseWidthTip = 0
 		sharedBaseOffsetRoot = 0.3136446
 		sharedBaseOffsetTip = 0.3136446
-		sharedBaseThicknessRoot = 0.100000001
-		sharedBaseThicknessTip = 0.100000001
+		sharedBaseThicknessRoot = 0.35
+		sharedBaseThicknessTip = 0.12
 		sharedEdgeTypeLeading = 2
 		sharedEdgeWidthLeadingRoot = 0.239999995
 		sharedEdgeWidthLeadingTip = 0.239999995
@@ -6112,8 +6108,8 @@ PART
 		sharedBaseWidthTip = 0
 		sharedBaseOffsetRoot = 0.1986207
 		sharedBaseOffsetTip = 0.1986207
-		sharedBaseThicknessRoot = 0.100000001
-		sharedBaseThicknessTip = 0.100000001
+		sharedBaseThicknessRoot = 0.45
+		sharedBaseThicknessTip = 0.15
 		sharedEdgeTypeLeading = 2
 		sharedEdgeWidthLeadingRoot = 0.239999995
 		sharedEdgeWidthLeadingTip = 0.239999995
@@ -6673,9 +6669,9 @@ PART
 	part = B9.Aero.Wing.Procedural.TypeA_4173780001
 	partName = Part
 	persistentId = 367234955
-	pos = 14.2,8.070052,2.409461
+	pos = 14.2,8.067033,2.109886
 	attPos = 0,0,0
-	attPos0 = 8.044066,-3.833457,5.161102e-07
+	attPos0 = 8.044066,-3.675857,5.161102e-07
 	rot = -0.6949591,-0.03758383,-0.03642126,-0.7171421
 	attRot = 0,0,0,1
 	attRot0 = 0,0,0,1
@@ -6749,11 +6745,11 @@ PART
 		isAttached = True
 		isSetToDefaultValues = True
 		sharedBaseLength = 2.976305
-		sharedBaseWidthRoot = 0.931235
-		sharedBaseWidthTip = 0.424276
+		sharedBaseWidthRoot = 1.123445
+		sharedBaseWidthTip = 0.638381
 		sharedBaseOffsetRoot = 0
-		sharedBaseOffsetTip = 1.371043
-		sharedBaseThicknessRoot = 0.414999992
+		sharedBaseOffsetTip = 1.38199
+		sharedBaseThicknessRoot = 0.185073
 		sharedBaseThicknessTip = 0.100000001
 		sharedEdgeTypeLeading = 2
 		sharedEdgeWidthLeadingRoot = 0.434714
@@ -6878,9 +6874,9 @@ PART
 	part = B9.Aero.Wing.Procedural.TypeA_4173780002
 	partName = Part
 	persistentId = 2105737119
-	pos = -14.2,8.070052,2.409461
+	pos = -14.2,8.067033,2.109886
 	attPos = 0,0,0
-	attPos0 = 8.044066,-3.833457,-5.161102e-07
+	attPos0 = 8.044066,-3.675857,-5.161102e-07
 	rot = -0.03642126,-0.7171421,-0.6949591,-0.03758383
 	attRot = 0,0,0,1
 	attRot0 = 0,0,0,1
@@ -6954,11 +6950,11 @@ PART
 		isAttached = True
 		isSetToDefaultValues = True
 		sharedBaseLength = 2.976305
-		sharedBaseWidthRoot = 0.931235
-		sharedBaseWidthTip = 0.424276
+		sharedBaseWidthRoot = 1.123445
+		sharedBaseWidthTip = 0.638381
 		sharedBaseOffsetRoot = 0
-		sharedBaseOffsetTip = 1.371043
-		sharedBaseThicknessRoot = 0.414999992
+		sharedBaseOffsetTip = 1.38199
+		sharedBaseThicknessRoot = 0.185073
 		sharedBaseThicknessTip = 0.100000001
 		sharedEdgeTypeLeading = 2
 		sharedEdgeWidthLeadingRoot = 0.434714
@@ -7080,476 +7076,12 @@ PART
 }
 PART
 {
-	part = B9.Aero.Wing.Procedural.TypeB_4173780003
-	partName = Part
-	persistentId = 2205207359
-	pos = 4.04,7.120614,6.194468
-	attPos = 0,0,0
-	attPos0 = 2.704817,-2.837237,3.495006e-07
-	rot = -0.68155,-0.1409619,0.07110021,-0.7145377
-	attRot = 0.707106709,0,0.707106709,0
-	attRot0 = -5.043747e-08,1.836188e-09,-0.1493608,0.9887828
-	mir = 1,1,1
-	symMethod = Mirror
-	autostrutMode = Grandparent
-	rigidAttachment = True
-	istg = -1
-	resPri = 0
-	dstg = 0
-	sidx = -1
-	sqor = -1
-	sepI = -1
-	attm = 1
-	sameVesselCollision = False
-	modCost = 185
-	modMass = 0.240637869
-	modSize = 0,0,0
-	sym = B9.Aero.Wing.Procedural.TypeB_4173780004
-	srfN = srfAttach,B9.Aero.Wing.Procedural.TypeA_4100000002,section,0|0|0,0|1|0,0|0|0
-	EVENTS
-	{
-	}
-	ACTIONS
-	{
-		ToggleSameVesselInteraction
-		{
-			actionGroup = None
-		}
-		SetSameVesselInteraction
-		{
-			actionGroup = None
-		}
-		RemoveSameVesselInteraction
-		{
-			actionGroup = None
-		}
-		AutostrutOff
-		{
-			actionGroup = None
-		}
-		AutostrutRoot
-		{
-			actionGroup = None
-		}
-		AutostrutHeaviest
-		{
-			actionGroup = None
-		}
-		AutostrutGrandparent
-		{
-			actionGroup = None
-		}
-		ResourcesEnableFlow
-		{
-			actionGroup = None
-			active = False
-		}
-		ResourcesDisableFlow
-		{
-			actionGroup = None
-			active = False
-		}
-	}
-	PARTDATA
-	{
-	}
-	MODULE
-	{
-		name = WingProcedural
-		isEnabled = True
-		isAttached = True
-		isSetToDefaultValues = True
-		sharedBaseLength = 4.501077
-		sharedBaseWidthRoot = 0
-		sharedBaseWidthTip = 0
-		sharedBaseOffsetRoot = 0.271528
-		sharedBaseOffsetTip = 0.271528
-		sharedBaseThicknessRoot = 0.414999992
-		sharedBaseThicknessTip = 0.18378678
-		sharedEdgeTypeLeading = 2
-		sharedEdgeWidthLeadingRoot = 0.239999995
-		sharedEdgeWidthLeadingTip = 0.239999995
-		sharedEdgeTypeTrailing = 2
-		sharedEdgeWidthTrailingRoot = 0.911979
-		sharedEdgeWidthTrailingTip = 0.518236
-		sharedMaterialST = 1
-		sharedColorSTOpacity = 0
-		sharedColorSTHue = 0.100000001
-		sharedColorSTSaturation = 0.75
-		sharedColorSTBrightness = 0.600000024
-		sharedMaterialSB = 4
-		sharedColorSBOpacity = 0
-		sharedColorSBHue = 0.100000001
-		sharedColorSBSaturation = 0.75
-		sharedColorSBBrightness = 0.600000024
-		sharedMaterialET = 4
-		sharedColorETOpacity = 0
-		sharedColorETHue = 0.100000001
-		sharedColorETSaturation = 0.75
-		sharedColorETBrightness = 0.600000024
-		sharedMaterialEL = 4
-		sharedColorELOpacity = 0
-		sharedColorELHue = 0.100000001
-		sharedColorELSaturation = 0.75
-		sharedColorELBrightness = 0.600000024
-		sharedSweptAngleFront = 90
-		sharedSweptAngleBack = 90
-		sharedArmorRatio = 0
-		sweepMode = 0
-		sharedVariableSweep = False
-		sharedMaxSweepAngle = 45
-		sweepDriveJoint = False
-		sweepInvertFlaps = False
-		sweepFlapLevel = 0
-		aeroUIMass = 0
-		stockLiftCoefficient = 0
-		aeroIsLiftingSurface = True
-		aeroStatMeanAerodynamicChord = 0.86455684900283813
-		aeroStatSemispan = 8.3504467010498047
-		aeroStatMidChordSweep = 3.1458117216153121
-		aeroStatTaperRatio = 0.98470547211322268
-		fuelSelectedTankSetup = 0
-		stagingEnabled = True
-		mirrorTexturing = False
-		EVENTS
-		{
-		}
-		ACTIONS
-		{
-			SweepFlapMoreAction
-			{
-				actionGroup = None
-				active = False
-			}
-			SweepFlapLessAction
-			{
-				actionGroup = None
-				active = False
-			}
-			SweepFlapToggleAction
-			{
-				actionGroup = None
-				active = False
-			}
-		}
-		UPGRADESAPPLIED
-		{
-		}
-	}
-	MODULE
-	{
-		name = FARControllableSurface
-		isEnabled = True
-		pitchaxis = 0
-		yawaxis = 0
-		rollaxis = 0
-		pitchaxisDueToAoA = 0
-		brakeRudder = 0
-		maxdeflect = 20
-		isFlap = False
-		isSpoiler = True
-		flapDeflectionLevel = 0
-		maxdeflectFlap = 40
-		isDynamicDeflection = False
-		dynamicControlStartSpeed = 200
-		exponent = 2
-		minControl = 0.100000001
-		massMultiplier = 1
-		massOverride = -3.40282347E+38
-		stagingEnabled = True
-		EVENTS
-		{
-		}
-		ACTIONS
-		{
-			ActivateSpoiler
-			{
-				actionGroup = Brakes
-			}
-			IncreaseDeflect
-			{
-				actionGroup = None
-			}
-			DecreaseDeflect
-			{
-				actionGroup = None
-			}
-		}
-		UPGRADESAPPLIED
-		{
-		}
-	}
-	MODULE
-	{
-		name = GeometryPartModule
-		isEnabled = True
-		stagingEnabled = True
-		EVENTS
-		{
-		}
-		ACTIONS
-		{
-		}
-		UPGRADESAPPLIED
-		{
-		}
-	}
-	MODULE
-	{
-		name = FARAeroPartModule
-		isEnabled = True
-		stagingEnabled = True
-		EVENTS
-		{
-		}
-		ACTIONS
-		{
-		}
-		UPGRADESAPPLIED
-		{
-		}
-	}
-}
-PART
-{
-	part = B9.Aero.Wing.Procedural.TypeB_4173780004
-	partName = Part
-	persistentId = 200358142
-	pos = -4.04,7.120614,6.194468
-	attPos = 0,0,0
-	attPos0 = 2.704817,-2.837237,-3.495006e-07
-	rot = 0.68155,-0.1409619,0.07110021,0.7145377
-	attRot = 0.707106709,0,0.707106709,0
-	attRot0 = 0.1493608,0.9887828,5.043747e-08,1.836188e-09
-	mir = 1,1,1
-	symMethod = Mirror
-	autostrutMode = Grandparent
-	rigidAttachment = True
-	istg = -1
-	resPri = 0
-	dstg = 0
-	sidx = -1
-	sqor = -1
-	sepI = -1
-	attm = 1
-	sameVesselCollision = False
-	modCost = 185
-	modMass = 0.240637869
-	modSize = 0,0,0
-	sym = B9.Aero.Wing.Procedural.TypeB_4173780003
-	srfN = srfAttach,B9.Aero.Wing.Procedural.TypeA_4100000003,section,0|0|0,0|1|0,0|0|0
-	EVENTS
-	{
-	}
-	ACTIONS
-	{
-		ToggleSameVesselInteraction
-		{
-			actionGroup = None
-		}
-		SetSameVesselInteraction
-		{
-			actionGroup = None
-		}
-		RemoveSameVesselInteraction
-		{
-			actionGroup = None
-		}
-		AutostrutOff
-		{
-			actionGroup = None
-		}
-		AutostrutRoot
-		{
-			actionGroup = None
-		}
-		AutostrutHeaviest
-		{
-			actionGroup = None
-		}
-		AutostrutGrandparent
-		{
-			actionGroup = None
-		}
-		ResourcesEnableFlow
-		{
-			actionGroup = None
-			active = False
-		}
-		ResourcesDisableFlow
-		{
-			actionGroup = None
-			active = False
-		}
-	}
-	PARTDATA
-	{
-	}
-	MODULE
-	{
-		name = WingProcedural
-		isEnabled = True
-		isAttached = True
-		isSetToDefaultValues = True
-		sharedBaseLength = 4.501077
-		sharedBaseWidthRoot = 0
-		sharedBaseWidthTip = 0
-		sharedBaseOffsetRoot = 0.271528
-		sharedBaseOffsetTip = 0.271528
-		sharedBaseThicknessRoot = 0.414999992
-		sharedBaseThicknessTip = 0.18378678
-		sharedEdgeTypeLeading = 2
-		sharedEdgeWidthLeadingRoot = 0.239999995
-		sharedEdgeWidthLeadingTip = 0.239999995
-		sharedEdgeTypeTrailing = 2
-		sharedEdgeWidthTrailingRoot = 0.911979
-		sharedEdgeWidthTrailingTip = 0.518236
-		sharedMaterialST = 1
-		sharedColorSTOpacity = 0
-		sharedColorSTHue = 0.100000001
-		sharedColorSTSaturation = 0.75
-		sharedColorSTBrightness = 0.600000024
-		sharedMaterialSB = 4
-		sharedColorSBOpacity = 0
-		sharedColorSBHue = 0.100000001
-		sharedColorSBSaturation = 0.75
-		sharedColorSBBrightness = 0.600000024
-		sharedMaterialET = 4
-		sharedColorETOpacity = 0
-		sharedColorETHue = 0.100000001
-		sharedColorETSaturation = 0.75
-		sharedColorETBrightness = 0.600000024
-		sharedMaterialEL = 4
-		sharedColorELOpacity = 0
-		sharedColorELHue = 0.100000001
-		sharedColorELSaturation = 0.75
-		sharedColorELBrightness = 0.600000024
-		sharedSweptAngleFront = 90
-		sharedSweptAngleBack = 90
-		sharedArmorRatio = 0
-		sweepMode = 0
-		sharedVariableSweep = False
-		sharedMaxSweepAngle = 45
-		sweepDriveJoint = False
-		sweepInvertFlaps = False
-		sweepFlapLevel = 0
-		aeroUIMass = 0
-		stockLiftCoefficient = 0
-		aeroIsLiftingSurface = True
-		aeroStatMeanAerodynamicChord = 0.86455684900283813
-		aeroStatSemispan = 8.3504467010498047
-		aeroStatMidChordSweep = 3.1458117216153121
-		aeroStatTaperRatio = 0.98470547211322268
-		fuelSelectedTankSetup = 0
-		stagingEnabled = True
-		mirrorTexturing = True
-		EVENTS
-		{
-		}
-		ACTIONS
-		{
-			SweepFlapMoreAction
-			{
-				actionGroup = None
-				active = False
-			}
-			SweepFlapLessAction
-			{
-				actionGroup = None
-				active = False
-			}
-			SweepFlapToggleAction
-			{
-				actionGroup = None
-				active = False
-			}
-		}
-		UPGRADESAPPLIED
-		{
-		}
-	}
-	MODULE
-	{
-		name = FARControllableSurface
-		isEnabled = True
-		pitchaxis = 0
-		yawaxis = 0
-		rollaxis = 0
-		pitchaxisDueToAoA = 0
-		brakeRudder = 0
-		maxdeflect = 20
-		isFlap = False
-		isSpoiler = True
-		flapDeflectionLevel = 0
-		maxdeflectFlap = 40
-		isDynamicDeflection = False
-		dynamicControlStartSpeed = 200
-		exponent = 2
-		minControl = 0.100000001
-		massMultiplier = 1
-		massOverride = -3.40282347E+38
-		stagingEnabled = True
-		EVENTS
-		{
-		}
-		ACTIONS
-		{
-			ActivateSpoiler
-			{
-				actionGroup = Brakes
-			}
-			IncreaseDeflect
-			{
-				actionGroup = None
-			}
-			DecreaseDeflect
-			{
-				actionGroup = None
-			}
-		}
-		UPGRADESAPPLIED
-		{
-		}
-	}
-	MODULE
-	{
-		name = GeometryPartModule
-		isEnabled = True
-		stagingEnabled = True
-		EVENTS
-		{
-		}
-		ACTIONS
-		{
-		}
-		UPGRADESAPPLIED
-		{
-		}
-	}
-	MODULE
-	{
-		name = FARAeroPartModule
-		isEnabled = True
-		stagingEnabled = True
-		EVENTS
-		{
-		}
-		ACTIONS
-		{
-		}
-		UPGRADESAPPLIED
-		{
-		}
-	}
-}
-PART
-{
 	part = B9.Aero.Wing.Procedural.TypeB_4173780005
 	partName = Part
 	persistentId = 3973943711
-	pos = 4.04,7.097339,5.453834
+	pos = 4.04,7.097339,5.250317
 	attPos = 0,0,0
-	attPos0 = 2.704817,-3.578237,5.181011e-08
+	attPos0 = 2.704817,-2.563913,5.181011e-08
 	rot = -0.687194,-0.1102048,0.03893187,-0.7170102
 	attRot = 0.707106709,0,0.707106709,0
 	attRot0 = -8.55771e-09,-1.644394e-08,-0.1047945,0.9944939
@@ -7628,14 +7160,14 @@ PART
 		sharedBaseWidthTip = 0
 		sharedBaseOffsetRoot = 0.177083
 		sharedBaseOffsetTip = 0.177083
-		sharedBaseThicknessRoot = 0.414999992
-		sharedBaseThicknessTip = 0.18378678
+		sharedBaseThicknessRoot = 0.833583
+		sharedBaseThicknessTip = 0.416417
 		sharedEdgeTypeLeading = 2
 		sharedEdgeWidthLeadingRoot = 0.239999995
 		sharedEdgeWidthLeadingTip = 0.239999995
 		sharedEdgeTypeTrailing = 2
-		sharedEdgeWidthTrailingRoot = 1.86105
-		sharedEdgeWidthTrailingTip = 1.10777
+		sharedEdgeWidthTrailingRoot = 1.936616
+		sharedEdgeWidthTrailingTip = 1.148263
 		sharedMaterialST = 1
 		sharedColorSTOpacity = 0
 		sharedColorSTHue = 0.100000001
@@ -7779,9 +7311,9 @@ PART
 	part = B9.Aero.Wing.Procedural.TypeB_4173780006
 	partName = Part
 	persistentId = 2060092156
-	pos = -4.04,7.097339,5.453834
+	pos = -4.04,7.097339,5.250317
 	attPos = 0,0,0
-	attPos0 = 2.704817,-3.578237,-5.181011e-08
+	attPos0 = 2.704817,-2.563913,-5.181011e-08
 	rot = 0.687194,-0.1102048,0.03893187,0.7170102
 	attRot = 0.707106709,0,0.707106709,0
 	attRot0 = 0.1047945,0.9944939,8.55771e-09,-1.644394e-08
@@ -7860,14 +7392,14 @@ PART
 		sharedBaseWidthTip = 0
 		sharedBaseOffsetRoot = 0.177083
 		sharedBaseOffsetTip = 0.177083
-		sharedBaseThicknessRoot = 0.414999992
-		sharedBaseThicknessTip = 0.18378678
+		sharedBaseThicknessRoot = 0.833583
+		sharedBaseThicknessTip = 0.416417
 		sharedEdgeTypeLeading = 2
 		sharedEdgeWidthLeadingRoot = 0.239999995
 		sharedEdgeWidthLeadingTip = 0.239999995
 		sharedEdgeTypeTrailing = 2
-		sharedEdgeWidthTrailingRoot = 1.86105
-		sharedEdgeWidthTrailingTip = 1.10777
+		sharedEdgeWidthTrailingRoot = 1.936616
+		sharedEdgeWidthTrailingTip = 1.148263
 		sharedMaterialST = 1
 		sharedColorSTOpacity = 0
 		sharedColorSTHue = 0.100000001
@@ -7944,470 +7476,6 @@ PART
 		maxdeflect = 20
 		isFlap = True
 		isSpoiler = False
-		flapDeflectionLevel = 0
-		maxdeflectFlap = 40
-		isDynamicDeflection = False
-		dynamicControlStartSpeed = 200
-		exponent = 2
-		minControl = 0.100000001
-		massMultiplier = 1
-		massOverride = -3.40282347E+38
-		stagingEnabled = True
-		EVENTS
-		{
-		}
-		ACTIONS
-		{
-			ActivateSpoiler
-			{
-				actionGroup = Brakes
-			}
-			IncreaseDeflect
-			{
-				actionGroup = None
-			}
-			DecreaseDeflect
-			{
-				actionGroup = None
-			}
-		}
-		UPGRADESAPPLIED
-		{
-		}
-	}
-	MODULE
-	{
-		name = GeometryPartModule
-		isEnabled = True
-		stagingEnabled = True
-		EVENTS
-		{
-		}
-		ACTIONS
-		{
-		}
-		UPGRADESAPPLIED
-		{
-		}
-	}
-	MODULE
-	{
-		name = FARAeroPartModule
-		isEnabled = True
-		stagingEnabled = True
-		EVENTS
-		{
-		}
-		ACTIONS
-		{
-		}
-		UPGRADESAPPLIED
-		{
-		}
-	}
-}
-PART
-{
-	part = B9.Aero.Wing.Procedural.TypeB_4173780007
-	partName = Part
-	persistentId = 3232012048
-	pos = 10.2,7.695859,3.886937
-	attPos = 0,0,0
-	attPos0 = 4.022033,-2.368464,4.425818e-07
-	rot = -0.6743697,-0.1720645,0.1037889,-0.710526
-	attRot = 0.707106709,0,0.707106709,0
-	attRot0 = -1.638747e-08,-2.624294e-08,-0.194542,0.9808942
-	mir = 1,1,1
-	symMethod = Mirror
-	autostrutMode = Grandparent
-	rigidAttachment = True
-	istg = -1
-	resPri = 0
-	dstg = 0
-	sidx = -1
-	sqor = -1
-	sepI = -1
-	attm = 1
-	sameVesselCollision = False
-	modCost = 185
-	modMass = 0.240637869
-	modSize = 0,0,0
-	sym = B9.Aero.Wing.Procedural.TypeB_4173780008
-	srfN = srfAttach,B9.Aero.Wing.Procedural.TypeA_4100000004,section,0|0|0,0|1|0,0|0|0
-	EVENTS
-	{
-	}
-	ACTIONS
-	{
-		ToggleSameVesselInteraction
-		{
-			actionGroup = None
-		}
-		SetSameVesselInteraction
-		{
-			actionGroup = None
-		}
-		RemoveSameVesselInteraction
-		{
-			actionGroup = None
-		}
-		AutostrutOff
-		{
-			actionGroup = None
-		}
-		AutostrutRoot
-		{
-			actionGroup = None
-		}
-		AutostrutHeaviest
-		{
-			actionGroup = None
-		}
-		AutostrutGrandparent
-		{
-			actionGroup = None
-		}
-		ResourcesEnableFlow
-		{
-			actionGroup = None
-			active = False
-		}
-		ResourcesDisableFlow
-		{
-			actionGroup = None
-			active = False
-		}
-	}
-	PARTDATA
-	{
-	}
-	MODULE
-	{
-		name = WingProcedural
-		isEnabled = True
-		isAttached = True
-		isSetToDefaultValues = True
-		sharedBaseLength = 8.56494
-		sharedBaseWidthRoot = 0
-		sharedBaseWidthTip = 0
-		sharedBaseOffsetRoot = 0.365648
-		sharedBaseOffsetTip = 0.365648
-		sharedBaseThicknessRoot = 0.414999992
-		sharedBaseThicknessTip = 0.18378678
-		sharedEdgeTypeLeading = 2
-		sharedEdgeWidthLeadingRoot = 0.239999995
-		sharedEdgeWidthLeadingTip = 0.239999995
-		sharedEdgeTypeTrailing = 2
-		sharedEdgeWidthTrailingRoot = 0.504342
-		sharedEdgeWidthTrailingTip = 0.285314
-		sharedMaterialST = 1
-		sharedColorSTOpacity = 0
-		sharedColorSTHue = 0.100000001
-		sharedColorSTSaturation = 0.75
-		sharedColorSTBrightness = 0.600000024
-		sharedMaterialSB = 4
-		sharedColorSBOpacity = 0
-		sharedColorSBHue = 0.100000001
-		sharedColorSBSaturation = 0.75
-		sharedColorSBBrightness = 0.600000024
-		sharedMaterialET = 4
-		sharedColorETOpacity = 0
-		sharedColorETHue = 0.100000001
-		sharedColorETSaturation = 0.75
-		sharedColorETBrightness = 0.600000024
-		sharedMaterialEL = 4
-		sharedColorELOpacity = 0
-		sharedColorELHue = 0.100000001
-		sharedColorELSaturation = 0.75
-		sharedColorELBrightness = 0.600000024
-		sharedSweptAngleFront = 90
-		sharedSweptAngleBack = 90
-		sharedArmorRatio = 0
-		sweepMode = 0
-		sharedVariableSweep = False
-		sharedMaxSweepAngle = 45
-		sweepDriveJoint = False
-		sweepInvertFlaps = False
-		sweepFlapLevel = 0
-		aeroUIMass = 0
-		stockLiftCoefficient = 0
-		aeroIsLiftingSurface = True
-		aeroStatMeanAerodynamicChord = 0.86455684900283813
-		aeroStatSemispan = 8.3504467010498047
-		aeroStatMidChordSweep = 3.1458117216153121
-		aeroStatTaperRatio = 0.98470547211322268
-		fuelSelectedTankSetup = 0
-		stagingEnabled = True
-		mirrorTexturing = False
-		EVENTS
-		{
-		}
-		ACTIONS
-		{
-			SweepFlapMoreAction
-			{
-				actionGroup = None
-				active = False
-			}
-			SweepFlapLessAction
-			{
-				actionGroup = None
-				active = False
-			}
-			SweepFlapToggleAction
-			{
-				actionGroup = None
-				active = False
-			}
-		}
-		UPGRADESAPPLIED
-		{
-		}
-	}
-	MODULE
-	{
-		name = FARControllableSurface
-		isEnabled = True
-		pitchaxis = 0
-		yawaxis = 0
-		rollaxis = 0
-		pitchaxisDueToAoA = 0
-		brakeRudder = 0
-		maxdeflect = 20
-		isFlap = False
-		isSpoiler = True
-		flapDeflectionLevel = 0
-		maxdeflectFlap = 40
-		isDynamicDeflection = False
-		dynamicControlStartSpeed = 200
-		exponent = 2
-		minControl = 0.100000001
-		massMultiplier = 1
-		massOverride = -3.40282347E+38
-		stagingEnabled = True
-		EVENTS
-		{
-		}
-		ACTIONS
-		{
-			ActivateSpoiler
-			{
-				actionGroup = Brakes
-			}
-			IncreaseDeflect
-			{
-				actionGroup = None
-			}
-			DecreaseDeflect
-			{
-				actionGroup = None
-			}
-		}
-		UPGRADESAPPLIED
-		{
-		}
-	}
-	MODULE
-	{
-		name = GeometryPartModule
-		isEnabled = True
-		stagingEnabled = True
-		EVENTS
-		{
-		}
-		ACTIONS
-		{
-		}
-		UPGRADESAPPLIED
-		{
-		}
-	}
-	MODULE
-	{
-		name = FARAeroPartModule
-		isEnabled = True
-		stagingEnabled = True
-		EVENTS
-		{
-		}
-		ACTIONS
-		{
-		}
-		UPGRADESAPPLIED
-		{
-		}
-	}
-}
-PART
-{
-	part = B9.Aero.Wing.Procedural.TypeB_4173780008
-	partName = Part
-	persistentId = 2616240746
-	pos = -10.2,7.695859,3.886937
-	attPos = 0,0,0
-	attPos0 = 4.022033,-2.368464,-4.425818e-07
-	rot = 0.6743697,-0.1720645,0.1037889,0.710526
-	attRot = 0.707106709,0,0.707106709,0
-	attRot0 = 0.194542,0.9808942,1.638747e-08,-2.624294e-08
-	mir = 1,1,1
-	symMethod = Mirror
-	autostrutMode = Grandparent
-	rigidAttachment = True
-	istg = -1
-	resPri = 0
-	dstg = 0
-	sidx = -1
-	sqor = -1
-	sepI = -1
-	attm = 1
-	sameVesselCollision = False
-	modCost = 185
-	modMass = 0.240637869
-	modSize = 0,0,0
-	sym = B9.Aero.Wing.Procedural.TypeB_4173780007
-	srfN = srfAttach,B9.Aero.Wing.Procedural.TypeA_4100000005,section,0|0|0,0|1|0,0|0|0
-	EVENTS
-	{
-	}
-	ACTIONS
-	{
-		ToggleSameVesselInteraction
-		{
-			actionGroup = None
-		}
-		SetSameVesselInteraction
-		{
-			actionGroup = None
-		}
-		RemoveSameVesselInteraction
-		{
-			actionGroup = None
-		}
-		AutostrutOff
-		{
-			actionGroup = None
-		}
-		AutostrutRoot
-		{
-			actionGroup = None
-		}
-		AutostrutHeaviest
-		{
-			actionGroup = None
-		}
-		AutostrutGrandparent
-		{
-			actionGroup = None
-		}
-		ResourcesEnableFlow
-		{
-			actionGroup = None
-			active = False
-		}
-		ResourcesDisableFlow
-		{
-			actionGroup = None
-			active = False
-		}
-	}
-	PARTDATA
-	{
-	}
-	MODULE
-	{
-		name = WingProcedural
-		isEnabled = True
-		isAttached = True
-		isSetToDefaultValues = True
-		sharedBaseLength = 8.56494
-		sharedBaseWidthRoot = 0
-		sharedBaseWidthTip = 0
-		sharedBaseOffsetRoot = 0.365648
-		sharedBaseOffsetTip = 0.365648
-		sharedBaseThicknessRoot = 0.414999992
-		sharedBaseThicknessTip = 0.18378678
-		sharedEdgeTypeLeading = 2
-		sharedEdgeWidthLeadingRoot = 0.239999995
-		sharedEdgeWidthLeadingTip = 0.239999995
-		sharedEdgeTypeTrailing = 2
-		sharedEdgeWidthTrailingRoot = 0.504342
-		sharedEdgeWidthTrailingTip = 0.285314
-		sharedMaterialST = 1
-		sharedColorSTOpacity = 0
-		sharedColorSTHue = 0.100000001
-		sharedColorSTSaturation = 0.75
-		sharedColorSTBrightness = 0.600000024
-		sharedMaterialSB = 4
-		sharedColorSBOpacity = 0
-		sharedColorSBHue = 0.100000001
-		sharedColorSBSaturation = 0.75
-		sharedColorSBBrightness = 0.600000024
-		sharedMaterialET = 4
-		sharedColorETOpacity = 0
-		sharedColorETHue = 0.100000001
-		sharedColorETSaturation = 0.75
-		sharedColorETBrightness = 0.600000024
-		sharedMaterialEL = 4
-		sharedColorELOpacity = 0
-		sharedColorELHue = 0.100000001
-		sharedColorELSaturation = 0.75
-		sharedColorELBrightness = 0.600000024
-		sharedSweptAngleFront = 90
-		sharedSweptAngleBack = 90
-		sharedArmorRatio = 0
-		sweepMode = 0
-		sharedVariableSweep = False
-		sharedMaxSweepAngle = 45
-		sweepDriveJoint = False
-		sweepInvertFlaps = False
-		sweepFlapLevel = 0
-		aeroUIMass = 0
-		stockLiftCoefficient = 0
-		aeroIsLiftingSurface = True
-		aeroStatMeanAerodynamicChord = 0.86455684900283813
-		aeroStatSemispan = 8.3504467010498047
-		aeroStatMidChordSweep = 3.1458117216153121
-		aeroStatTaperRatio = 0.98470547211322268
-		fuelSelectedTankSetup = 0
-		stagingEnabled = True
-		mirrorTexturing = True
-		EVENTS
-		{
-		}
-		ACTIONS
-		{
-			SweepFlapMoreAction
-			{
-				actionGroup = None
-				active = False
-			}
-			SweepFlapLessAction
-			{
-				actionGroup = None
-				active = False
-			}
-			SweepFlapToggleAction
-			{
-				actionGroup = None
-				active = False
-			}
-		}
-		UPGRADESAPPLIED
-		{
-		}
-	}
-	MODULE
-	{
-		name = FARControllableSurface
-		isEnabled = True
-		pitchaxis = 0
-		yawaxis = 0
-		rollaxis = 0
-		pitchaxisDueToAoA = 0
-		brakeRudder = 0
-		maxdeflect = 20
-		isFlap = False
-		isSpoiler = True
 		flapDeflectionLevel = 0
 		maxdeflectFlap = 40
 		isDynamicDeflection = False
