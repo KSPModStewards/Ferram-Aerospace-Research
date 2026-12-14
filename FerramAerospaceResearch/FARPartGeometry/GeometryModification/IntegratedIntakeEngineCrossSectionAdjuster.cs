@@ -49,10 +49,16 @@ namespace FerramAerospaceResearch.FARPartGeometry.GeometryModification
 {
     internal class IntegratedIntakeEngineCrossSectionAdjuster : ICrossSectionAdjuster
     {
-        private const double INTAKE_AREA_SCALAR = 100;
 
         private Vector3 vehicleBasisForwardVector;
-        private double intakeArea;
+        //the axis as a direction with FARDebugValues.modelFixes (the matrices carry the model's scale: an intake scaled
+        //0.5 along its axis gave half a vector, never past the 0.9 the axis test asks, and took no area off); read
+        //where it is used, the option as it is then
+        private Vector3 Direction => FARDebugValues.modelFixes ? vehicleBasisForwardVector.normalized : vehicleBasisForwardVector;
+        //the stock module's area and AJE's capture area (IntakeCrossSectionAdjuster.CaptureArea): the one
+        //FARDebugValues.airBreathingFlow picks where it is used
+        private double stockIntakeArea, captureIntakeArea;
+        private double intakeArea => FARDebugValues.airBreathingFlow ? captureIntakeArea : stockIntakeArea;
         private int sign = 1;
 
         private Matrix4x4 thisToVesselMatrix;
@@ -66,6 +72,12 @@ namespace FerramAerospaceResearch.FARPartGeometry.GeometryModification
         {
         }
 
+        /// <summary>The way the intake faces (and the engine pushes), in the vessel's frame: its exhaust leaves the other way</summary>
+        public Vector3 ForwardVector => Direction;
+
+        /// <summary>A point on the engine's axis (its intake transform), in the vessel's frame</summary>
+        public Vector3 AxisPoint => thisToVesselMatrix.GetColumn(3);
+
         public Part GetPart()
         {
             return part;
@@ -78,7 +90,7 @@ namespace FerramAerospaceResearch.FARPartGeometry.GeometryModification
 
         public double AreaRemovedFromCrossSection(Vector3 vehicleAxis)
         {
-            double dot = Vector3.Dot(vehicleAxis, vehicleBasisForwardVector);
+            double dot = Vector3.Dot(vehicleAxis, Direction);
             if (dot > 0.9)
                 return intakeArea;
             return 0;
@@ -171,9 +183,12 @@ namespace FerramAerospaceResearch.FARPartGeometry.GeometryModification
             thisToVesselMatrix = worldToVesselMatrix * intakeTrans.localToWorldMatrix;
 
             vehicleBasisForwardVector = Vector3.forward;
+            //a direction: the matrices carry the model's scale (an intake scaled 0.5 along its axis gave half a vector,
+            //never past the 0.9 the axis test asks, and took no area off)
             vehicleBasisForwardVector = thisToVesselMatrix.MultiplyVector(vehicleBasisForwardVector);
 
-            intakeArea = INTAKE_AREA_SCALAR * intake.area;
+            stockIntakeArea = IntakeCrossSectionAdjuster.INTAKE_AREA_SCALAR * intake.area;
+            captureIntakeArea = IntakeCrossSectionAdjuster.CaptureArea(intake);
 
             FARLogger.Info("Integrated cross-section adjuster");
         }
