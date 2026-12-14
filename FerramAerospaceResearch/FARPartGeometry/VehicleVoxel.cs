@@ -92,6 +92,27 @@ namespace FerramAerospaceResearch.FARPartGeometry
 
         public double ElementSize { get; private set; }
 
+        // each part's mesh area and that area by |nx| + |ny| + |nz| of its faces' normals in the voxel axes, summed over its
+        // meshes as they are voxelized: [0] the area, [1] the axis-weighted area
+        private readonly Dictionary<Part, double[]> partSurfaceSums = new Dictionary<Part, double[]>();
+
+        /// <summary>
+        ///     How much a part's exposed voxel faces overstate its surface: a face of area A with unit normal n shows A (|nx| +
+        ///     |ny| + |nz|) of voxel faces, its staircase (A on the grid's axes, 4/pi of it round a body of revolution along
+        ///     one, up to sqrt 3). The part's mesh's area-weighted mean of that, 1 when the part has no mesh voxelized.
+        /// </summary>
+        public double SurfaceStaircaseFactor(Part part)
+        {
+            if (part is null)
+                return 1;
+            lock (partSurfaceSums)
+            {
+                if (!partSurfaceSums.TryGetValue(part, out double[] sums) || !(sums[0] > 0))
+                    return 1;
+                return (sums[1] / sums[0]).Clamp(1, 1.7320508075688772);
+            }
+        }
+
         public Vector3d LocalLowerRightCorner { get; private set; }
         public Bounds Bounds { get; private set; }
 
@@ -440,7 +461,8 @@ namespace FerramAerospaceResearch.FARPartGeometry
             out int frontIndex,
             out int backIndex,
             out double sectionThickness,
-            out double maxCrossSectionArea
+            out double maxCrossSectionArea,
+            Func<Part, bool> excludeFromShape = null
         )
         {
             //TODO: Look into setting better limits for iterating over sweep plane to improve off-axis performance
@@ -464,6 +486,15 @@ namespace FerramAerospaceResearch.FARPartGeometry
                                                                 orientationVector),
                                                             Vector3.one);
             Matrix4x4 vesselToSectionNormal = sectionNormalToVesselCoords.inverse;
+
+            //the body's outline each section (the parts not excludeFromShape: the wings), for the crossflow's Newtonian
+            //widths; its frame's in-plane axes in vessel coordinates, the same for every section
+            var shape = new SectionShape(excludeFromShape,
+                                         (int)Math.Ceiling(Math.Sqrt((double)xCellLength * xCellLength +
+                                                                     (double)yCellLength * yCellLength +
+                                                                     (double)zCellLength * zCellLength)) + 1);
+            Vector3d sectionXAxis = sectionNormalToVesselCoords.MultiplyVector(Vector3.right);
+            Vector3d sectionYAxis = sectionNormalToVesselCoords.MultiplyVector(Vector3.up);
 
             //Code has multiple optimizations to take advantage of the limited range of values that are included.  They are listed below
             //(int)Math.Ceiling(x) -> (int)(x + 1)      for x > 0
@@ -507,6 +538,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
                     Dictionary<Part, VoxelCrossSection.SideAreaValues> partSideAreas =
                         crossSections[m].partSideAreaValues;
                     partSideAreas.Clear();
+                    shape.Reset();
 
                     //Overall ones iterate over the actual voxel indices (to make use of the equation of the plane) but are used to get chunk indices
                     for (int iOverall = 0; iOverall < xCellLength; iOverall += 8)
@@ -585,6 +617,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
                                         i_xx += location.x * location.x * size;
                                         i_xy += location.x * location.y * size;
                                         i_yy += location.y * location.y * size;
+                                        shape.Add(pair.part, location, size);
                                     }
                                 }
                             }
@@ -660,6 +693,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
                                         i_xx += location.x * location.x * size;
                                         i_xy += location.x * location.y * size;
                                         i_yy += location.y * location.y * size;
+                                        shape.Add(pair.part, location, size);
                                     }
                                 }
                             }
@@ -721,6 +755,10 @@ namespace FerramAerospaceResearch.FARPartGeometry
                     principalAxis = sectionNormalToVesselCoords.MultiplyVector(principalAxis);
 
                     crossSections[m].centroid = centroid * ElementSize + LocalLowerRightCorner;
+                    crossSections[m].bodyCentroid = shape.Cells > 0
+                                                        ? (Vector3d)sectionNormalToVesselCoords.MultiplyVector((Vector3)shape.MeanLocation) *
+                                                          ElementSize + LocalLowerRightCorner
+                                                        : crossSections[m].centroid;
 
                     if (double.IsNaN(areaCount))
                         ThreadSafeDebugLogger.Error("FAR VOXEL ERROR: areacount is NaN at section " + m);
@@ -728,6 +766,12 @@ namespace FerramAerospaceResearch.FARPartGeometry
                     crossSections[m].area = areaCount * elementArea;
                     crossSections[m].flatnessRatio = flatnessRatio;
                     crossSections[m].flatNormalVector = principalAxis;
+                    shape.Finish(ElementSize, elementArea, out crossSections[m].newtonWidthXLo,
+                                 out crossSections[m].newtonWidthXHi, out crossSections[m].newtonWidthYLo,
+                                 out crossSections[m].newtonWidthYHi, out crossSections[m].newtonBreadthX,
+                                 out crossSections[m].newtonBreadthY, out crossSections[m].bodyArea);
+                    crossSections[m].sectionXAxis = sectionXAxis;
+                    crossSections[m].sectionYAxis = sectionYAxis;
 
                     plane.w += wInc;
                 }
@@ -766,6 +810,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
                     Dictionary<Part, VoxelCrossSection.SideAreaValues> partSideAreas =
                         crossSections[m].partSideAreaValues;
                     partSideAreas.Clear();
+                    shape.Reset();
 
                     for (int jOverall = 0; jOverall < yCellLength; jOverall += 8)
                         for (int kOverall = 0; kOverall < zCellLength; kOverall += 8)
@@ -839,6 +884,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
                                         i_xx += location.x * location.x * size;
                                         i_xy += location.x * location.y * size;
                                         i_yy += location.y * location.y * size;
+                                        shape.Add(pair.part, location, size);
                                     }
                                 }
                             }
@@ -915,6 +961,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
                                         i_xx += location.x * location.x * size;
                                         i_xy += location.x * location.y * size;
                                         i_yy += location.y * location.y * size;
+                                        shape.Add(pair.part, location, size);
                                     }
                                 }
                             }
@@ -976,6 +1023,10 @@ namespace FerramAerospaceResearch.FARPartGeometry
                     principalAxis = sectionNormalToVesselCoords.MultiplyVector(principalAxis);
 
                     crossSections[m].centroid = centroid * ElementSize + LocalLowerRightCorner;
+                    crossSections[m].bodyCentroid = shape.Cells > 0
+                                                        ? (Vector3d)sectionNormalToVesselCoords.MultiplyVector((Vector3)shape.MeanLocation) *
+                                                          ElementSize + LocalLowerRightCorner
+                                                        : crossSections[m].centroid;
 
                     if (double.IsNaN(areaCount))
                         ThreadSafeDebugLogger.Error("FAR VOXEL ERROR: areacount is NaN at section " + m);
@@ -983,6 +1034,12 @@ namespace FerramAerospaceResearch.FARPartGeometry
                     crossSections[m].area = areaCount * elementArea;
                     crossSections[m].flatnessRatio = flatnessRatio;
                     crossSections[m].flatNormalVector = principalAxis;
+                    shape.Finish(ElementSize, elementArea, out crossSections[m].newtonWidthXLo,
+                                 out crossSections[m].newtonWidthXHi, out crossSections[m].newtonWidthYLo,
+                                 out crossSections[m].newtonWidthYHi, out crossSections[m].newtonBreadthX,
+                                 out crossSections[m].newtonBreadthY, out crossSections[m].bodyArea);
+                    crossSections[m].sectionXAxis = sectionXAxis;
+                    crossSections[m].sectionYAxis = sectionYAxis;
 
                     plane.w += wInc;
                 }
@@ -1022,6 +1079,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
                     Dictionary<Part, VoxelCrossSection.SideAreaValues> partSideAreas =
                         crossSections[m].partSideAreaValues;
                     partSideAreas.Clear();
+                    shape.Reset();
 
                     //Overall ones iterate over the actual voxel indices (to make use of the equation of the plane) but are used to get chunk indices
                     for (int iOverall = 0; iOverall < xCellLength; iOverall += 8)
@@ -1100,6 +1158,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
                                         i_xx += location.x * location.x * size;
                                         i_xy += location.x * location.y * size;
                                         i_yy += location.y * location.y * size;
+                                        shape.Add(pair.part, location, size);
                                     }
                                 }
                             }
@@ -1176,6 +1235,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
                                         i_xx += location.x * location.x * size;
                                         i_xy += location.x * location.y * size;
                                         i_yy += location.y * location.y * size;
+                                        shape.Add(pair.part, location, size);
                                     }
                                 }
                             }
@@ -1237,6 +1297,10 @@ namespace FerramAerospaceResearch.FARPartGeometry
                     principalAxis = sectionNormalToVesselCoords.MultiplyVector(principalAxis);
 
                     crossSections[m].centroid = centroid * ElementSize + LocalLowerRightCorner;
+                    crossSections[m].bodyCentroid = shape.Cells > 0
+                                                        ? (Vector3d)sectionNormalToVesselCoords.MultiplyVector((Vector3)shape.MeanLocation) *
+                                                          ElementSize + LocalLowerRightCorner
+                                                        : crossSections[m].centroid;
 
                     if (double.IsNaN(areaCount))
                         ThreadSafeDebugLogger.Error("FAR VOXEL ERROR: areacount is NaN at section " + m);
@@ -1244,6 +1308,12 @@ namespace FerramAerospaceResearch.FARPartGeometry
                     crossSections[m].area = areaCount * elementArea;
                     crossSections[m].flatnessRatio = flatnessRatio;
                     crossSections[m].flatNormalVector = principalAxis;
+                    shape.Finish(ElementSize, elementArea, out crossSections[m].newtonWidthXLo,
+                                 out crossSections[m].newtonWidthXHi, out crossSections[m].newtonWidthYLo,
+                                 out crossSections[m].newtonWidthYHi, out crossSections[m].newtonBreadthX,
+                                 out crossSections[m].newtonBreadthY, out crossSections[m].bodyArea);
+                    crossSections[m].sectionXAxis = sectionXAxis;
+                    crossSections[m].sectionYAxis = sectionYAxis;
 
                     plane.w += wInc;
                 }
@@ -1731,6 +1801,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
 
         private void UpdateFromMesh(GeometryMesh mesh, Part part)
         {
+            double area = 0, axisArea = 0;
             for (int a = 0; a < mesh.triangles.Length; a += 3)
             {
                 Vector3 vert1 = mesh.vertices[mesh.triangles[a]];
@@ -1738,6 +1809,21 @@ namespace FerramAerospaceResearch.FARPartGeometry
                 Vector3 vert3 = mesh.vertices[mesh.triangles[a + 2]];
 
                 CalculateVoxelShellForTriangle(vert1, vert2, vert3, part, mesh.invertXYZ);
+
+                // twice the triangle's area, as a vector along its normal: its length and the sum of its components' sizes
+                Vector3 n = Vector3.Cross(vert2 - vert1, vert3 - vert1);
+                area += n.magnitude;
+                axisArea += Math.Abs(n.x) + Math.Abs(n.y) + Math.Abs(n.z);
+            }
+
+            if (part is null || !(area > 0))
+                return;
+            lock (partSurfaceSums)
+            {
+                if (!partSurfaceSums.TryGetValue(part, out double[] sums))
+                    partSurfaceSums[part] = sums = new double[2];
+                sums[0] += area;
+                sums[1] += axisArea;
             }
         }
 
