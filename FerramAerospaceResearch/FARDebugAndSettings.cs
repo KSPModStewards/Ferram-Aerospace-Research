@@ -1142,10 +1142,11 @@ namespace FerramAerospaceResearch
 
         // on: bug fixes: the intakes' and engines' axes normalized (the matrices carry a part's scale), a reverse-tapered
         // panel's Oswald efficiency (taper inverted), the shock angle's clamp kept (ShockWaveCalculation), the whole
-        // wing's end chords measured 1 % in from its ends and its mirror wing not taken as a panel between its roots;
+        // wing's end chords measured 1 % in from its ends and its mirror wing not taken as a panel between its roots, a
+        // control surface's potential torque at its own lift's centre (GetPotentialTorque);
         // off: as before. Set in the model options window; on by default (recommended)
         [ModelOption("Fixes to the old model's bugs",
-                     "Intake and engine axes as directions (a scaled part's took no area off), a reverse-tapered panel's efficiency, the shock angle's clamp, whole-wing chords measured inside the ends and the mirror wing not between the roots.",
+                     "Intake and engine axes as directions (a scaled part's took no area off), a reverse-tapered panel's efficiency, the shock angle's clamp, whole-wing chords measured inside the ends and the mirror wing not between the roots, control surfaces' torque for SAS and autopilots at a steady point.",
                      "The old behavior, bugs and all.",
                      Group = typeof(RecommendedOptions), Order = 180,
                      ChangedIn = typeof(FARWingInteraction), Changed = nameof(FARWingInteraction.InvalidateWingGroups))]

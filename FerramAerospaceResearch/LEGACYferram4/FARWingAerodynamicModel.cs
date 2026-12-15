@@ -163,6 +163,15 @@ namespace ferram4
         private double refAreaChildren;
 
         public Vector3d AerodynamicCenter = Vector3d.zero;
+
+        /// <summary>
+        ///     Where the lift of the surface's own angle of attack acts: the aerodynamic centre without the shifts weighted
+        ///     by the present lift (the flap interaction's and the stall's). A control surface's potential torque puts its
+        ///     deflection's lift here (FARControllableSurface.GetPotentialTorque): at the present centre a rudder near
+        ///     zero lift moved it by up to a chord with the sideslip, its yaw torque 40 % with it
+        /// </summary>
+        public Vector3d OwnLiftCenter = Vector3d.zero;
+
         private Vector3d CurWingCentroid = Vector3d.zero;
         private Vector3d ParallelInPlane = Vector3d.zero;
         private Vector3d perp = Vector3d.zero;
@@ -1499,6 +1508,7 @@ namespace ferram4
 
             // Calculate the adjusted AC position (uses ParallelInPlane)
             _scratch.AerodynamicCenter = CalculateAerodynamicCenter(MachNumber, AoA, _scratch.CurWingCentroid);
+            _scratch.OwnLiftCenter = _scratch.AerodynamicCenter;
 
             //Throw AoA into lifting line theory and adjust for part exposure and compressibility effects
 
@@ -1580,7 +1590,7 @@ namespace ferram4
                                         MidChordSweepSideways +
                                         "\n\r at " +
                                         (part.partInfo != null ? part.partInfo.name : "?"));
-                force = _scratch.AerodynamicCenter = Vector3d.zero;
+                force = _scratch.AerodynamicCenter = _scratch.OwnLiftCenter = Vector3d.zero;
             }
 
             bool sweep = !snapshot && SweepGeom.HasValue;
@@ -1606,6 +1616,7 @@ namespace ferram4
             e = _scratch.e;
             rawAoAmax = _scratch.rawAoAmax;
             AerodynamicCenter = _scratch.AerodynamicCenter;
+            OwnLiftCenter = _scratch.OwnLiftCenter;
             liftDirection = _scratch.liftDirection;
 
             return force;
@@ -2047,6 +2058,12 @@ namespace ferram4
                                                SupersonicWaveDrag(MachNumber, beta, TanSweepLE);
                 _scratch.Cd += _scratch.zeroLiftCdIncrement;
             }
+
+            //the own angle's lift: the centre above, with linear flap lift moved forward as AoALiftShift moves it when it
+            //is all of the lift (no ratio of the present lift, which a surface near zero lift makes wander)
+            _scratch.OwnLiftCenter = _scratch.AerodynamicCenter;
+            if (MachNumber <= 1 && !double.IsNaN(ACshiftAoA))
+                _scratch.OwnLiftCenter += ACshiftAoA * _scratch.ParallelInPlane;
 
             _scratch.AerodynamicCenter += ACShiftVec;
 

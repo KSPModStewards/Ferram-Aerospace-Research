@@ -525,7 +525,9 @@ namespace ferram4
             //get an actual lift vector out of it
             maxLiftVec *= (float)(vessel.dynamicPressurekPa * S);
 
-            Vector3 relPosVector = AerodynamicCenter - vessel.CoM;
+            //the deflection's lift where the surface's own angle's acts (FARDebugValues.modelFixes; off the present
+            //centre, as before, which wanders with the lift's ratios on a surface near zero lift)
+            Vector3 relPosVector = (FARDebugValues.modelFixes ? OwnLiftCenter : AerodynamicCenter) - vessel.CoM;
 
             var maxMomentVector = Vector3.Cross(relPosVector, maxLiftVec);
 
