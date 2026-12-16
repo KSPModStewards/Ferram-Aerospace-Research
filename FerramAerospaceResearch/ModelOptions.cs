@@ -58,9 +58,6 @@ namespace FerramAerospaceResearch
         /// <summary>The model whose tab it is drawn in (with its group); aerodynamics by default</summary>
         public FarModel Model { get; set; }
 
-        /// <summary>Its place in its group, low first (then by name)</summary>
-        public int Order { get; set; }
-
         /// <summary>
         ///     A static method without parameters called after the option is switched in the window, before
         ///     FARDebugValues.ModelChanged: a method of ChangedIn, else of the declaring type
@@ -477,7 +474,7 @@ namespace FerramAerospaceResearch
                 o.GroupState.Open = true;
         }
 
-        /// <summary>The options in the window's order: by group, then ungrouped, each by Order then name</summary>
+        /// <summary>The options in the window's order: by group, then ungrouped, each by title then name</summary>
         public static IReadOnlyList<ModelOption> All
         {
             get
@@ -812,7 +809,7 @@ namespace FerramAerospaceResearch
             List<ModelOption> ordered = found.OrderBy(o => o.Group == null)
                                              .ThenBy(o => o.GroupInfo?.Order ?? 0)
                                              .ThenBy(o => o.Group?.FullName ?? "", StringComparer.Ordinal)
-                                             .ThenBy(o => o.Attribute.Order)
+                                             .ThenBy(o => o.Attribute.Title, StringComparer.OrdinalIgnoreCase)
                                              .ThenBy(o => o.Name, StringComparer.Ordinal)
                                              .ToList();
             List<ModelOptionGroup> used = ordered.Select(o => o.GroupState).Where(g => g != null).Distinct().ToList();
