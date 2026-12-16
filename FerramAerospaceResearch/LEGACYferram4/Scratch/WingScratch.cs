@@ -111,6 +111,9 @@ namespace ferram4
         // Aerodynamic centre (instance field is read by other parts after the call)
         public Vector3d AerodynamicCenter;
 
+        // Where the lift of the surface's own angle acts (FARWingAerodynamicModel.OwnLiftCenter)
+        public Vector3d OwnLiftCenter;
+
         // Working wing centroid in world space
         public Vector3d CurWingCentroid;
 

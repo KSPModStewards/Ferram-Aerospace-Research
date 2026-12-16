@@ -184,6 +184,15 @@ namespace ferram4
         private double refAreaChildren;
 
         public Vector3d AerodynamicCenter = Vector3d.zero;
+
+        /// <summary>
+        ///     Where the lift of the surface's own angle of attack acts: the aerodynamic centre without the shifts weighted
+        ///     by the present lift (the flap interaction's and the stall's). A control surface's potential torque puts its
+        ///     deflection's lift here (FARControllableSurface.GetPotentialTorque): at the present centre a rudder near
+        ///     zero lift moved it by up to a chord with the sideslip, its yaw torque 40 % with it
+        /// </summary>
+        public Vector3d OwnLiftCenter = Vector3d.zero;
+
         private Vector3d CurWingCentroid = Vector3d.zero;
         private Vector3d ParallelInPlane = Vector3d.zero;
         private Vector3d perp = Vector3d.zero;
@@ -230,6 +239,9 @@ namespace ferram4
 
         protected double NUFAR_areaExposedFactor;
         protected double NUFAR_totalExposedAreaFactor;
+        // the less exposed face's area for the shielding: with FARDebugValues.wingSharedVoxels the voxels it shares with
+        // parts on it that own them counted too (FARAeroPartModule.WingClaimedAreas), else NUFAR_areaExposedFactor
+        protected double NUFAR_shieldExposedFactor;
 
         /// <summary>
         ///     The share of the panel's two faces the air reaches, from the voxels: its exposed top and bottom over twice its
@@ -343,6 +355,7 @@ namespace ferram4
         {
             NUFAR_areaExposedFactor = 0;
             NUFAR_totalExposedAreaFactor = 0;
+            NUFAR_shieldExposedFactor = 0;
         }
 
         public void NUFAR_CalculateExposedAreaFactor()
@@ -351,6 +364,10 @@ namespace ferram4
 
             NUFAR_areaExposedFactor = Math.Min(a.ProjectedAreas.kN, a.ProjectedAreas.kP);
             NUFAR_totalExposedAreaFactor = Math.Max(a.ProjectedAreas.kN, a.ProjectedAreas.kP);
+            FARAeroPartModule.ProjectedArea claimed = a.WingClaimedAreas;
+            NUFAR_shieldExposedFactor = FARDebugValues.wingSharedVoxels
+                                            ? Math.Min(a.ProjectedAreas.kN + claimed.kN, a.ProjectedAreas.kP + claimed.kP)
+                                            : NUFAR_areaExposedFactor;
         }
 
         public void NUFAR_SetExposedAreaFactor()
@@ -359,6 +376,7 @@ namespace ferram4
             double counterpartsCount = 1;
             double sum = NUFAR_areaExposedFactor;
             double totalExposedSum = NUFAR_totalExposedAreaFactor;
+            double shieldSum = NUFAR_shieldExposedFactor;
 
             foreach (Part p in counterparts)
             {
@@ -371,14 +389,17 @@ namespace ferram4
                 ++counterpartsCount;
                 sum += model.NUFAR_areaExposedFactor;
                 totalExposedSum += model.NUFAR_totalExposedAreaFactor;
+                shieldSum += model.NUFAR_shieldExposedFactor;
             }
 
             double tmp = 1 / counterpartsCount;
             sum *= tmp;
             totalExposedSum *= tmp;
+            shieldSum *= tmp;
 
             NUFAR_areaExposedFactor = sum;
             NUFAR_totalExposedAreaFactor = totalExposedSum;
+            NUFAR_shieldExposedFactor = shieldSum;
 
             foreach (Part p in counterparts)
             {
@@ -390,12 +411,13 @@ namespace ferram4
 
                 model.NUFAR_areaExposedFactor = sum;
                 model.NUFAR_totalExposedAreaFactor = totalExposedSum;
+                model.NUFAR_shieldExposedFactor = shieldSum;
             }
         }
 
         public void NUFAR_UpdateShieldingStateFromAreaFactor()
         {
-            isShielded = NUFAR_areaExposedFactor < 0.1 * S;
+            isShielded = NUFAR_shieldExposedFactor < 0.1 * S;
             double faces = NUFAR_areaExposedFactor + NUFAR_totalExposedAreaFactor;
             WettedFraction = faces > 0 && S > 0 ? Math.Min(faces / (2 * S), 1) : 1;
             FARWingInteraction.InvalidateWingGroups(part);
@@ -405,7 +427,7 @@ namespace ferram4
         ///     Whether the voxels find this panel covered by other parts: shielded, for a control surface at rest (a
         ///     deflected one comes out of the cover, see FARControllableSurface.CheckShielded). Changes only with the voxels
         /// </summary>
-        internal bool ShieldedAtRest => NUFAR_areaExposedFactor < 0.1 * S;
+        internal bool ShieldedAtRest => NUFAR_shieldExposedFactor < 0.1 * S;
 
         public double GetStall()
         {
@@ -1632,6 +1654,7 @@ namespace ferram4
 
             // Calculate the adjusted AC position (uses ParallelInPlane)
             _scratch.AerodynamicCenter = CalculateAerodynamicCenter(MachNumber, AoA, _scratch.CurWingCentroid);
+            _scratch.OwnLiftCenter = _scratch.AerodynamicCenter;
 
             //Throw AoA into lifting line theory and adjust for part exposure and compressibility effects
 
@@ -1715,7 +1738,7 @@ namespace ferram4
                                         MidChordSweepSideways +
                                         "\n\r at " +
                                         (part.partInfo != null ? part.partInfo.name : "?"));
-                force = _scratch.AerodynamicCenter = Vector3d.zero;
+                force = _scratch.AerodynamicCenter = _scratch.OwnLiftCenter = Vector3d.zero;
             }
 
             bool sweep = !snapshot && SweepGeom.HasValue;
@@ -1742,6 +1765,7 @@ namespace ferram4
             e = _scratch.e;
             rawAoAmax = _scratch.rawAoAmax;
             AerodynamicCenter = _scratch.AerodynamicCenter;
+            OwnLiftCenter = _scratch.OwnLiftCenter;
             liftDirection = _scratch.liftDirection;
 
             return force;
@@ -2280,6 +2304,12 @@ namespace ferram4
                                                SupersonicWaveDrag(MachNumber, beta, TanSweepLE);
                 _scratch.Cd += _scratch.zeroLiftCdIncrement;
             }
+
+            //the own angle's lift: the centre above, with linear flap lift moved forward as AoALiftShift moves it when it
+            //is all of the lift (no ratio of the present lift, which a surface near zero lift makes wander)
+            _scratch.OwnLiftCenter = _scratch.AerodynamicCenter;
+            if (MachNumber <= 1 && !double.IsNaN(ACshiftAoA))
+                _scratch.OwnLiftCenter += ACshiftAoA * _scratch.ParallelInPlane;
 
             _scratch.AerodynamicCenter += ACShiftVec;
 

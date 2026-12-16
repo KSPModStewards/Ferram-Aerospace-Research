@@ -375,6 +375,25 @@ namespace FerramAerospaceResearch.FARAeroComponents
         }
 
 
+        /// <summary>
+        ///     The exposed faces of the voxels this wing panel shares with other parts that own them (a hinge on it), in the
+        ///     part's frame: counted for its shielding (FARWingAerodynamicModel, FARDebugValues.wingSharedVoxels) only
+        /// </summary>
+        public ProjectedArea WingClaimedAreas { get; private set; }
+
+        public void SetWingClaimedArea(ProjectedArea areas, Matrix4x4 vesselToWorldMatrix)
+        {
+            var transformed = new ProjectedArea();
+            if (!part)
+                return;
+            Matrix4x4 transformMatrix = part.partTransform.worldToLocalMatrix * vesselToWorldMatrix;
+            for (int i = 0; i < 6; i++)
+                IncrementAreas(ref transformed, (float)areas[i] * ProjectedArea.FaceDirections[i], transformMatrix);
+            transformed.totalArea = transformed.iN + transformed.iP + transformed.jN + transformed.jP + transformed.kN +
+                                    transformed.kP;
+            WingClaimedAreas = transformed;
+        }
+
         public void SetProjectedArea(ProjectedArea areas, Matrix4x4 vesselToWorldMatrix)
         {
             var transformedArea = new ProjectedArea();

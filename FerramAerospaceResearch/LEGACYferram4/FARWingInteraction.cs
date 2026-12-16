@@ -2023,6 +2023,10 @@ namespace ferram4
                         continue;
                     if (FrameOf(p) != g.Frame)
                         continue;
+                    // a wing of control surfaces (an all-moving tail of several) is of those on no wing: one on a wing is
+                    // that wing's (GroupForAR), and no link from a canard beside its edge to the wing's elevons
+                    if (control && FARDebugValues.modelFixes && w.WingInteraction.FindHostWing() && AsWing(w.WingInteraction.hostWing))
+                        continue;
                     Panel c = MakePanel(w, g.Frame);
                     if (c != null)
                         (Shielded(w) ? bridges : candidates).Add(c);
@@ -2328,6 +2332,15 @@ namespace ferram4
                     }
                 return MergedLength(lo, hi) >= HingeShare * length;
             }
+
+            // a control surface only beside another on the wing (Joined, not hanging from it) is on the wing when it is no more
+            // than this many times the other's area: an aileron outboard of a flap; not an all-moving canard beside a
+            // leading-edge strip (the YMRV-19A Halcyon's, 2.3 times its strip's, which hangs from it)
+            private const double RideAreaRatio = 1.5;
+
+            /// <summary>Whether a control surface joined beside another on the wing is part of it (see RideAreaRatio)</summary>
+            private static bool RidesOn(Panel surface, Panel on) =>
+                !FARDebugValues.modelFixes || surface.Wing.S <= RideAreaRatio * on.Wing.S;
 
             /// <summary>
             ///     Whether a control surface hangs from a panel: they touch, along at least HingeShare of the surface's span
@@ -3330,7 +3343,7 @@ namespace ferram4
 
                 for (int i = 0; i < on.Count; i++)
                     for (int j = rest.Count - 1; j >= 0; j--)
-                        if (Hinged(rest[j], on[i]) || Joined(rest[j], on[i]))
+                        if (Hinged(rest[j], on[i]) || Joined(rest[j], on[i]) && RidesOn(rest[j], on[i]))
                         {
                             on.Add(rest[j]);
                             rest.RemoveAt(j);

@@ -249,7 +249,8 @@ namespace FerramAerospaceResearch.FARPartGeometry
                 }
 
                 if (!(m.part is null))
-                    partPriorities.Add(m.part, new VoxelOwnerRank(PartPriorityLevel(m), partPriorities.Count));
+                    partPriorities.Add(m.part, new VoxelOwnerRank(PartPriorityLevel(m), partPriorities.Count,
+                                                                  m.part.HasModuleImplementingFast<FARWingAerodynamicModel>()));
             }
 
             Vector3d size = max - min;
@@ -455,6 +456,22 @@ namespace FerramAerospaceResearch.FARPartGeometry
                     }
         }
 
+        // the exposed faces of the voxels each wing panel claims and a part that does not lift owns, by panel, from the
+        // last CrossSectionData (DetermineIfPartGetsForcesAndAreas, with FARDebugValues.wingSharedVoxels)
+        private readonly Dictionary<Part, VoxelCrossSection.SideAreaValues> wingClaimAreas =
+            new Dictionary<Part, VoxelCrossSection.SideAreaValues>(ObjectReferenceEqualityComparer<Part>.Default);
+
+        /// <summary>
+        ///     The exposed faces of the voxels each wing panel claims and another part owns, by panel, from the last
+        ///     CrossSectionData: a part on the panel that does not lift (a hinge, a pad, a light, a plate), thicker in the
+        ///     voxels it shares, which took them all. Not a wing panel or control surface overlapping it, which lifts there
+        ///     itself: an overlapped strip (the Concorde's and the Shuttle's fillers) stays shielded
+        /// </summary>
+        internal Dictionary<Part, VoxelCrossSection.SideAreaValues> WingClaimAreas => wingClaimAreas;
+
+        /// <summary>Whether a part's claims rank it a wing panel (a control surface too): VoxelOwnerRank.Wing</summary>
+        private bool Lifts(Part p) => partPriorities != null && partPriorities.TryGetValue(p, out VoxelOwnerRank rank) && rank.Wing;
+
         public void CrossSectionData(
             VoxelCrossSection[] crossSections,
             Vector3 orientationVector,
@@ -466,6 +483,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
         )
         {
             //TODO: Look into setting better limits for iterating over sweep plane to improve off-axis performance
+            wingClaimAreas.Clear();
 
             Vector4d plane = CalculateEquationOfSweepPlane(orientationVector, out double wInc);
 
@@ -1446,6 +1464,28 @@ namespace FerramAerospaceResearch.FARPartGeometry
             {
                 areas.crossSectionalAreaCount++;
                 partSideAreas[p] = areas;
+            }
+
+            // a wing panel's claim on this voxel, which a part on it that does not lift owns (a hinge): its exposed faces
+            // count for the panel's shielding only (WingClaimAreas; FARDebugValues.wingSharedVoxels)
+            Part wing = voxel.wing;
+            if (!(wing is null) && !ReferenceEquals(wing, p) && FARDebugValues.wingSharedVoxels && !Lifts(p))
+            {
+                if (!wingClaimAreas.TryGetValue(wing, out VoxelCrossSection.SideAreaValues w))
+                    wingClaimAreas[wing] = w = new VoxelCrossSection.SideAreaValues();
+                double face = ElementSize * ElementSize;
+                if ((filledPlanes & VoxelOrientationPlane.X_UP) == 0)
+                    w.iP += face;
+                if ((filledPlanes & VoxelOrientationPlane.X_DOWN) == 0)
+                    w.iN += face;
+                if ((filledPlanes & VoxelOrientationPlane.Y_UP) == 0)
+                    w.jP += face;
+                if ((filledPlanes & VoxelOrientationPlane.Y_DOWN) == 0)
+                    w.jN += face;
+                if ((filledPlanes & VoxelOrientationPlane.Z_UP) == 0)
+                    w.kP += face;
+                if ((filledPlanes & VoxelOrientationPlane.Z_DOWN) == 0)
+                    w.kN += face;
             }
 
             voxel.SetFilledSides(filledPlanes);
