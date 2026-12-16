@@ -51,6 +51,10 @@ namespace FerramAerospaceResearch.FARPartGeometry
         // the fill (0 to the pair's maximum) of the owner's deepest claim on the voxel (VoxelChunk.SetPart)
         public byte ownerLocation;
 
+        // a wing panel's claim on the voxel when another part owns it, and its fill (VoxelChunk.ClaimForWing)
+        public Part wing;
+        public byte wingLocation;
+
         public abstract void Clear();
 
         public abstract float GetSize();
