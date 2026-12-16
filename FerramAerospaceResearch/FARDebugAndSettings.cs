@@ -1143,10 +1143,11 @@ namespace FerramAerospaceResearch
         // on: bug fixes: the intakes' and engines' axes normalized (the matrices carry a part's scale), a reverse-tapered
         // panel's Oswald efficiency (taper inverted), the shock angle's clamp kept (ShockWaveCalculation), the whole
         // wing's end chords measured 1 % in from its ends and its mirror wing not taken as a panel between its roots, a
-        // control surface's potential torque at its own lift's centre (GetPotentialTorque);
+        // control surface's potential torque at its own lift's centre (GetPotentialTorque), a control surface only beside
+        // one on a wing no part of it when more than 1.5 times its area (WingGroup.RidesOn: an all-moving canard by a strip);
         // off: as before. Set in the model options window; on by default (recommended)
         [ModelOption("Fixes to the old model's bugs",
-                     "Intake and engine axes as directions (a scaled part's took no area off), a reverse-tapered panel's efficiency, the shock angle's clamp, whole-wing chords measured inside the ends and the mirror wing not between the roots, control surfaces' torque for SAS and autopilots at a steady point.",
+                     "Intake and engine axes as directions (a scaled part's took no area off), a reverse-tapered panel's efficiency, the shock angle's clamp, whole-wing chords measured inside the ends and the mirror wing not between the roots, control surfaces' torque for SAS and autopilots at a steady point, a canard beside a wing's edge strip not on that wing.",
                      "The old behavior, bugs and all.",
                      Group = typeof(RecommendedOptions), Order = 180,
                      ChangedIn = typeof(FARWingInteraction), Changed = nameof(FARWingInteraction.InvalidateWingGroups))]
@@ -1159,6 +1160,30 @@ namespace FerramAerospaceResearch
                      "A hinged control surface's added lift is scaled by its angle of attack again (old behavior: weak, and weaker trailing edge up).",
                      Group = typeof(RecommendedOptions), Order = 230, Changed = nameof(UpdateWingInteractions))]
         public static bool linearFlapLift = true;
+
+        // a wing panel's shielding counts the exposed faces of the voxels it shares with a part on it that owns them and
+        // does not lift (a hinge, a grip pad or a strip light, thicker in the voxel): VoxelChunk.ClaimForWing,
+        // VehicleVoxel.WingClaimAreas. A panel voxelizes a layer about a voxel deep, so such a part could take every voxel
+        // and leave it shielded (the YMRV-19A Halcyon's mid-wing deltas under their G-32W hinges). A wing panel or control
+        // surface overlapping it lifts there itself, and an overlapped strip stays shielded; the voxels' owners, and so
+        // the body's shape and drag, are as before. Off: only the voxels it owns, as before. Set in the model options
+        // window; on by default (recommended: no real craft in the suite changes)
+        [ModelOption("Wing panels under parts on them",
+                     "A wing panel is shielded only if covered: parts on it (a hinge, a pad, a light) sharing its voxels do not shield it. The body's shape is unchanged.",
+                     "A wing panel's exposure from the voxels it owns: a thicker part on it can take them all and shield it (old behavior).",
+                     Group = typeof(RecommendedOptions), Order = 240, Changed = nameof(RequestRevoxelize))]
+        public static bool wingSharedVoxels = true;
+
+        /// <summary>The editor's craft and the loaded vessels voxelized again: an option that changes the voxels changed</summary>
+        public static void RequestRevoxelize()
+        {
+            if (HighLogic.LoadedSceneIsEditor)
+                FARGUI.FAREditorGUI.EditorGUI.RequestUpdateVoxel();
+            if (HighLogic.LoadedSceneIsFlight && FlightGlobals.Vessels != null)
+                foreach (Vessel v in FlightGlobals.Vessels)
+                    if (v != null && v.loaded && v.GetComponent<FARAeroComponents.FARVesselAero>() is FARAeroComponents.FARVesselAero aero)
+                        aero.RequestUpdateVoxel(true);
+        }
 
         private static bool debugTools;
 

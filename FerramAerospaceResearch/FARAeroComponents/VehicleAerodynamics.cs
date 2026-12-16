@@ -44,6 +44,7 @@ Copyright 2022, Michael Ferrara, aka Ferram4
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using ferram4;
 using FerramAerospaceResearch.FARPartGeometry;
@@ -64,6 +65,11 @@ namespace FerramAerospaceResearch.FARAeroComponents
             new Dictionary<Part, PartTransformInfo>(ObjectReferenceEqualityComparer<Part>.Default);
 
         private readonly Dictionary<FARAeroPartModule, FARAeroPartModule.ProjectedArea> _moduleAndAreasDict =
+            new Dictionary<FARAeroPartModule, FARAeroPartModule.ProjectedArea>(ObjectReferenceEqualityComparer<
+                                                                                   FARAeroPartModule>.Default);
+
+        // the faces of the voxels each wing panel claims and other parts own (VehicleVoxel.WingClaimAreas), by its module
+        private readonly Dictionary<FARAeroPartModule, FARAeroPartModule.ProjectedArea> _wingClaimDict =
             new Dictionary<FARAeroPartModule, FARAeroPartModule.ProjectedArea>(ObjectReferenceEqualityComparer<
                                                                                    FARAeroPartModule>.Default);
 
@@ -119,6 +125,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
 
         private List<FARAeroPartModule> _currentUnusedAeroModules = new List<FARAeroPartModule>();
         private List<FARAeroPartModule> _newUnusedAeroModules = new List<FARAeroPartModule>();
+        // wing panels with no voxel of their own at the last update (LEGACY_UpdateWingAerodynamicModels)
+        private readonly List<FARWingAerodynamicModel> _orphanWingModels = new List<FARWingAerodynamicModel>();
 
         private List<FARAeroSection> _currentAeroSections = new List<FARAeroSection>();
         private List<FARAeroSection> _newAeroSections = new List<FARAeroSection>();
@@ -292,12 +300,27 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 }
             }
 
-            foreach (FARWingAerodynamicModel w in _legacyWingModels)
+            // with FARDebugValues.modelFixes the panels with no voxel of their own (a hinge on one took them all) measured
+            // too, on no faces of their own (their projected areas cleared, see CalculateVesselAeroProperties) and those
+            // they share (wingSharedVoxels): left as they were, they kept the last voxelization's exposure, and their
+            // mirror images averaged it in. Not in the list returned: no voxel, no part in the body's sections
+            _orphanWingModels.Clear();
+            if (FARDebugValues.modelFixes && _currentUnusedAeroModules != null)
+                foreach (FARAeroPartModule aeroModule in _currentUnusedAeroModules)
+                    if (aeroModule && aeroModule.part &&
+                        aeroModule.part.FindModuleImplementingFast<FARWingAerodynamicModel>() is FARWingAerodynamicModel orphan)
+                    {
+                        orphan.isShielded = false;
+                        orphan.NUFAR_ClearExposedAreaFactor();
+                        _orphanWingModels.Add(orphan);
+                    }
+
+            foreach (FARWingAerodynamicModel w in _legacyWingModels.Concat(_orphanWingModels))
                 w.NUFAR_CalculateExposedAreaFactor();
 
-            foreach (FARWingAerodynamicModel w in _legacyWingModels)
+            foreach (FARWingAerodynamicModel w in _legacyWingModels.Concat(_orphanWingModels))
                 w.NUFAR_SetExposedAreaFactor();
-            foreach (FARWingAerodynamicModel w in _legacyWingModels)
+            foreach (FARWingAerodynamicModel w in _legacyWingModels.Concat(_orphanWingModels))
                 w.NUFAR_UpdateShieldingStateFromAreaFactor();
             return _legacyWingModels;
         }
@@ -2696,6 +2719,11 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     }
                 }
 
+            _wingClaimDict.Clear();
+            foreach (KeyValuePair<Part, VoxelCrossSection.SideAreaValues> claim in _voxel.WingClaimAreas)
+                if (!(claim.Key is null) && claim.Key.FindModuleImplementingFast<FARAeroPartModule>() is FARAeroPartModule cm)
+                    _wingClaimDict[cm] = claim.Value;
+
             // left with a cleanup to do (the editor gone), no main thread tasks: none may run until another scene
             if (_cleanupRequested)
                 return;
@@ -2737,8 +2765,19 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         continue;
 
                     var aeroModule = geoModule.GetComponent<FARAeroPartModule>();
+                    if (aeroModule != null)
+                        aeroModule.SetWingClaimedArea(_wingClaimDict.TryGetValue(aeroModule, out FARAeroPartModule.ProjectedArea claimed)
+                                                          ? claimed
+                                                          : default,
+                                                      _localToWorldMatrix);
                     if (aeroModule != null && !tmpAeroModules.Contains(aeroModule))
+                    {
                         _newUnusedAeroModules.Add(aeroModule);
+                        // no voxel of its own this time: no exposed area, not the last voxelization's (a wing panel whose
+                        // voxels a hinge on it took kept them, and lifted, until the craft was loaded again)
+                        if (FARDebugValues.modelFixes)
+                            aeroModule.SetProjectedArea(default, _localToWorldMatrix);
+                    }
                 }
             });
         }

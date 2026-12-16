@@ -282,7 +282,7 @@ namespace ferram4
                 Exponent = exponent,
                 MinControl = minControl,
                 AtmDensityASL = vessel != null && vessel.lastBody != null ? vessel.lastBody.atmDensityASL : 1.0,
-                AreaExposedFactor = NUFAR_areaExposedFactor,
+                AreaExposedFactor = NUFAR_shieldExposedFactor,
                 TotalExposedAreaFactor = NUFAR_totalExposedAreaFactor,
                 S = S
             };
@@ -802,7 +802,7 @@ namespace ferram4
 
         private void CheckShielded()
         {
-            if (!(NUFAR_areaExposedFactor < 0.1 * S) || NUFAR_totalExposedAreaFactor.NearlyEqual(0))
+            if (!(NUFAR_shieldExposedFactor < 0.1 * S) || NUFAR_totalExposedAreaFactor.NearlyEqual(0))
                 return;
 
             // A sweep worker or a prediction writes its slot's value (the one GetShielded reads there); the

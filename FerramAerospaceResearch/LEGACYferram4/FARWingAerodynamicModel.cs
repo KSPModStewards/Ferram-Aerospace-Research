@@ -218,6 +218,9 @@ namespace ferram4
 
         protected double NUFAR_areaExposedFactor;
         protected double NUFAR_totalExposedAreaFactor;
+        // the less exposed face's area for the shielding: with FARDebugValues.wingSharedVoxels the voxels it shares with
+        // parts on it that own them counted too (FARAeroPartModule.WingClaimedAreas), else NUFAR_areaExposedFactor
+        protected double NUFAR_shieldExposedFactor;
 
         /// <summary>
         ///     The share of the panel's two faces the air reaches, from the voxels: its exposed top and bottom over twice its
@@ -331,6 +334,7 @@ namespace ferram4
         {
             NUFAR_areaExposedFactor = 0;
             NUFAR_totalExposedAreaFactor = 0;
+            NUFAR_shieldExposedFactor = 0;
         }
 
         public void NUFAR_CalculateExposedAreaFactor()
@@ -339,6 +343,10 @@ namespace ferram4
 
             NUFAR_areaExposedFactor = Math.Min(a.ProjectedAreas.kN, a.ProjectedAreas.kP);
             NUFAR_totalExposedAreaFactor = Math.Max(a.ProjectedAreas.kN, a.ProjectedAreas.kP);
+            FARAeroPartModule.ProjectedArea claimed = a.WingClaimedAreas;
+            NUFAR_shieldExposedFactor = FARDebugValues.wingSharedVoxels
+                                            ? Math.Min(a.ProjectedAreas.kN + claimed.kN, a.ProjectedAreas.kP + claimed.kP)
+                                            : NUFAR_areaExposedFactor;
         }
 
         public void NUFAR_SetExposedAreaFactor()
@@ -347,6 +355,7 @@ namespace ferram4
             double counterpartsCount = 1;
             double sum = NUFAR_areaExposedFactor;
             double totalExposedSum = NUFAR_totalExposedAreaFactor;
+            double shieldSum = NUFAR_shieldExposedFactor;
 
             foreach (Part p in counterparts)
             {
@@ -359,14 +368,17 @@ namespace ferram4
                 ++counterpartsCount;
                 sum += model.NUFAR_areaExposedFactor;
                 totalExposedSum += model.NUFAR_totalExposedAreaFactor;
+                shieldSum += model.NUFAR_shieldExposedFactor;
             }
 
             double tmp = 1 / counterpartsCount;
             sum *= tmp;
             totalExposedSum *= tmp;
+            shieldSum *= tmp;
 
             NUFAR_areaExposedFactor = sum;
             NUFAR_totalExposedAreaFactor = totalExposedSum;
+            NUFAR_shieldExposedFactor = shieldSum;
 
             foreach (Part p in counterparts)
             {
@@ -378,12 +390,13 @@ namespace ferram4
 
                 model.NUFAR_areaExposedFactor = sum;
                 model.NUFAR_totalExposedAreaFactor = totalExposedSum;
+                model.NUFAR_shieldExposedFactor = shieldSum;
             }
         }
 
         public void NUFAR_UpdateShieldingStateFromAreaFactor()
         {
-            isShielded = NUFAR_areaExposedFactor < 0.1 * S;
+            isShielded = NUFAR_shieldExposedFactor < 0.1 * S;
             double faces = NUFAR_areaExposedFactor + NUFAR_totalExposedAreaFactor;
             WettedFraction = faces > 0 && S > 0 ? Math.Min(faces / (2 * S), 1) : 1;
             FARWingInteraction.InvalidateWingGroups(part);
@@ -393,7 +406,7 @@ namespace ferram4
         ///     Whether the voxels find this panel covered by other parts: shielded, for a control surface at rest (a
         ///     deflected one comes out of the cover, see FARControllableSurface.CheckShielded). Changes only with the voxels
         /// </summary>
-        internal bool ShieldedAtRest => NUFAR_areaExposedFactor < 0.1 * S;
+        internal bool ShieldedAtRest => NUFAR_shieldExposedFactor < 0.1 * S;
 
         public double GetStall()
         {

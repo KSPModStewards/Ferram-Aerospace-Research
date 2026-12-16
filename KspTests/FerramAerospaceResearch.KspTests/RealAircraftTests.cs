@@ -1289,6 +1289,8 @@ namespace FerramAerospaceResearch.KspTests
             FARDebugValues.supersonicWingLift = ctx.ParamBool("wingLift", savedSupersonicWingLift);
             // param fixes: fixes to the old model's bugs (FARDebugValues.modelFixes)
             FARDebugValues.modelFixes = ctx.ParamBool("fixes", savedModelFixes);
+            // param wingVoxels: a wing panel's shielding counts the voxels it shares with parts on it (FARDebugValues.wingSharedVoxels)
+            FARDebugValues.wingSharedVoxels = ctx.ParamBool("wingVoxels", savedWingVoxels);
             TellChanged(optionsBefore);
             if (!recommendedOn)
                 recommended?.Switch(false);
@@ -1677,7 +1679,7 @@ namespace FerramAerospaceResearch.KspTests
         private static bool savedFailures, savedWholeWing, savedJoints, savedNewtonBody, savedPower, savedCrash, savedDatcomAc, savedDownwash, savedQuickPlace, savedCombinedChord, savedSlenderBody, savedSupStrip, savedWingBody, savedSupBody, savedPlanformEdge, savedFlatBody, savedLinearFlap, savedRigidVoxels, savedIntakeLift, savedWakeDw, savedBodyAxes, savedDragSlopes;
 
         private static bool savedDetachedNewton, savedBaseDrag, savedPlateDrag, savedCrossflowEta, savedFaceNormal, savedRocketBells, savedSchlichting, savedSupBases, savedNearField,
-                            savedLocalIncl, savedAirBreathingFlow, savedWettedFriction, savedBodySonicPressure, savedTransonicRise, savedWingWaveDrag, savedSupersonicWingLift, savedModelFixes;
+                            savedLocalIncl, savedAirBreathingFlow, savedWettedFriction, savedBodySonicPressure, savedTransonicRise, savedWingWaveDrag, savedSupersonicWingLift, savedModelFixes, savedWingVoxels;
         private static bool savedRecommended = true;
         private static string savedHoldMode = FarFlightProbe.HoldMode;
         private static double savedHoldWn = FarFlightProbe.HoldWn;
@@ -1725,6 +1727,7 @@ namespace FerramAerospaceResearch.KspTests
             savedWingWaveDrag = FARDebugValues.wingWaveDrag;
             savedSupersonicWingLift = FARDebugValues.supersonicWingLift;
             savedModelFixes = FARDebugValues.modelFixes;
+            savedWingVoxels = FARDebugValues.wingSharedVoxels;
             savedQuickPlace = FarFlightProbe.QuickPlace;
             savedJoints = CheatOptions.UnbreakableJoints;
             savedPower = CheatOptions.InfiniteElectricity;
@@ -1777,6 +1780,7 @@ namespace FerramAerospaceResearch.KspTests
             FARDebugValues.wingWaveDrag = savedWingWaveDrag;
             FARDebugValues.supersonicWingLift = savedSupersonicWingLift;
             FARDebugValues.modelFixes = savedModelFixes;
+            FARDebugValues.wingSharedVoxels = savedWingVoxels;
             TellChanged(optionsBefore);
             if (!savedRecommended)
                 recommended?.Switch(false);
