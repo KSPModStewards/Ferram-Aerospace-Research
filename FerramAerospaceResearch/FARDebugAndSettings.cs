@@ -830,7 +830,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Whole-wing aspect ratio",
                      "Each wing panel takes the aspect ratio of the whole wing it is part of, and supersonic its leading-edge sweep and its sections' wave drag.",
                      "Each wing panel keeps its own aspect ratio and sweep (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 10,
+                     Group = typeof(RecommendedOptions),
                      ChangedIn = typeof(FARWingInteraction), Changed = nameof(FARWingInteraction.InvalidateWingGroups))]
         public static bool wholeWingAspectRatio = true;
 
@@ -840,7 +840,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Body crossflow by shape",
                      "The body's crossflow lift and drag from its own outline (the wings apart): a flat belly takes a plate's on its width, a round fuselage a cylinder's on its diameter.",
                      "The body's crossflow from its cross-section's area and flatness, the wings in it (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 20)]
+                     Group = typeof(RecommendedOptions))]
         public static bool newtonianBodyCrossflow = true;
 
         // a wing panel's aerodynamic centre from DATCOM's wing-alone charts (WingAerodynamicCenter) for the whole wing's
@@ -850,7 +850,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Wing aerodynamic center by DATCOM",
                      "Each wing panel's aerodynamic center where DATCOM's wing-alone charts put the whole wing's, for its planform at the Mach (a slender delta's well aft of the quarter chord).",
                      "A quarter of each panel's chord subsonic, 40 % supersonic (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 30)]
+                     Group = typeof(RecommendedOptions))]
         public static bool datcomAerodynamicCenter = true;
 
         // a tail's angle of attack less the downwash of the wing ahead of it, DATCOM's gradient (WingDownwash) times the
@@ -859,7 +859,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Downwash at the tail",
                      "A tail behind a wing meets the wing's downwash (DATCOM's gradient), which takes some of its angle of attack. Needs the whole-wing aspect ratio.",
                      "Every wing panel meets the free stream (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 40)]
+                     Group = typeof(RecommendedOptions))]
         public static bool wingDownwash = true;
 
         // the wing panels in line along the flow (a wing and the control surface on its trailing edge) lift as one section:
@@ -869,7 +869,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Control surfaces lift with their wing",
                      "A wing and the control surface on its trailing edge lift as one section: the lift of the angle of attack at the centre of their chords together, the deflection's aft.",
                      "Each panel lifts at the centre of its own chord (old behavior).",
-                     Group = typeof(ExperimentalOptions), Order = 10)]
+                     Group = typeof(ExperimentalOptions))]
         public static bool combinedChordCenter;
 
         // the body's potential-flow normal force by slender-body theory: from its own cross-section (the wings' taken
@@ -879,7 +879,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Body lift by slender-body theory",
                      "The body's lift where it widens and its download where it narrows (its own outline, the wings apart): a fuselage's destabilizing moment.",
                      "The body's lift where it widens only, each section's capped (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 50)]
+                     Group = typeof(RecommendedOptions))]
         public static bool slenderBodyLift = true;
 
         // the panels of a wing on a bare body carry the body strip's lift between its roots supersonic too (the supersonic
@@ -888,7 +888,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Body strip lift supersonic",
                      "A wing on a body carries the lift of the body between its roots at any speed, supersonic too.",
                      "The body strip's lift fades out through Mach 0.8-1.4 (old behavior).",
-                     Group = typeof(ExperimentalOptions), Order = 20)]
+                     Group = typeof(ExperimentalOptions))]
         public static bool supersonicBodyStrip;
 
         // supersonic, the panels of a wing on a body lift as linear theory's whole wing (its leading edge and tips) times
@@ -900,7 +900,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Supersonic wing-body interference",
                      "Supersonic, a wing on a body lifts as linear theory's whole wing, times the lift the body's upwash adds and the lift the wing carries onto the body behind it.",
                      "FAR's leading-edge factor (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 190)]
+                     Group = typeof(RecommendedOptions))]
         public static bool supersonicWingBody = true;
 
         // supersonic, the body behind its nose lifts on (a cylinder carries what slender-body theory gives it none of) and
@@ -910,7 +910,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Supersonic body lift past the nose",
                      "Supersonic, the body behind its nose keeps lifting (a cylinder after a nose carries what slender-body theory gives it none of), and a boattail takes less download.",
                      "Slender-body theory at any Mach (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 200)]
+                     Group = typeof(RecommendedOptions))]
         public static bool supersonicBodyLift = true;
 
         // the body's slender-body lift on its outside: the area its intakes and ducts take off for the drag put back (an
@@ -919,7 +919,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Body lift with its intakes",
                      "The body lifts on its outside: an intake turns the air it captures with the body, so its area counts for lift as the rest of the body's does (not for drag).",
                      "Lift on the body less its intakes' area (old behavior).",
-                     Group = typeof(ExperimentalOptions), Order = 40)]
+                     Group = typeof(ExperimentalOptions))]
         public static bool intakeBodyLift;
 
         // supersonic, a wing's leading edge for its lift is the lifting planform's: a flat body running on ahead of its
@@ -930,7 +930,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Supersonic edge of the lifting planform",
                      "A chine or strake running on ahead of a wing's root carries its leading edge forward: supersonic, the wing lifts as that more swept planform.",
                      "The wing's own leading edge (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 210)]
+                     Group = typeof(RecommendedOptions))]
         public static bool planformEdge = true;
 
         // no supersonic wing-body interference (K_W(B), K_B(W): slender-body theory's for a wing beside a round body) for a
@@ -941,7 +941,7 @@ namespace FerramAerospaceResearch
         [ModelOption("No wing-body interference on a flat body",
                      "A wing whose root sits on a body much broader than it is deep (a duct box, a blended body) lifts with it as one planform: no supersonic interference factors for a round fuselage.",
                      "The interference factors on any body (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 220)]
+                     Group = typeof(RecommendedOptions))]
         public static bool flatBodyWing = true;
 
         // in flight, voxelize each part at its as-built place on the root part (orgPos, orgRot) rather than where the
@@ -951,7 +951,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Voxels from the as-built shape",
                      "In flight the voxel model takes each part where the craft was built, not where its joints have flexed it to: the same model whatever the loads at the moment it was made.",
                      "The parts where they are at the moment (old behavior).",
-                     Group = typeof(ExperimentalOptions), Order = 30)]
+                     Group = typeof(ExperimentalOptions))]
         public static bool rigidVoxelPose;
 
         // a supersonic tail's downwash no less than the wing's trailing vortex pair gives at its height and span stations
@@ -962,7 +962,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Supersonic downwash of the wake",
                      "A tail above a supersonic wing takes at least the downwash of the wing's trailing vortices at its height (DATCOM's charts give a high tail none).",
                      "DATCOM's supersonic charts alone (old behavior).",
-                     Group = typeof(ExperimentalOptions), Order = 50)]
+                     Group = typeof(ExperimentalOptions))]
         public static bool supersonicWakeDownwash;
 
         // each body section's axis along the line of its neighbours' body centroids (VoxelCrossSection.bodyCentroid: the
@@ -973,7 +973,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Body sections along the body's own line",
                      "Each body section's axis follows the line of the body's centroids, its wings and fins left out: a fin no longer tilts the tail's sections nose-down.",
                      "Along the line of all the voxels' centroids, fins included (old behavior).",
-                     Group = typeof(ExperimentalOptions), Order = 60)]
+                     Group = typeof(ExperimentalOptions))]
         public static bool bodySectionAxes;
 
         // the body's supersonic pressure (wave) drag curve (VehicleAerodynamics, its Mach 2, 5 and 10 points) with slopes
@@ -984,7 +984,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Supersonic body drag falling smoothly",
                      "The body's pressure drag falls from its sonic to its hypersonic value with Mach as 1/sqrt(M^2 - 1) does, without the hump near Mach 3.",
                      "The curve's slopes signed as before: a drag hump at Mach 2.5-4 (old behavior).",
-                     Group = typeof(ExperimentalOptions), Order = 70)]
+                     Group = typeof(ExperimentalOptions))]
         public static bool supersonicDragSlopes;
 
         // a hypersonic wing panel's lower surface takes modified Newtonian pressures past the detachment of its leading
@@ -995,7 +995,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Hypersonic wings Newtonian past shock detachment",
                      "Past the detachment of its leading edge's shock a hypersonic wing's lower surface takes modified Newtonian pressures: a delta at high angle of attack. The Mach behind an attached shock is the oblique shock's.",
                      "The two-dimensional wedge's oblique shock at any angle (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 60)]
+                     Group = typeof(RecommendedOptions))]
         public static bool newtonianDetachedWing = true;
 
         // a blunt base (the body's last section, less the jets' plumes filling it and the exits of rockets firing in it)
@@ -1006,7 +1006,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Subsonic base drag",
                      "A blunt base's suction below Mach 1, from the forebody's boundary layer (full-scale flight data): the X-15's or a rocket stage's power-off drag.",
                      "A blunt base drags only from Mach 1 (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 70)]
+                     Group = typeof(RecommendedOptions))]
         public static bool subsonicBaseDrag = true;
 
         // supersonic, a wing panel's drag due to lift is its normal force tilted back (Cl tan a, no suction) behind a
@@ -1016,7 +1016,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Supersonic wing drag by its normal force",
                      "Behind a supersonic leading edge a wing's drag due to lift is its normal force tilted back (no suction); the stalled plate's drag floor only in subsonic or stalled flow.",
                      "Linear theory's drag due to lift at any edge; the plate's floor at any Mach (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 80)]
+                     Group = typeof(RecommendedOptions))]
         public static bool supersonicPlateDrag = true;
 
         // a body's viscous crossflow normal force takes Allen and Perkins' finite-length factor eta for its fineness while
@@ -1025,7 +1025,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Body crossflow of finite length",
                      "A body's viscous crossflow lift takes Allen and Perkins' finite-length factor for its fineness while the crossflow is subsonic (about 2/3).",
                      "The infinite cylinder's crossflow drag (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 90)]
+                     Group = typeof(RecommendedOptions))]
         public static bool crossflowFiniteLength = true;
 
         // with newtonianBodyCrossflow, a face's flat share of the crossflow normal force (the flat plate's, by how flat it
@@ -1036,7 +1036,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Body crossflow on flat faces along their normal",
                      "With body crossflow by shape, a flat face's share of the crossflow pushes along the face's normal (a flat belly in sideslip, no side force from it); the round share along the crossflow.",
                      "All of the crossflow along the crossflow's direction (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 110)]
+                     Group = typeof(RecommendedOptions))]
         public static bool crossflowFaceNormal = true;
 
         // on: a rocket engine's nozzle, from its throat to its exit, is taken full to its outline in the cross-sections
@@ -1046,7 +1046,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Rocket nozzles filled by their exhaust",
                      "A rocket's bell is taken full to its outline from the throat to the exit (its exhaust in it): a bell modelled as a thin shell no longer leaves the area closing at the base, and its exit is the base its plume fills.",
                      "A bell's area as voxelized: a thin shell's, hollow (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 100)]
+                     Group = typeof(RecommendedOptions))]
         public static bool rocketBellPlume = true;
 
         // turbulent skin friction by the Prandtl-Schlichting law (FARAeroUtil.TurbulentCf); off: Prandtl's 1/5-power law,
@@ -1054,7 +1054,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Skin friction by Prandtl-Schlichting",
                      "Turbulent skin friction 0.455 / (log Re)^2.58, the handbooks' law, good to the Reynolds numbers of airliners and launch vehicles.",
                      "Prandtl's 1/5-power law, low past Re 10^7 (old behavior).",
-                     Group = typeof(ExperimentalOptions), Order = 80)]
+                     Group = typeof(ExperimentalOptions))]
         public static bool schlichtingFriction;
 
         // a blunt base's closure held open in the forward pressure curves (its wake and the plumes fill it: no wave or
@@ -1064,7 +1064,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Bases held open supersonic",
                      "A blunt base's closure takes no wave drag (its wake and plumes fill it); the base drags by its own supersonic pressure, less what running rockets' plumes fill.",
                      "The area closing at a base charged as a boattail (old behavior).",
-                     Group = typeof(ExperimentalOptions), Order = 90)]
+                     Group = typeof(ExperimentalOptions))]
         public static bool supersonicBases;
 
         // each section's sonic pressure from slender-body theory's near field (VehicleAerodynamics.CalculateCpNearField);
@@ -1073,7 +1073,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Supersonic body pressure from slender-body theory",
                      "Each section's sonic pressure from the slender body's near field (its log term), which the area rule's wave drag comes from.",
                      "The far-field (Whitham F-function) pressure at the body (old behavior).",
-                     Group = typeof(ExperimentalOptions), Order = 100)]
+                     Group = typeof(ExperimentalOptions))]
         public static bool nearFieldCp;
 
         // on: past Mach 1 each part's steep forward faces (their slope from the voxels' exposed faces, weighed in from 10 to
@@ -1084,7 +1084,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Supersonic pressure on steep surfaces from their own slope",
                      "Each part's steep forward faces (10-20 deg and over) take a cone's pressure at their own slope, in place of the smoothed body's share.",
                      "The smoothed body's pressure everywhere (old behavior).",
-                     Group = typeof(ExperimentalOptions), Order = 110)]
+                     Group = typeof(ExperimentalOptions))]
         public static bool localInclination;
 
         // on: intakes take AJE's capture area off the cross-section (IntakeCrossSectionAdjuster.CaptureArea) and the jets'
@@ -1093,7 +1093,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Jet intakes and exhausts in the area distribution",
                      "An intake takes AJE's capture area off the body's cross-section, and a jet's exhaust carries on behind its nozzle at the nozzle's area: its afterbody and the vessel's end don't close to nothing there.",
                      "The stock intake module's area, and the area closing behind each engine (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 120)]
+                     Group = typeof(RecommendedOptions))]
         public static bool airBreathingFlow = true;
 
         // on: the body's friction on each section's wetted surface (its voxel faces over the part's staircase factor, the
@@ -1103,7 +1103,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Skin friction on the wetted surface",
                      "The body's friction on its own wetted surface (the voxel staircase taken out, the wings apart and each section its whole share), the wings' on their exposed faces with their thickness's form factor, turbulent friction falling with Mach.",
                      "The voxel faces' area, the wings' too, a tenth on the wings for thickness, incompressible friction (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 130)]
+                     Group = typeof(RecommendedOptions))]
         public static bool wettedFriction = true;
 
         // on: the body's sonic pressure term (cP times the area's change) with the pressure curves' sign, without
@@ -1111,7 +1111,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Body sonic pressure's sign and nonlinear terms",
                      "The sonic pressure's term on the area's change taken with the pressure curves' sign, no nonlinear correction, and the low-fineness blend 1 / (1 + fineness / 2).",
                      "The old sign, the nonlinear correction and blend (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 140)]
+                     Group = typeof(RecommendedOptions))]
         public static bool bodySonicPressure = true;
 
         // on: the body's critical Mach from its fineness ratio alone and its drag's rise to Mach 1 as s^4 (5 - 4 s)
@@ -1119,7 +1119,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Body transonic rise near Mach 1",
                      "The critical Mach from the fineness ratio alone, the drag rising as s^4 (5 - 4 s) from it to Mach 1.",
                      "The critical Mach lowered for an uneven area distribution, a smoothstep rise (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 150)]
+                     Group = typeof(RecommendedOptions))]
         public static bool transonicRise = true;
 
         // on: a wing panel's transonic drag divergence (Korn's equation on its mesh's thickness ratio) and supersonic
@@ -1128,7 +1128,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Wing wave drag from its thickness",
                      "A wing's transonic drag rise from Korn's equation on its mesh's thickness and its supersonic wave drag past a supersonic leading edge, its volume's otherwise in the body model's area distribution.",
                      "DATCOM's compressibility increment on every panel (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 160)]
+                     Group = typeof(RecommendedOptions))]
         public static bool wingWaveDrag = true;
 
         // on: supersonic and transonic wing lift from the whole wing's leading-edge sweep, the transonic normal force no
@@ -1137,7 +1137,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Supersonic wing lift by the whole wing's leading edge",
                      "The leading-edge factor from the whole wing's leading-edge sweep, transonic normal force no less than linear theory's, drag due to lift no more than the plate's normal force, the crossflow plate drag on the crossflow Mach.",
                      "The panel's half-chord sweep, shock-expansion alone, linear drag due to lift, the plate drag on the freestream Mach (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 170)]
+                     Group = typeof(RecommendedOptions))]
         public static bool supersonicWingLift = true;
 
         // on: bug fixes: the intakes' and engines' axes normalized (the matrices carry a part's scale), a reverse-tapered
@@ -1149,7 +1149,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Fixes to the old model's bugs",
                      "Intake and engine axes as directions (a scaled part's took no area off), a reverse-tapered panel's efficiency, the shock angle's clamp, whole-wing chords measured inside the ends and the mirror wing not between the roots, control surfaces' torque for SAS and autopilots at a steady point, a canard beside a wing's edge strip not on that wing.",
                      "The old behavior, bugs and all.",
-                     Group = typeof(RecommendedOptions), Order = 180,
+                     Group = typeof(RecommendedOptions),
                      ChangedIn = typeof(FARWingInteraction), Changed = nameof(FARWingInteraction.InvalidateWingGroups))]
         public static bool modelFixes = true;
 
@@ -1158,7 +1158,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Linear flap lift",
                      "A control surface hinged behind a wing adds the lift of the whole section it cambers, in proportion to its deflection.",
                      "A hinged control surface's added lift is scaled by its angle of attack again (old behavior: weak, and weaker trailing edge up).",
-                     Group = typeof(RecommendedOptions), Order = 230, Changed = nameof(UpdateWingInteractions))]
+                     Group = typeof(RecommendedOptions), Changed = nameof(UpdateWingInteractions))]
         public static bool linearFlapLift = true;
 
         // a wing panel's shielding counts the exposed faces of the voxels it shares with a part on it that owns them and
@@ -1171,7 +1171,7 @@ namespace FerramAerospaceResearch
         [ModelOption("Wing panels under parts on them",
                      "A wing panel is shielded only if covered: parts on it (a hinge, a pad, a light) sharing its voxels do not shield it. The body's shape is unchanged.",
                      "A wing panel's exposure from the voxels it owns: a thicker part on it can take them all and shield it (old behavior).",
-                     Group = typeof(RecommendedOptions), Order = 240, Changed = nameof(RequestRevoxelize))]
+                     Group = typeof(RecommendedOptions), Changed = nameof(RequestRevoxelize))]
         public static bool wingSharedVoxels = true;
 
         /// <summary>The editor's craft and the loaded vessels voxelized again: an option that changes the voxels changed</summary>
