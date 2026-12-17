@@ -30,7 +30,7 @@ namespace FerramAerospaceResearch.KspTests
         /// quantity's by the opacity. Parts: every part a color, rows and the rest (engines, structure) alike, no two
         /// rows the same, "One color per part". Aspect ratio: only the wing panels, the highest aspect ratio red and
         /// lower ones toward blue, the legend's scale up to the largest. Wings: one color per wing (panels of a wing
-        /// alike, a panel keeping its own aspect ratio a wing of its own), the legend listing each wing's aspect ratio,
+        /// alike, a panel keeping its own aspect ratio a wing of its own, a shielded one grey and in none), the legend listing each wing's aspect ratio,
         /// and each wing's number and aspect ratio once over the craft, in view. Shielded: exposed panels green, shielded red, retinted at
         /// the opacity its slider is moved to. Cd and Cm:
         /// every row tinted white to red (and blue where a part takes from the craft's), the legend a scale of the part's
@@ -83,7 +83,9 @@ namespace FerramAerospaceResearch.KspTests
 
                 ctx.Step("Aspect Ratio");
                 yield return Tint(tintDropdown, "Aspect Ratio");
-                double maxAr = wingRows.Max(r => Get<double>(r, "EffectiveAR"));
+                // a shielded panel is in no wing: grey, and left off the scale
+                List<object> exposedRows = wingRows.Where(r => !Get<bool>(r, "Shielded")).ToList();
+                double maxAr = exposedRows.Max(r => Get<double>(r, "EffectiveAR"));
                 string legend = Get<string>(comp, "legend");
                 ctx.Record("legend.ar", legend);
                 Assert.True(legend.StartsWith("Aspect ratio: 0.0, ") && legend.EndsWith(", " + maxAr.ToString("F1", CultureInfo.InvariantCulture)),
@@ -92,9 +94,11 @@ namespace FerramAerospaceResearch.KspTests
                     Assert.False(colored.Contains(Get<Part>(r, "Part")), $"{Get<string>(r, "Name")}, a body, left its own colors");
                 foreach (Part p in shipParts.Where(p => rows.All(r => !ReferenceEquals(Get(r, "Part"), p))))
                     Assert.False(colored.Contains(p), $"{p.partInfo.title}, in no row, lost the Parts color");
-                object most = wingRows.First(r => Get<double>(r, "EffectiveAR") == maxAr);
+                object most = exposedRows.First(r => Get<double>(r, "EffectiveAR") == maxAr);
                 AssertTint(Get<Part>(most, "Part"), Color.red, opacity, "the highest aspect ratio panel is red");
-                foreach (object r in wingRows)
+                foreach (object r in wingRows.Where(r => Get<bool>(r, "Shielded")))
+                    AssertTint(Get<Part>(r, "Part"), new Color(0.4f, 0.4f, 0.4f), opacity, $"{Get<string>(r, "Name")}, shielded, grey");
+                foreach (object r in exposedRows)
                 {
                     Color shown = TintOf(Get<Part>(r, "Part")), own = OwnColor(Get<Part>(r, "Part"));
                     double ar = Get<double>(r, "EffectiveAR");
@@ -122,7 +126,16 @@ namespace FerramAerospaceResearch.KspTests
                 if (groups.Count > 1)
                     Assert.Equal(groups.Count, groups.Select(g => Key(TintOf(Get<Part>(g.First(), "Part")))).Distinct().Count(), "each wing its own color");
                 foreach (object r in wingRows)
-                    Assert.True(Get<int>(r, "Group") >= 0, $"{Get<string>(r, "Name")} is in a wing");
+                {
+                    bool shielded = Get<bool>(r, "Shielded");
+                    Assert.Equal(!shielded, Get<int>(r, "Group") >= 0,
+                                 $"{Get<string>(r, "Name")} {(shielded ? "shielded, in no wing" : "is in a wing")}");
+                    if (shielded)
+                        AssertTint(Get<Part>(r, "Part"), new Color(0.4f, 0.4f, 0.4f), opacity, $"{Get<string>(r, "Name")}, shielded, grey");
+                }
+
+                if (wingRows.Any(r => Get<bool>(r, "Shielded")))
+                    Assert.True(legend.EndsWith("shielded"), "the legend has the shielded grey: " + legend);
                 foreach (object r in wingRows.Where(r => Get<bool>(r, "OwnWing")))
                 {
                     string entry = string.Format(CultureInfo.InvariantCulture, "{0}: AR {1:F1} own", Get<int>(r, "Group") + 1, Get<double>(r, "EffectiveAR"));

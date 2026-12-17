@@ -308,7 +308,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                 bool wing = r.Wing != null;
                 Cell(wing ? r.S.ToString("F2", CultureInfo.InvariantCulture) : "", wNum);
                 Cell(wing ? r.OwnAR.ToString("F2", CultureInfo.InvariantCulture) : "", wNum);
-                Cell(wing ? r.EffectiveAR.ToString("F2", CultureInfo.InvariantCulture) : "", wNum);
+                Cell(wing && !r.Shielded ? r.EffectiveAR.ToString("F2", CultureInfo.InvariantCulture) : "", wNum);
                 Cell(r.Group >= 0 ? (r.Group + 1).ToString(CultureInfo.InvariantCulture) : "", wNum);
                 Cell(wing ? (r.Shielded ? "yes" : "") : "", wNum);
                 Cell(r.Lift.ToString("F2", CultureInfo.InvariantCulture), wNum);
@@ -437,25 +437,29 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                 r.S = w.S;
                 r.OwnAR = w.OwnAR;
                 r.EffectiveAR = w.EffectiveAR;
-                r.Shielded = w.isShielded;
-                // a panel that keeps its own aspect ratio is a wing of its own
-                object key = w.WingInteraction?.WingKey;
-                r.OwnWing = key == null;
-                if (key == null)
-                    key = w.part;
-                if (!groupIndex.TryGetValue(key, out int g))
+                r.Shielded = w.GetShielded();
+                // a shielded panel is in no wing (no number, no aspect ratio shown); a panel that keeps its own aspect
+                // ratio is a wing of its own
+                if (!r.Shielded)
                 {
-                    // a wing and its mirror image are one wing: the index of a symmetry counterpart's, if it has one
-                    g = -1;
-                    foreach (Part c in w.part.symmetryCounterparts)
-                        if (c != null && byPart.TryGetValue(c, out Row cr) && cr.Group >= 0)
-                            g = cr.Group;
-                    if (g < 0)
-                        g = groupIndex.Count == 0 ? 0 : groupIndex.Values.Max() + 1;
-                    groupIndex[key] = g;
-                }
+                    object key = w.WingInteraction?.WingKey;
+                    r.OwnWing = key == null;
+                    if (key == null)
+                        key = w.part;
+                    if (!groupIndex.TryGetValue(key, out int g))
+                    {
+                        // a wing and its mirror image are one wing: the index of a symmetry counterpart's, if it has one
+                        g = -1;
+                        foreach (Part c in w.part.symmetryCounterparts)
+                            if (c != null && byPart.TryGetValue(c, out Row cr) && cr.Group >= 0)
+                                g = cr.Group;
+                        if (g < 0)
+                            g = groupIndex.Count == 0 ? 0 : groupIndex.Values.Max() + 1;
+                        groupIndex[key] = g;
+                    }
 
-                r.Group = g;
+                    r.Group = g;
+                }
 
                 Vector3d moment = -Vector3d.Cross(w.GetAerodynamicCenter() - com, force);
                 r.Lift += -Vector3d.Dot(force, liftDown);
@@ -514,9 +518,10 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                                 Math.Abs(b.Lift) + Math.Abs(b.Drag) < Math.Abs(a.Lift) + Math.Abs(a.Drag) ? -1 : 0);
             summary = string.Format(CultureInfo.InvariantCulture,
                                     "Mach {0:F3}, q {1:F2} kPa; craft Cl {2:F4}, Cd {3:F4}, Cm {4:F4} on S {5:F2} m2, MAC {6:F2} m; " +
-                                    "{7} wings, {8} of one panel ({9})",
+                                    "{7} wings, {8} of one panel, {9} shielded panels ({10})",
                                     mach, q, cl, cd, cm, area, mac, groupIndex.Values.Distinct().Count(),
                                     rows.Where(r => r.OwnWing).Select(r => r.Group).Distinct().Count(),
+                                    rows.Count(r => r.Wing != null && r.Shielded),
                                     FARDebugValues.wholeWingAspectRatio ? "whole-wing AR" : "each panel's own AR");
             NonAero(parts, byPart, root);
         }
@@ -760,6 +765,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                                                Hue(r.Group),
                                                string.Format(CultureInfo.InvariantCulture, "{0}: AR {1:F1}{2}", r.Group + 1,
                                                              r.EffectiveAR, r.OwnWing ? " own" : "")));
+                    if (rows.Any(r => r.Wing != null && r.Shielded))
+                        legendSwatches.Add(new KeyValuePair<Color, string>(ShieldedWingColor, "shielded"));
                     break;
                 case Tint.Cl:
                 case Tint.Cd:
@@ -864,7 +871,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             switch (tint)
             {
                 case Tint.AspectRatio:
-                    return r.Wing != null ? r.EffectiveAR : 0;
+                    return r.Wing != null && !r.Shielded ? r.EffectiveAR : 0;
                 case Tint.Cl:
                     return r.Cl;
                 case Tint.Cd:
@@ -877,6 +884,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         }
 
         private static readonly Color Clear = new Color(0, 0, 0, 0);
+        // a shielded panel, in the Wings and Aspect Ratio colors: in no wing
+        private static readonly Color ShieldedWingColor = new Color(0.4f, 0.4f, 0.4f);
         private static readonly Color ShieldedColor = new Color(1, 0.1f, 0.1f), ExposedColor = new Color(0.1f, 0.8f, 0.1f);
 
         // aspect ratio, as a fraction of the largest: blue 0, cyan, green, yellow, red at the largest
@@ -898,9 +907,9 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                 case Tint.Parts:
                     return Hue(rows.IndexOf(r));
                 case Tint.AspectRatio:
-                    return r.Wing == null ? Clear : ArColor((float)(r.EffectiveAR / max));
+                    return r.Wing == null ? Clear : r.Shielded ? ShieldedWingColor : ArColor((float)(r.EffectiveAR / max));
                 case Tint.Wings:
-                    return r.Wing == null || r.Group < 0 ? Clear : Hue(r.Group);
+                    return r.Wing == null ? Clear : r.Shielded || r.Group < 0 ? ShieldedWingColor : Hue(r.Group);
                 case Tint.Shielded:
                     return r.Wing == null ? Clear : r.Shielded ? ShieldedColor : ExposedColor;
                 case Tint.Cl:
