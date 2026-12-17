@@ -159,7 +159,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         private readonly List<GroupLabel> groupLabels = new List<GroupLabel>();
         private GUIStyle groupLabelStyle;
         // the box behind the label and its frame, light enough to see the part through
-        private const float GroupLabelAlpha = 0.25f;
+        private const float GroupLabelAlpha = 0.4f;
         private static readonly Color GroupLabelBack = new Color(0, 0, 0, GroupLabelAlpha);
         private static readonly Color GroupLabelShadow = new Color(0, 0, 0, 0.9f);
 
