@@ -4,20 +4,21 @@ using System.Linq;
 using ferram4;
 using FerramAerospaceResearch.FARAeroComponents;
 using FerramAerospaceResearch.FARGUI.FAREditorGUI;
+using FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation;
 using KspTest;
 using static FerramAerospaceResearch.KspTests.Refl;
 
 namespace FerramAerospaceResearch.KspTests
 {
     /// <summary>
-    /// Issue 203's YMRV-19A Halcyon, its DLC parts (Breaking Ground's hinges, servos, rotors, propellers and grip pads,
-    /// Making History's panels and tube) made ProceduralParts structural parts of their models' boxes (the craft's
-    /// "Stock" twin). Its mid-wing deltas lie under a G-32W hinge, whose stand-in shares their voxels; its canards sit
-    /// beside the main wing's leading-edge strips.
+    /// WingHull: issue 203's craft, a stock twin, its DLC parts (Breaking Ground's hinges, servos, rotors, propellers and
+    /// grip pads, Making History's panels and tube) made ProceduralParts structural parts of their models' boxes. Its
+    /// mid-wing deltas lie under a G-32W hinge, whose stand-in shares their voxels; its canards sit beside the main
+    /// wing's leading-edge strips.
     /// </summary>
-    public static class HalcyonTwinTests
+    public static class WingHullTests
     {
-        private const string Twin = "YMRV-19A Halcyon Stock";
+        private const string Twin = "WingHull";
 
         /// <summary>
         /// The mid-wing deltas (the delta wings on the hinge stand-ins) are not shielded by the plate on them: with
@@ -26,10 +27,10 @@ namespace FerramAerospaceResearch.KspTests
         /// voxelization's exposure, not the last one's.
         /// </summary>
         [UITest(Kind = "Check", StartsAt = StartState.Sph, Craft = Twin, CraftDir = "SPH", TimeoutSec = 900)]
-        public static IEnumerator Halcyon_PanelsUnderPartsOnThemLift(TestContext ctx)
+        public static IEnumerator WingHull_PanelsUnderPartsOnThemLift(TestContext ctx)
         {
             yield return Far.WaitForEditorVoxels(300);
-            yield return Far.Settled("the Halcyon twin");
+            yield return Far.Settled("the craft");
             ModelOption shared = ModelOptions.All.First(o => o.Name == nameof(FARDebugValues.wingSharedVoxels));
             bool was = shared.Value;
             try
@@ -86,10 +87,10 @@ namespace FerramAerospaceResearch.KspTests
         /// and a control-surface wing of the surfaces on no wing). The old behaviour put them on the main wing.
         /// </summary>
         [UITest(Kind = "Check", StartsAt = StartState.Sph, Craft = Twin, CraftDir = "SPH", TimeoutSec = 900)]
-        public static IEnumerator Halcyon_CanardsAreNotOnTheWing(TestContext ctx)
+        public static IEnumerator WingHull_CanardsAreNotOnTheWing(TestContext ctx)
         {
             yield return Far.WaitForEditorVoxels(300);
-            yield return Far.Settled("the Halcyon twin");
+            yield return Far.Settled("the craft");
             ModelOption fixes = ModelOptions.All.First(o => o.Name == nameof(FARDebugValues.modelFixes));
             bool was = fixes.Value;
             try
@@ -123,6 +124,67 @@ namespace FerramAerospaceResearch.KspTests
                 fixes.Switch(was);
             }
         }
+
+        /// <summary>
+        /// The hull plates (control surfaces with no control range under the hull: shielded at rest, never deflected out of
+        /// the cover) give the editor no lift and no reference area with the old-model fixes (InstantConditionSim.Counts),
+        /// as in flight, where a shielded surface gives no force. Off, they count as every control surface did.
+        /// </summary>
+        [UITest(Kind = "Check", StartsAt = StartState.Sph, Craft = Twin, CraftDir = "SPH", TimeoutSec = 900)]
+        public static IEnumerator WingHull_HullPlatesGiveNoEditorLift(TestContext ctx)
+        {
+            yield return Far.WaitForEditorVoxels(300);
+            yield return Far.Settled("the craft");
+            ModelOption fixes = ModelOptions.All.First(o => o.Name == nameof(FARDebugValues.modelFixes));
+            bool was = fixes.Value;
+            try
+            {
+                fixes.Switch(true);
+                yield return Wait.Seconds(1);
+                List<FARControllableSurface> surfaces = EditorLogic.SortedShipList.Select(p => p.FindModuleImplementing<FARControllableSurface>())
+                                                                   .Where(c => c != null).ToList();
+                List<FARControllableSurface> plates = surfaces.Where(c => c.AlwaysShielded).ToList();
+                ctx.Record("surfaces", surfaces.Count);
+                ctx.Record("plates", plates.Count);
+                Assert.True(plates.Count >= 20, $"the hull plates: {plates.Count} of {surfaces.Count} control surfaces always shielded");
+                foreach (FARControllableSurface c in plates)
+                {
+                    Assert.Equal(0.0, c.MaxControlDeflection, $"{c.part.partInfo.title}: a hull plate, no deflection");
+                    Assert.False(InstantConditionSim.Counts(c), $"{c.part.partInfo.title}: a hull plate, out of the editor's sums");
+                }
+                foreach (FARControllableSurface c in surfaces.Where(c => c.MaxControlDeflection > 5))
+                    Assert.False(c.AlwaysShielded, $"{c.part.partInfo.title}: deflects {c.MaxControlDeflection:F0} deg, can come out of a cover");
+
+                double plateArea = plates.Sum(c => c.S);
+                double areaOn = RefArea();
+                double liftOn = Far.Instant(4, 0.3).Cl * areaOn;
+
+                ctx.Step("fixes off");
+                fixes.Switch(false);
+                yield return Wait.Seconds(1);
+                foreach (FARControllableSurface c in plates)
+                    Assert.True(InstantConditionSim.Counts(c), $"fixes off: {c.part.partInfo.title} counted, as every control surface");
+                double areaOff = RefArea();
+                double liftOff = Far.Instant(4, 0.3).Cl * areaOff;
+                ctx.Record("plateArea", plateArea);
+                ctx.Record("areaOn", areaOn);
+                ctx.Record("areaOff", areaOff);
+                ctx.Record("liftOn", liftOn);
+                ctx.Record("liftOff", liftOff);
+                Assert.Near(plateArea, areaOff - areaOn, 1e-6, "the plates' area out of the reference area");
+                Assert.True(liftOff - liftOn > 0.05 * liftOn,
+                            $"the plates' lift out of the craft's: Cl*S {liftOn:F2} with the fixes, {liftOff:F2} without");
+            }
+            finally
+            {
+                fixes.Switch(was);
+            }
+        }
+
+        // the wing area the editor's sim takes its coefficients over
+        private static double RefArea() =>
+            EditorLogic.SortedShipList.Select(p => p.FindModuleImplementing<FARWingAerodynamicModel>())
+                       .Where(w => w != null && InstantConditionSim.Counts(w)).Sum(w => w.S);
 
         // the delta wings whose parent is a ProceduralParts stand-in (the G-32W hinges)
         private static List<FARWingAerodynamicModel> MidWingDeltas() =>

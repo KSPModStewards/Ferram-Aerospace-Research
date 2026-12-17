@@ -2360,7 +2360,7 @@ namespace ferram4
 
             // a control surface only beside another on the wing (Joined, not hanging from it) is on the wing when it is no more
             // than this many times the other's area: an aileron outboard of a flap; not an all-moving canard beside a
-            // leading-edge strip (the YMRV-19A Halcyon's, 2.3 times its strip's, which hangs from it)
+            // leading-edge strip (the WingHull test craft's, 2.3 times its strip's, which hangs from it)
             private const double RideAreaRatio = 1.5;
 
             /// <summary>Whether a control surface joined beside another on the wing is part of it (see RideAreaRatio)</summary>

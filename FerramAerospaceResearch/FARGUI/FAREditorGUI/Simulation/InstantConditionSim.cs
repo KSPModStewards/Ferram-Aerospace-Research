@@ -178,9 +178,12 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
         /// <summary>
         ///     Whether a wing counts in the editor's sums, its force and its area in the reference area, MAC and span:
         ///     every wing but a shielded one, and every control surface (set free to deflect here, where in flight a stowed
-        ///     one gives no force), so that the reference stays the same whatever the controls' deflection
+        ///     one gives no force), so that the reference stays the same whatever the controls' deflection. With the
+        ///     old-model fixes, not a control surface that is always shielded (one under cover that cannot deflect out of
+        ///     it, a hull plate), which in flight gives no force at all
         /// </summary>
-        internal static bool Counts(FARWingAerodynamicModel w) => w is FARControllableSurface || !w.GetShielded();
+        internal static bool Counts(FARWingAerodynamicModel w) =>
+            w is FARControllableSurface surface ? !(FARDebugValues.modelFixes && surface.AlwaysShielded) : !w.GetShielded();
 
         public void GetClCdCmSteady(
             InstantConditionSimInput input,

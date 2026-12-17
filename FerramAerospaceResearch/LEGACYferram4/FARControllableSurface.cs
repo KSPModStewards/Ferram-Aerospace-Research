@@ -800,6 +800,9 @@ namespace ferram4
             lastReferenceTransform = vessel.ReferenceTransform;
         }
 
+        // a shielded surface deflected further than this (deg) comes out of the cover
+        private const double ShieldDeflection = 5;
+
         private void CheckShielded()
         {
             if (!(NUFAR_shieldExposedFactor < 0.1 * S) || NUFAR_totalExposedAreaFactor.NearlyEqual(0))
@@ -808,10 +811,30 @@ namespace ferram4
             // A sweep worker or a prediction writes its slot's value (the one GetShielded reads there); the
             // instance field is the flight's and the main thread's, shared with every other thread.
             if (SlotShielding)
-                _ctrlScratch.IsShielded = Math.Abs(AoAoffset) <= 5;
+                _ctrlScratch.IsShielded = Math.Abs(AoAoffset) <= ShieldDeflection;
             else
-                isShielded = Math.Abs(AoAoffset) <= 5;
+                isShielded = Math.Abs(AoAoffset) <= ShieldDeflection;
         }
+
+        /// <summary>
+        ///     The most the surface can deflect (deg): its control range when any input moves it, and its flap or spoiler
+        ///     deflection. 0 for a hull plate (every axis 0, or no range, and no flap or spoiler).
+        /// </summary>
+        internal double MaxControlDeflection
+        {
+            get
+            {
+                bool controlled = !pitchaxis.NearlyEqual(0) || !yawaxis.NearlyEqual(0) || !rollaxis.NearlyEqual(0) ||
+                                  !brakeRudder.NearlyEqual(0) || !pitchaxisDueToAoA.NearlyEqual(0);
+                return (controlled ? Math.Abs(maxdeflect) : 0) + (isFlap || isSpoiler ? Math.Abs(maxdeflectFlap) : 0);
+            }
+        }
+
+        /// <summary>
+        ///     Shielded at rest and never deflected far enough to come out of the cover: shielded whatever the controls
+        ///     (a hull plate under other parts)
+        /// </summary>
+        internal bool AlwaysShielded => ShieldedAtRest && MaxControlDeflection <= ShieldDeflection;
 
         // Whether the shield state lives in the slot's scratch: on a sweep worker and inside a prediction.
         private bool SlotShielding

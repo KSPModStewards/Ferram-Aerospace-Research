@@ -1144,10 +1144,11 @@ namespace FerramAerospaceResearch
         // panel's Oswald efficiency (taper inverted), the shock angle's clamp kept (ShockWaveCalculation), the whole
         // wing's end chords measured 1 % in from its ends and its mirror wing not taken as a panel between its roots, a
         // control surface's potential torque at its own lift's centre (GetPotentialTorque), a control surface only beside
-        // one on a wing no part of it when more than 1.5 times its area (WingGroup.RidesOn: an all-moving canard by a strip);
-        // off: as before. Set in the model options window; on by default (recommended)
+        // one on a wing no part of it when more than 1.5 times its area (WingGroup.RidesOn: an all-moving canard by a strip),
+        // a control surface that cannot deflect out of its cover left out of the editor's sums (InstantConditionSim.Counts:
+        // hull plates); off: as before. Set in the model options window; on by default (recommended)
         [ModelOption("Fixes to the old model's bugs",
-                     "Intake and engine axes as directions (a scaled part's took no area off), a reverse-tapered panel's efficiency, the shock angle's clamp, whole-wing chords measured inside the ends and the mirror wing not between the roots, control surfaces' torque for SAS and autopilots at a steady point, a canard beside a wing's edge strip not on that wing.",
+                     "Intake and engine axes as directions (a scaled part's took no area off), a reverse-tapered panel's efficiency, the shock angle's clamp, whole-wing chords measured inside the ends and the mirror wing not between the roots, control surfaces' torque for SAS and autopilots at a steady point, a canard beside a wing's edge strip not on that wing, shielded control surfaces that cannot deflect out of cover (hull plates) out of the editor's lift and reference area.",
                      "The old behavior, bugs and all.",
                      Group = typeof(RecommendedOptions),
                      ChangedIn = typeof(FARWingInteraction), Changed = nameof(FARWingInteraction.InvalidateWingGroups))]
@@ -1164,7 +1165,7 @@ namespace FerramAerospaceResearch
         // a wing panel's shielding counts the exposed faces of the voxels it shares with a part on it that owns them and
         // does not lift (a hinge, a grip pad or a strip light, thicker in the voxel): VoxelChunk.ClaimForWing,
         // VehicleVoxel.WingClaimAreas. A panel voxelizes a layer about a voxel deep, so such a part could take every voxel
-        // and leave it shielded (the YMRV-19A Halcyon's mid-wing deltas under their G-32W hinges). A wing panel or control
+        // and leave it shielded (the WingHull test craft's mid-wing deltas under their G-32W hinges). A wing panel or control
         // surface overlapping it lifts there itself, and an overlapped strip stays shielded; the voxels' owners, and so
         // the body's shape and drag, are as before. Off: only the voxels it owns, as before. Set in the model options
         // window; on by default (recommended: no real craft in the suite changes)
