@@ -536,6 +536,142 @@ namespace FerramAerospaceResearch.KspTests
         }
 
         /// <summary>
+        /// The "Water: hull plate" toggle (FARAeroPartModule.hullPlate) on the C172 floatplane in the hangar: hidden on
+        /// every part with the model option off (its default). On, shown on the parts a hull is made of
+        /// (FARAeroPartModule.HullShaped: procedural parts, tanks, structural parts, cargo bays) but the FAR wings and the
+        /// thin plates (PartHydrodynamics.IsThinPlate, the water model's own test in flight): its thin procedural struts
+        /// hidden, its two floats (marked hulls) shown, its engine and probe core hidden. Hydrodynamics off, or the
+        /// option off again: hidden, the floats still marked. Of stock's parts, the Mk1 fuselage, the nose cone and the
+        /// tail connector are hull parts; the cockpit, the intakes and the airbrake are not. The wings' own toggle
+        /// (FARWingAerodynamicModel.hullPlate) by the same option: shown on every wing with it on, hidden with it or
+        /// hydrodynamics off.
+        /// </summary>
+        [UITest(Kind = "Check", Mods = TestWarp.WaterMods, StartsAt = StartState.Sph, Craft = "Cessna 172M Floatplane Hinged",
+                CraftDir = "SPH", TimeoutSec = 900)]
+        public static IEnumerator Editor_HullPlateToggle(TestContext ctx)
+        {
+            yield return Far.WaitForEditorVoxels();
+            yield return Far.Settled("the C172 floatplane");
+            List<Part> parts = EditorLogic.fetch.ship.parts;
+            FARAeroPartModule Aero(Part p) => p.FindModuleImplementing<FARAeroPartModule>();
+            FARWingAerodynamicModel Wing(Part p) => p.FindModuleImplementing<FARWingAerodynamicModel>();
+            bool Shown(Part p) => Aero(p) != null && Aero(p).Fields[nameof(FARAeroPartModule.hullPlate)].guiActiveEditor;
+            bool WingShown(Part p) => Wing(p) != null && Wing(p).Fields[nameof(FARWingAerodynamicModel.hullPlate)].guiActiveEditor;
+            string Names(IEnumerable<Part> ps) => string.Join(", ", ps.Select(p => p.partInfo.name));
+            bool hydroWas = FARDebugValues.hydrodynamics, optionWas = FARDebugValues.showHullPlateToggle;
+            try
+            {
+                FARDebugValues.hydrodynamics = true;
+                FARDebugValues.showHullPlateToggle = false;
+                Assert.True(!parts.Any(Shown) && !parts.Any(WingShown),
+                            $"no toggle with the option off: shown on {Names(parts.Where(p => Shown(p) || WingShown(p)))}");
+
+                FARDebugValues.showHullPlateToggle = true;
+                List<Part> wings = parts.Where(p => Wing(p) != null).ToList();
+                Assert.True(wings.Count > 0 && wings.All(WingShown) && !wings.Any(Shown),
+                            $"the wings' own toggle shown on every wing ({wings.Count}), not the part's: " +
+                            $"own hidden on {Names(wings.Where(p => !WingShown(p)))}, part's shown on {Names(wings.Where(Shown))}");
+                List<Part> thin = parts.Where(p => !wings.Contains(p) && PartHydrodynamics.IsThinPlate(p)).ToList();   // (its wing panels thin too)
+                List<Part> floats = parts.Where(p => Aero(p) != null && Aero(p).hullPlate).ToList();
+                ctx.Record("parts", $"{parts.Count}: {wings.Count} wings, {thin.Count} thin plates not wings ({Names(thin)}), " +
+                                    $"{floats.Count} marked hulls ({Names(floats)}); shown on {Names(parts.Where(Shown))}");
+                Assert.True(thin.Count >= 2 && thin.All(p => p.partInfo.name == "proceduralStructural"),
+                            $"the struts thin plates: {Names(thin)}");
+                Assert.True(floats.Count == 2 && !floats.Any(thin.Contains), $"the two floats marked, not thin: {Names(floats)}");
+                List<Part> other = parts.Where(p => Aero(p) != null && !FARAeroPartModule.HullShaped(p)).ToList();
+                ctx.Record("not hull parts", Names(other));
+                Assert.True(new[] { "FARTest.O320E2D", "probeCoreOcto" }.All(n => other.Any(p => p.partInfo.name.StartsWith(n))),
+                            $"the engine and the probe core no hull parts: {Names(other)}");
+                List<Part> wrong = parts.Where(p => Aero(p) != null &&
+                                                    Shown(p) != !(wings.Contains(p) || thin.Contains(p) || other.Contains(p))).ToList();
+                Assert.True(wrong.Count == 0, $"shown on the hull parts but the wings and thin plates; wrong on {Names(wrong)}");
+
+                // stock's: (name, a hull part)
+                var stock = new[] { ("MK1Fuselage", true), ("noseCone", true), ("airplaneTail", true), ("Mark1Cockpit", false),
+                                    ("airScoop", false), ("CircularIntake", false), ("airbrake1", false) };
+                string Stock((string n, bool _) s) => $"{s.n} {PartLoader.getPartInfoByName(s.n)?.category}: " +
+                                                       (PartLoader.getPartInfoByName(s.n)?.partPrefab is Part pp ? FARAeroPartModule.HullShaped(pp).ToString() : "none");
+                ctx.Record("stock parts", string.Join(", ", stock.Select(Stock)));
+                List<string> stockWrong = stock.Where(s => !(PartLoader.getPartInfoByName(s.Item1)?.partPrefab is Part pp) ||
+                                                           FARAeroPartModule.HullShaped(pp) != s.Item2).Select(Stock).ToList();
+                Assert.True(stockWrong.Count == 0, $"stock's hull parts; wrong: {string.Join(", ", stockWrong)}");
+
+                FARDebugValues.hydrodynamics = false;
+                Assert.True(!parts.Any(Shown) && !parts.Any(WingShown),
+                            $"no toggle with hydrodynamics off: shown on {Names(parts.Where(p => Shown(p) || WingShown(p)))}");
+                FARDebugValues.hydrodynamics = true;
+                Assert.True(floats.All(Shown) && wings.All(WingShown), "the floats' and wings' toggles back with hydrodynamics");
+                FARDebugValues.showHullPlateToggle = false;
+                Assert.True(!parts.Any(Shown) && !parts.Any(WingShown) && floats.All(p => Aero(p).hullPlate),
+                            "hidden with the option off again, the floats still marked");
+            }
+            finally
+            {
+                FARDebugValues.hydrodynamics = hydroWas;
+                FARDebugValues.showHullPlateToggle = optionWas;
+            }
+        }
+
+        /// <summary>
+        /// A part's water state (HydroState: its bottom failed, open and flooded) saved in its
+        /// FARAeroPartModule's node and loaded from it, on the C172 floatplane's float: an untouched part saves none of
+        /// it; a holed one saves all three and another part loads them; the keys the module's old fields wrote (all three,
+        /// false and 0 included) load. The water model's state is the module's own (PartHydrodynamics.State). The
+        /// water model's default (FARSettings.Hydrodynamics) on: the water tests' ModuleManager patch turned it on.
+        /// </summary>
+        [UITest(Kind = "Check", Mods = TestWarp.WaterMods, StartsAt = StartState.Sph, Craft = "Cessna 172M Floatplane Hinged",
+                CraftDir = "SPH", TimeoutSec = 900)]
+        public static IEnumerator Editor_WaterStateSaved(TestContext ctx)
+        {
+            yield return Far.WaitForEditorVoxels();
+            List<FARAeroPartModule> aero = EditorLogic.fetch.ship.parts.Select(p => p.FindModuleImplementing<FARAeroPartModule>())
+                                                     .Where(m => m != null).ToList();
+            FARAeroPartModule a = aero.First(m => m.hullPlate), b = aero.First(m => m != a && m.hullPlate);
+            string[] keys = { "waterBottomFailed", "waterOpenArea", "waterFloodVolume" };
+            string Saved(ConfigNode n) => string.Join(", ", keys.Where(n.HasValue).Select(k => $"{k} = {n.GetValue(k)}"));
+            try
+            {
+                // (the default for a new save off in FARConfig; mods/FARTestFloatplane/Hydrodynamics.cfg turns it on)
+                Assert.True(FerramAerospaceResearch.Settings.FARSettings.Hydrodynamics,
+                            "the water model's default for a new save turned on by a ModuleManager patch");
+                Assert.True(ReferenceEquals(a.EnsureHydrodynamics().State, a.waterState), "the water model's state the module's");
+
+                var clean = new ConfigNode("MODULE");
+                a.Save(clean);
+                ctx.Record("untouched", $"{a.part.partInfo.name}: [{Saved(clean)}]");
+                Assert.Equal(0, keys.Count(clean.HasValue), $"an untouched part saves no water state ({Saved(clean)})");
+
+                a.waterState.BottomFailed = true;
+                a.waterState.OpenArea = 0.123456789;
+                a.waterState.FloodVolume = 1.5;
+                var holed = new ConfigNode("MODULE");
+                a.Save(holed);
+                ctx.Record("holed", $"{a.part.partInfo.name}: [{Saved(holed)}]");
+                b.Load(holed);
+                HydroState s = b.waterState;
+                Assert.True(s.BottomFailed && s.OpenArea == 0.123456789 && s.FloodVolume == 1.5,
+                            $"loaded: failed {s.BottomFailed}, open {s.OpenArea:R}, flood {s.FloodVolume:R}");
+
+                var old = new ConfigNode("MODULE");
+                old.AddValue("name", nameof(FARAeroPartModule));
+                old.AddValue("waterBottomFailed", "False");
+                old.AddValue("waterOpenArea", "0");
+                old.AddValue("waterFloodVolume", "0.25");
+                b.Load(old);
+                Assert.True(!s.BottomFailed && s.OpenArea == 0 && s.FloodVolume == 0.25,
+                            $"old keys loaded: failed {s.BottomFailed}, open {s.OpenArea:R}, flood {s.FloodVolume:R}");
+            }
+            finally
+            {
+                foreach (HydroState s in new[] { a.waterState, b.waterState })
+                {
+                    s.BottomFailed = false;
+                    s.OpenArea = s.FloodVolume = 0;
+                }
+            }
+        }
+
+        /// <summary>
         /// Intake configs no stock intake has, as a mod's would set them, on the Mallard's nacelles (their adjusters made
         /// again for each): an occludeNode (top, where the circular intake sits) makes the intake covered, so it ducts
         /// nothing and its own node is no threshold, and with both covered the model is the one without the nacelles'
