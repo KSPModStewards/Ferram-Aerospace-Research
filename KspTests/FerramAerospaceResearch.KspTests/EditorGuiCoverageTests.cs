@@ -85,6 +85,7 @@ namespace FerramAerospaceResearch.KspTests
                 yield return Tint(tintDropdown, "Aspect Ratio");
                 // a shielded panel is in no wing: grey, and left off the scale
                 List<object> exposedRows = wingRows.Where(r => !Get<bool>(r, "Shielded")).ToList();
+                Assert.True(exposedRows.Count > 0, "the craft has exposed wing panels");
                 double maxAr = exposedRows.Max(r => Get<double>(r, "EffectiveAR"));
                 string legend = Get<string>(comp, "legend");
                 ctx.Record("legend.ar", legend);
@@ -113,11 +114,28 @@ namespace FerramAerospaceResearch.KspTests
                 legend = Get<string>(comp, "legend");
                 ctx.Record("legend.wings", legend);
                 var groups = wingRows.Where(r => Get<int>(r, "Group") >= 0).GroupBy(r => Get<int>(r, "Group")).ToList();
-                Assert.True(groups.Count >= 1, "the craft has a wing of several panels");
-                Assert.True(legend.StartsWith("Wings: 1: AR "), "the legend lists the wings: " + legend);
+                // with whole-wing aspect ratio off, no panel is in a wing: none numbered, the exposed ones the own-AR grey
+                bool wholeWing = FARDebugValues.wholeWingAspectRatio;
+                ctx.Record("wings.wholeWing", wholeWing);
+                if (wholeWing)
+                {
+                    Assert.True(groups.Any(g => g.Count() > 1), "the craft has a wing of several panels");
+                    Assert.True(legend.StartsWith("Wings: 1: AR "), "the legend lists the wings: " + legend);
+                }
+                else
+                {
+                    Assert.Equal(0, groups.Count, "whole-wing aspect ratio off: no panel in a wing");
+                    foreach (object r in exposedRows)
+                        AssertTint(Get<Part>(r, "Part"), new Color(0.75f, 0.75f, 0.75f), opacity, $"{Get<string>(r, "Name")}, in no wing, light grey");
+                }
                 foreach (var g in groups)
                 {
-                    string entry = string.Format(CultureInfo.InvariantCulture, "{0}: AR {1:F1}", g.Key + 1, Get<double>(g.First(), "EffectiveAR"));
+                    double s = g.Sum(r => Get<double>(r, "S"));
+                    double groupAr = g.Sum(r => Get<double>(r, "EffectiveAR") * Get<double>(r, "S")) / s;
+                    foreach (object r in g)
+                        Assert.Near(groupAr, Get<double>(r, "GroupAR"), 1e-9, $"{Get<string>(r, "Name")}: its wing's area-weighted aspect ratio");
+                    Assert.Equal(1, g.Select(r => Get<bool>(r, "OwnWing")).Distinct().Count(), $"wing {g.Key + 1}: one-panel or not, all its panels");
+                    string entry = string.Format(CultureInfo.InvariantCulture, "{0}: AR {1:F1}", g.Key + 1, groupAr);
                     Assert.True(legend.Contains(entry), $"the legend has '{entry}': {legend}");
                     var colors = g.Select(r => Key(TintOf(Get<Part>(r, "Part")))).Distinct().ToList();
                     Assert.Equal(1, colors.Count, $"the panels of wing {g.Key + 1} one color");
@@ -128,17 +146,17 @@ namespace FerramAerospaceResearch.KspTests
                 foreach (object r in wingRows)
                 {
                     bool shielded = Get<bool>(r, "Shielded");
-                    Assert.Equal(!shielded, Get<int>(r, "Group") >= 0,
-                                 $"{Get<string>(r, "Name")} {(shielded ? "shielded, in no wing" : "is in a wing")}");
+                    Assert.Equal(!shielded && wholeWing, Get<int>(r, "Group") >= 0,
+                                 $"{Get<string>(r, "Name")} {(shielded ? "shielded, in no wing" : wholeWing ? "is in a wing" : "in no wing")}");
                     if (shielded)
                         AssertTint(Get<Part>(r, "Part"), new Color(0.4f, 0.4f, 0.4f), opacity, $"{Get<string>(r, "Name")}, shielded, grey");
                 }
 
                 if (wingRows.Any(r => Get<bool>(r, "Shielded")))
                     Assert.True(legend.EndsWith("shielded"), "the legend has the shielded grey: " + legend);
-                foreach (object r in wingRows.Where(r => Get<bool>(r, "OwnWing")))
+                foreach (object r in wingRows.Where(r => Get<bool>(r, "OwnWing") && Get<int>(r, "Group") >= 0))
                 {
-                    string entry = string.Format(CultureInfo.InvariantCulture, "{0}: AR {1:F1} own", Get<int>(r, "Group") + 1, Get<double>(r, "EffectiveAR"));
+                    string entry = string.Format(CultureInfo.InvariantCulture, "{0}: AR {1:F1} own", Get<int>(r, "Group") + 1, Get<double>(r, "GroupAR"));
                     Assert.True(legend.Contains(entry), $"the legend marks the one-panel wing '{entry}': {legend}");
                 }
 
@@ -153,9 +171,15 @@ namespace FerramAerospaceResearch.KspTests
                     var panels = ((IList)Get(l, "Panels")).Cast<FARWingAerodynamicModel>().ToList();
                     Assert.True(panels.Count > 0, $"wing {Get<int>(l, "Group") + 1}'s number has panels to sit on");
                     var wingRow = groups.First(g => g.Key == Get<int>(l, "Group")).First();
-                    Assert.Near(Get<double>(wingRow, "EffectiveAR"), Get<double>(l, "AspectRatio"), 1e-9,
-                                $"wing {Get<int>(l, "Group") + 1}'s label shows its aspect ratio");
-                    Vector3 at = cam.WorldToScreenPoint(panels.Aggregate(Vector3.zero, (a, w) => a + w.WingCentroid()) / panels.Count);
+                    Assert.Near(Get<double>(wingRow, "GroupAR"), Get<double>(l, "AspectRatio"), 1e-9,
+                                $"wing {Get<int>(l, "Group") + 1}'s label shows its aspect ratio, as the legend");
+                    // on one side of a mirrored wing: every panel the label sits on right of the centerline, or none
+                    Transform root = EditorLogic.RootPart.partTransform;
+                    var xs = panels.Select(w => root.InverseTransformPoint(w.WingCentroid()).x).ToList();
+                    Assert.True(xs.All(v => v >= -0.05f) || xs.All(v => v < -0.05f), $"wing {Get<int>(l, "Group") + 1}'s number on one side ({string.Join(", ", xs)})");
+                    // where it is drawn: the panels' centroids weighted by area
+                    float sw = panels.Sum(w => (float)w.S);
+                    Vector3 at = cam.WorldToScreenPoint(panels.Aggregate(Vector3.zero, (a, w) => a + w.WingCentroid() * (float)w.S) / sw);
                     ctx.Record("wings.label" + (Get<int>(l, "Group") + 1), $"{panels.Count} panels, screen ({at.x:F0}, {at.y:F0})");
                     Assert.True(at.z > 0 && at.x >= 0 && at.x <= Screen.width && at.y >= 0 && at.y <= Screen.height,
                                 $"wing {Get<int>(l, "Group") + 1}'s number on the screen ({at})");

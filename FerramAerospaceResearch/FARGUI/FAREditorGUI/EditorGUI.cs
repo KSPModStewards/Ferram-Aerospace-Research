@@ -618,11 +618,11 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
 
             // Heatmap tooltips are drawn here, at the top level, so they are not clipped to the FAR
             // window. A no-op unless a cell was hovered this frame.
-            HeatmapAxes.DrawQueuedTooltip();
-
-            // the Components tab's wing numbers over the craft (windows are drawn over them)
+            // the Components tab's wing numbers over the craft (windows are drawn over them), under the tooltip
             if (showGUI && componentsShown && currentMode == FAREditorMode.COMPONENTS)
                 _components?.DrawGroupLabels();
+
+            HeatmapAxes.DrawQueuedTooltip();
 
             if (cursorInGUI)
             {
