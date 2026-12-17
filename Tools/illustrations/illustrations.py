@@ -7,7 +7,7 @@ import importlib
 import os
 import sys
 
-MODULES = ["prototypes", "wings", "body", "drag", "misc"]
+MODULES = ["prototypes", "wings", "body", "drag", "misc", "water"]
 
 if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
