@@ -147,17 +147,21 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             Shader.PropertyToID("_MaskColor3")
         };
 
-        // each wing's number, drawn over the craft (the Wings and Aspect Ratio colors): one per wing, at the area-weighted
-        // centroid of its panels on one side (a wing and its mirror image are one wing)
+        // each wing's number and aspect ratio, drawn over the craft (the Wings and Aspect Ratio colors): one per wing, at
+        // the area-weighted centroid of its panels on one side (a wing and its mirror image are one wing)
         private sealed class GroupLabel
         {
             public int Group;
+            public double AspectRatio;
             public readonly List<FARWingAerodynamicModel> Panels = new List<FARWingAerodynamicModel>();
         }
 
         private readonly List<GroupLabel> groupLabels = new List<GroupLabel>();
         private GUIStyle groupLabelStyle;
-        private static readonly Color GroupLabelBack = new Color(0, 0, 0, 0.65f);
+        // the box behind the label and its frame, light enough to see the part through
+        private const float GroupLabelAlpha = 0.25f;
+        private static readonly Color GroupLabelBack = new Color(0, 0, 0, GroupLabelAlpha);
+        private static readonly Color GroupLabelShadow = new Color(0, 0, 0, 0.9f);
 
         // the part picked in the table, lit by KSP's part highlighter
         private Part selected;
@@ -531,7 +535,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                     continue;
                 if (!byGroup.TryGetValue(r.Group, out GroupLabel label))
                 {
-                    label = new GroupLabel {Group = r.Group};
+                    label = new GroupLabel {Group = r.Group, AspectRatio = r.EffectiveAR};
                     byGroup[r.Group] = label;
                     groupLabels.Add(label);
                 }
@@ -554,7 +558,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         }
 
         /// <summary>
-        ///     Each wing's number over the craft, with the Wings or Aspect Ratio colors: drawn outside the window, at the top
+        ///     Each wing's number and aspect ratio over the craft ("1: 3.2"), with the Wings or Aspect Ratio colors: drawn outside the window, at the top
         ///     level of the editor's GUI
         /// </summary>
         public void DrawGroupLabels()
@@ -565,16 +569,16 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             Camera cam = EditorLogic.fetch != null ? EditorLogic.fetch.editorCamera : null;
             if (cam == null)
                 return;
+            // a style of its own, not the skin's label (KSP's has padding and offsets that put the text off center)
             if (groupLabelStyle == null)
-                groupLabelStyle = new GUIStyle(GUI.skin.label)
+                groupLabelStyle = new GUIStyle
                 {
+                    font = GUI.skin.label.font,
                     alignment = TextAnchor.MiddleCenter,
                     fontSize = 13,
                     fontStyle = FontStyle.Bold,
                     wordWrap = false,
                     clipping = TextClipping.Overflow,
-                    padding = new RectOffset(0, 0, 0, 0),
-                    margin = new RectOffset(0, 0, 0, 0),
                     normal = {textColor = Color.white}
                 };
 
@@ -598,19 +602,30 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                 Vector3 at = cam.WorldToScreenPoint(sum / weight);
                 if (at.z <= 0)
                     continue;
-                string text = (label.Group + 1).ToString(CultureInfo.InvariantCulture);
-                float width = Math.Max(20, 9 * text.Length + 8);
-                var box = new Rect(at.x - width / 2, Screen.height - at.y - 10, width, 20);
-                // with the Wings colors, the wing's color as a frame; a dark box keeps the number readable on any part
-                if (tint == Tint.Wings)
-                {
-                    GUI.color = Hue(label.Group);
-                    GUI.DrawTexture(new Rect(box.x - 2, box.y - 2, box.width + 4, box.height + 4), Texture2D.whiteTexture);
-                }
-
+                string text = string.Format(CultureInfo.InvariantCulture, "{0}: {1:F1}", label.Group + 1, label.AspectRatio);
+                Vector2 size = groupLabelStyle.CalcSize(new GUIContent(text));
+                float width = Mathf.Round(size.x + 10), height = Mathf.Round(size.y + 4);
+                var box = new Rect(Mathf.Round(at.x - width / 2), Mathf.Round(Screen.height - at.y - height / 2), width,
+                                   height);
                 GUI.color = GroupLabelBack;
                 GUI.DrawTexture(box, Texture2D.whiteTexture);
+                // with the Wings colors, the wing's color as a frame around the box
+                if (tint == Tint.Wings)
+                {
+                    Color frame = Hue(label.Group);
+                    frame.a = GroupLabelAlpha;
+                    GUI.color = frame;
+                    GUI.DrawTexture(new Rect(box.x - 2, box.y - 2, box.width + 4, 2), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(box.x - 2, box.yMax, box.width + 4, 2), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(box.x - 2, box.y, 2, box.height), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(box.xMax, box.y, 2, box.height), Texture2D.whiteTexture);
+                }
+
+                // a shadow under the text keeps it readable over light parts, the box being faint
                 GUI.color = old;
+                groupLabelStyle.normal.textColor = GroupLabelShadow;
+                GUI.Label(new Rect(box.x + 1, box.y + 1, box.width, box.height), text, groupLabelStyle);
+                groupLabelStyle.normal.textColor = Color.white;
                 GUI.Label(box, text, groupLabelStyle);
             }
 

@@ -31,7 +31,7 @@ namespace FerramAerospaceResearch.KspTests
         /// rows the same, "One color per part". Aspect ratio: only the wing panels, the highest aspect ratio red and
         /// lower ones toward blue, the legend's scale up to the largest. Wings: one color per wing (panels of a wing
         /// alike, a panel keeping its own aspect ratio a wing of its own), the legend listing each wing's aspect ratio,
-        /// and each wing's number once over the craft, in view. Shielded: exposed panels green, shielded red, retinted at
+        /// and each wing's number and aspect ratio once over the craft, in view. Shielded: exposed panels green, shielded red, retinted at
         /// the opacity its slider is moved to. Cd and Cm:
         /// every row tinted white to red (and blue where a part takes from the craft's), the legend a scale of the part's
         /// share. A part's row clicked lights it white, clicked again lets it go. Spoilers extended on a surface set as a
@@ -139,6 +139,9 @@ namespace FerramAerospaceResearch.KspTests
                 {
                     var panels = ((IList)Get(l, "Panels")).Cast<FARWingAerodynamicModel>().ToList();
                     Assert.True(panels.Count > 0, $"wing {Get<int>(l, "Group") + 1}'s number has panels to sit on");
+                    var wingRow = groups.First(g => g.Key == Get<int>(l, "Group")).First();
+                    Assert.Near(Get<double>(wingRow, "EffectiveAR"), Get<double>(l, "AspectRatio"), 1e-9,
+                                $"wing {Get<int>(l, "Group") + 1}'s label shows its aspect ratio");
                     Vector3 at = cam.WorldToScreenPoint(panels.Aggregate(Vector3.zero, (a, w) => a + w.WingCentroid()) / panels.Count);
                     ctx.Record("wings.label" + (Get<int>(l, "Group") + 1), $"{panels.Count} panels, screen ({at.x:F0}, {at.y:F0})");
                     Assert.True(at.z > 0 && at.x >= 0 && at.x <= Screen.width && at.y >= 0 && at.y <= Screen.height,
