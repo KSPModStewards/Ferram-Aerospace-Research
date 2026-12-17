@@ -1663,7 +1663,7 @@ PART
 {
 	part = B9.Aero.Wing.Procedural.TypeA_4294809682
 	partName = Part
-	pos = 1.85403311,2.95776725,-4.75000668
+	pos = 1.85403311,2.95776725,-4.33800668
 	attPos = -0.622146726,-1.30131805,-0.052067969
 	attPos0 = 0,0,0
 	rot = -0.699790895,-0.0215835273,-0.022011999,-0.713682353
@@ -1695,8 +1695,8 @@ PART
 		isAttached = True
 		isSetToDefaultValues = True
 		sharedBaseLength = 3.75
-		sharedBaseWidthRoot = 4.12466
-		sharedBaseWidthTip = 0.375344
+		sharedBaseWidthRoot = 3.82466
+		sharedBaseWidthTip = 0.075344
 		sharedBaseOffsetRoot = 0
 		sharedBaseOffsetTip = 1.8754
 		sharedBaseThicknessRoot = 0.12
@@ -1705,8 +1705,8 @@ PART
 		sharedEdgeWidthLeadingRoot = 0
 		sharedEdgeWidthLeadingTip = 0
 		sharedEdgeTypeTrailing = 3
-		sharedEdgeWidthTrailingRoot = 0
-		sharedEdgeWidthTrailingTip = 0
+		sharedEdgeWidthTrailingRoot = 0.3
+		sharedEdgeWidthTrailingTip = 0.3
 		sharedMaterialST = 1
 		sharedColorSTOpacity = 0
 		sharedColorSTHue = 0.100000001
@@ -2787,7 +2787,7 @@ PART
 {
 	part = B9.Aero.Wing.Procedural.TypeA_4294805548
 	partName = Part
-	pos = -1.88132095,2.95776677,-4.75000286
+	pos = -1.88132095,2.95776677,-4.33800286
 	attPos = -0.622147083,-1.30131602,0.0520679206
 	attPos0 = 0,0,0
 	rot = 0.0220119692,0.713682353,0.699790895,0.0215834975
@@ -2819,8 +2819,8 @@ PART
 		isAttached = True
 		isSetToDefaultValues = True
 		sharedBaseLength = 3.75
-		sharedBaseWidthRoot = 4.12466
-		sharedBaseWidthTip = 0.375344
+		sharedBaseWidthRoot = 3.82466
+		sharedBaseWidthTip = 0.075344
 		sharedBaseOffsetRoot = 0
 		sharedBaseOffsetTip = 1.8754
 		sharedBaseThicknessRoot = 0.12
@@ -2829,8 +2829,8 @@ PART
 		sharedEdgeWidthLeadingRoot = 0
 		sharedEdgeWidthLeadingTip = 0
 		sharedEdgeTypeTrailing = 3
-		sharedEdgeWidthTrailingRoot = 0
-		sharedEdgeWidthTrailingTip = 0
+		sharedEdgeWidthTrailingRoot = 0.3
+		sharedEdgeWidthTrailingTip = 0.3
 		sharedMaterialST = 1
 		sharedColorSTOpacity = 0
 		sharedColorSTHue = 0.100000001
@@ -3369,7 +3369,7 @@ PART
 {
 	part = B9.Aero.Wing.Procedural.TypeA_4294809824
 	partName = Part
-	pos = 0.608124316,3.01038694,-0.747812986
+	pos = 0.608124316,3.01038694,-0.519812986
 	attPos = 0.621772885,1.11692703,-1.33148106E-07
 	attPos0 = 0,0,0
 	rot = -0.701075315,-0.00475888699,-0.00495919399,-0.71305418
@@ -3398,8 +3398,8 @@ PART
 		isAttached = True
 		isSetToDefaultValues = True
 		sharedBaseLength = 1.875
-		sharedBaseWidthRoot = 4.12466
-		sharedBaseWidthTip = 0.375344
+		sharedBaseWidthRoot = 3.82466
+		sharedBaseWidthTip = 0.075344
 		sharedBaseOffsetRoot = 0
 		sharedBaseOffsetTip = 1.87435
 		sharedBaseThicknessRoot = 0.12
@@ -3408,8 +3408,8 @@ PART
 		sharedEdgeWidthLeadingRoot = 0
 		sharedEdgeWidthLeadingTip = 0
 		sharedEdgeTypeTrailing = 3
-		sharedEdgeWidthTrailingRoot = 0
-		sharedEdgeWidthTrailingTip = 0
+		sharedEdgeWidthTrailingRoot = 0.3
+		sharedEdgeWidthTrailingTip = 0.3
 		sharedMaterialST = 1
 		sharedColorSTOpacity = 0
 		sharedColorSTHue = 0.100000001
@@ -3591,7 +3591,7 @@ PART
 {
 	part = B9.Aero.Wing.Procedural.TypeA_4294805734
 	partName = Part
-	pos = -0.635413885,3.01038694,-0.747812033
+	pos = -0.635413885,3.01038694,-0.519812033
 	attPos = -0.621772885,1.11692798,-1.33148205E-07
 	attPos0 = 0,0,0
 	rot = -0.00495916279,-0.71305418,-0.701075315,-0.00475885579
@@ -3620,8 +3620,8 @@ PART
 		isAttached = True
 		isSetToDefaultValues = True
 		sharedBaseLength = 1.875
-		sharedBaseWidthRoot = 4.12466
-		sharedBaseWidthTip = 0.375344
+		sharedBaseWidthRoot = 3.82466
+		sharedBaseWidthTip = 0.075344
 		sharedBaseOffsetRoot = 0
 		sharedBaseOffsetTip = 1.87435
 		sharedBaseThicknessRoot = 0.12
@@ -3630,8 +3630,8 @@ PART
 		sharedEdgeWidthLeadingRoot = 0
 		sharedEdgeWidthLeadingTip = 0
 		sharedEdgeTypeTrailing = 3
-		sharedEdgeWidthTrailingRoot = 0
-		sharedEdgeWidthTrailingTip = 0
+		sharedEdgeWidthTrailingRoot = 0.3
+		sharedEdgeWidthTrailingTip = 0.3
 		sharedMaterialST = 1
 		sharedColorSTOpacity = 0
 		sharedColorSTHue = 0.100000001
