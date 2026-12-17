@@ -30,7 +30,8 @@ namespace FerramAerospaceResearch.KspTests
         /// quantity's by the opacity. Parts: every part a color, rows and the rest (engines, structure) alike, no two
         /// rows the same, "One color per part". Aspect ratio: only the wing panels, the highest aspect ratio red and
         /// lower ones toward blue, the legend's scale up to the largest. Wings: one color per wing (panels of a wing
-        /// alike), the legend listing each wing's aspect ratio. Shielded: exposed panels green, shielded red, retinted at
+        /// alike, a panel keeping its own aspect ratio a wing of its own), the legend listing each wing's aspect ratio,
+        /// and each wing's number once over the craft, in view. Shielded: exposed panels green, shielded red, retinted at
         /// the opacity its slider is moved to. Cd and Cm:
         /// every row tinted white to red (and blue where a part takes from the craft's), the legend a scale of the part's
         /// share. A part's row clicked lights it white, clicked again lets it go. Spoilers extended on a surface set as a
@@ -120,10 +121,36 @@ namespace FerramAerospaceResearch.KspTests
 
                 if (groups.Count > 1)
                     Assert.Equal(groups.Count, groups.Select(g => Key(TintOf(Get<Part>(g.First(), "Part")))).Distinct().Count(), "each wing its own color");
-                foreach (object r in wingRows.Where(r => Get<int>(r, "Group") < 0))
-                    AssertTint(Get<Part>(r, "Part"), new Color(0.4f, 0.4f, 0.4f), opacity, $"{Get<string>(r, "Name")}, keeping its own aspect ratio, grey");
-                if (wingRows.Any(r => Get<int>(r, "Group") < 0))
-                    Assert.True(legend.EndsWith("own AR"), "the legend has the own-AR grey: " + legend);
+                foreach (object r in wingRows)
+                    Assert.True(Get<int>(r, "Group") >= 0, $"{Get<string>(r, "Name")} is in a wing");
+                foreach (object r in wingRows.Where(r => Get<bool>(r, "OwnWing")))
+                {
+                    string entry = string.Format(CultureInfo.InvariantCulture, "{0}: AR {1:F1} own", Get<int>(r, "Group") + 1, Get<double>(r, "EffectiveAR"));
+                    Assert.True(legend.Contains(entry), $"the legend marks the one-panel wing '{entry}': {legend}");
+                }
+
+                ctx.Record("wings.ownPanels", wingRows.Count(r => Get<bool>(r, "OwnWing")));
+                // one number per wing, over the craft: its panels' centroid in front of the camera and on the screen
+                var labels = ((IList)Get(comp, "groupLabels")).Cast<object>().ToList();
+                Assert.Equal(groups.Count, labels.Count, "one number per wing");
+                Assert.Equal(groups.Count, labels.Select(l => Get<int>(l, "Group")).Distinct().Count(), "each wing's number once");
+                Camera cam = EditorLogic.fetch.editorCamera;
+                foreach (object l in labels)
+                {
+                    var panels = ((IList)Get(l, "Panels")).Cast<FARWingAerodynamicModel>().ToList();
+                    Assert.True(panels.Count > 0, $"wing {Get<int>(l, "Group") + 1}'s number has panels to sit on");
+                    Vector3 at = cam.WorldToScreenPoint(panels.Aggregate(Vector3.zero, (a, w) => a + w.WingCentroid()) / panels.Count);
+                    ctx.Record("wings.label" + (Get<int>(l, "Group") + 1), $"{panels.Count} panels, screen ({at.x:F0}, {at.y:F0})");
+                    Assert.True(at.z > 0 && at.x >= 0 && at.x <= Screen.width && at.y >= 0 && at.y <= Screen.height,
+                                $"wing {Get<int>(l, "Group") + 1}'s number on the screen ({at})");
+                }
+
+                // the table hidden, so that the window leaves the craft (and its numbers) in view
+                yield return Imgui.Click("Hide Table", Window);
+                yield return Wait.Frames(3);
+                yield return Snap.Shot(ctx, "components-wings");
+                yield return Imgui.Click("Show Table", Window);
+                yield return Wait.Frames(3);
 
                 ctx.Step("Shielded");
                 yield return Tint(tintDropdown, "Shielded");

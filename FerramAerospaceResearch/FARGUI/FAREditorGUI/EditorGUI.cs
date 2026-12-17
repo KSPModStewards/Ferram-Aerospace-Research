@@ -620,6 +620,10 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             // window. A no-op unless a cell was hovered this frame.
             HeatmapAxes.DrawQueuedTooltip();
 
+            // the Components tab's wing numbers over the craft (windows are drawn over them)
+            if (showGUI && componentsShown && currentMode == FAREditorMode.COMPONENTS)
+                _components?.DrawGroupLabels();
+
             if (cursorInGUI)
             {
                 if (!CameraMouseLook.GetMouseLook())
