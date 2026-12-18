@@ -175,14 +175,18 @@ namespace FerramAerospaceResearch.KspTests
         private static HeatmapsGUI heatmapsUsed;
         private static bool? cleanupAtStart;
 
-        /// <summary>The Heatmaps tab's state remembered, spoilers in, the fuel slider at full.</summary>
+        /// <summary>
+        /// The Heatmaps tab's state remembered, spoilers in, the fuel slider at full, the gear as built (Gear up off: the
+        /// suites' numbers are the craft's as it stands; a sweep with it on voxelizes the craft twice more)
+        /// </summary>
         public static void PrepareHeatmaps(HeatmapsGUI hm)
         {
             heatmapsUsed = hm;
             if (!cleanupAtStart.HasValue)
                 cleanupAtStart = HeatmapResult.CleanupDisplay;
             Remember(hm, "_machMin", "_machMax", "_altMinKm", "_altMaxKm", "_nMach", "_nAlt", "_spoilers", "_includeStability",
-                     "_autoRecalc", "_speedInMS", "_autoMaxAlt", "_autoMaxSpeed", "_multithread", "_fuelPos");
+                     "_autoRecalc", "_speedInMS", "_autoMaxAlt", "_autoMaxSpeed", "_multithread", "_fuelPos", "_gearUp");
+            Set(hm, "_gearUp", false);
             Set(hm, "_spoilers", false);   // no control for it on the tab
             Set(hm, "_fuelPos", 2f);       // the slider at full (the last of the 3 mass samples)
         }
@@ -210,12 +214,13 @@ namespace FerramAerospaceResearch.KspTests
         /// each), Run pressed, the sweep waited out. Records the history file it saved, for the test to delete.
         /// </summary>
         public static IEnumerator Sweep(string[] fields, bool stability, bool multithread, SweepOut o, bool autoFit = false,
-                                        bool speedInMS = false)
+                                        bool speedInMS = false, bool gearUp = false)
         {
             SelectTab("FAREditorModeHeatmaps");
             yield return Wait.Frames(2);
             HeatmapsGUI hm = Heatmaps;
             PrepareHeatmaps(hm);
+            Set(hm, "_gearUp", gearUp);
             yield return SetHeatmapToggles(stability, multithread, autoFit, speedInMS);
             for (int i = 0; i < fields.Length; i++)
                 yield return Imgui.SetTextNth(i, fields[i], Window);
@@ -224,8 +229,12 @@ namespace FerramAerospaceResearch.KspTests
 
             object before = Get(hm, "_results");
             yield return Imgui.Click(L("FARStabHeatmapRun"), Window);
-            // an auto-fit probe hands over to the sweep it framed in the same frame it finishes
-            yield return Wait.Until(() => !hm.IsSweepRunning && !Get<bool>(hm, "_autoFitProbe"), 900, "the heatmap sweep", shot: false);
+            // an auto-fit probe hands over to the sweep it framed in the same frame it finishes; a Run first waits for the
+            // craft voxelized with its gear up (HeatmapsGUI._runAfterGear), and the editor's model goes back after
+            yield return Wait.Until(() => !hm.IsSweepRunning && !Get<bool>(hm, "_autoFitProbe") && !Get<bool>(hm, "_runAfterGear"),
+                                    900, "the heatmap sweep", shot: false);
+            yield return Wait.Until(() => !EditorGUI.GearUp && !EditorGUI.Instance.VoxelizationUpdateQueued &&
+                                          !EditorGUI.Instance.VoxelGearUp, 120, "the editor's voxel model back as built", shot: false);
 
             o.Results = Get<List<HeatmapResult>>(hm, "_results");
             o.Status = Get<string>(hm, "_statusMessage");

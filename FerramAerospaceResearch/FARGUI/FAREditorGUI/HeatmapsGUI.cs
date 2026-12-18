@@ -125,6 +125,13 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         // as a fallback for comparing results and timings.
         private bool _multithread = true;
 
+        // the maps swept with the landing gear up (EditorGUI.GearUp), as a craft cruises; a Run waits for the voxel model
+        // to be made so (_runAfterGear), and the editor's goes back to as built once no sweep runs. Its own voxelizations
+        // are not shape changes for auto-recalc (_ownVoxelization)
+        private bool _gearUp = true;
+        private bool _runAfterGear;
+        private bool _ownVoxelization;
+
         // Speed axis in true airspeed (m/s) rather than Mach. The x-range fields and the map x-axis
         // both follow this; each cell's Mach is then derived per altitude from the local sound speed.
         private bool _speedInMS;
@@ -263,6 +270,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             _includeStability = config.GetValue("heatmap_includeStability", _includeStability ? 1 : 0) != 0;
             _speedInMS = config.GetValue("heatmap_speedInMS", _speedInMS ? 1 : 0) != 0;
             _multithread = config.GetValue("heatmap_multithread", _multithread ? 1 : 0) != 0;
+            _gearUp = config.GetValue("heatmap_gearUp", _gearUp ? 1 : 0) != 0;
 
             // The altitude range is normally re-derived whenever the body changes. Seed _lastBody
             // with the current selection so that first draw counts as "no change" and leaves the
@@ -287,6 +295,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             config.SetValue("heatmap_includeStability", _includeStability ? 1 : 0);
             config.SetValue("heatmap_speedInMS", _speedInMS ? 1 : 0);
             config.SetValue("heatmap_multithread", _multithread ? 1 : 0);
+            config.SetValue("heatmap_gearUp", _gearUp ? 1 : 0);
             config.save();
         }
 
@@ -295,6 +304,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         public void Display()
         {
             SyncAltitudeDefaultsToBody();
+            UpdateGear();
             CheckAutoRecalc();
             TryLoadCachedForEditor();
             // the flag is drawn or not alike in a frame's layout and repaint passes (IMGUI needs the same controls in both)
@@ -353,6 +363,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             _includeStability = GUILayout.Toggle(_includeStability,
                                                  Localizer.Format("FARHeatmapsIncludeStab"),
                                                  GUILayout.Width(150));
+            GUILayout.Space(14);
+            _gearUp = GUILayout.Toggle(_gearUp, "Gear up", GUILayout.Width(90));
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
 
@@ -833,6 +845,38 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             _results = null;
         }
 
+        // the editor's voxel model made again with the gear up or as built
+        private void SwitchGear(bool up)
+        {
+            EditorGUI.GearUp = up;
+            _ownVoxelization = true;
+            EditorGUI.RequestUpdateVoxel();
+        }
+
+        /// <summary>
+        /// Each frame: a Run waiting for the gear starts once the voxel model has it (and the aero data is rebuilt); with
+        /// no sweep running or waiting, the editor's model goes back to as built.
+        /// </summary>
+        private void UpdateGear()
+        {
+            EditorGUI editor = EditorGUI.Instance;
+            if (editor == null)
+                return;
+            if (_runAfterGear)
+            {
+                if (!editor.VoxelizationUpdateQueued && editor.VoxelGearUp == EditorGUI.GearUp)
+                {
+                    _runAfterGear = false;
+                    StartAutoFitOrSweep();
+                }
+
+                return;
+            }
+
+            if (!IsSweepRunning && EditorGUI.GearUp)
+                SwitchGear(false);
+        }
+
         /// <summary>
         /// The Validate button under a map: flies some of its flyable cells (HeatmapValidationPlan) - the map at the
         /// mass the fuel slider shows, with its engines (a map loaded from the cache finds its group by its label; the
@@ -858,7 +902,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             var all = new List<PartModule>();
             foreach (EditorEngineDeck.EngineGroup g in _deck.Groups)
                 all.AddRange(g.Engines);
-            string error = HeatmapValidationPlan.Start(r, group, all);
+            string error = HeatmapValidationPlan.Start(r, group, all, _gearUp);
             if (error != null)
                 _statusMessage = error;
         }
@@ -989,7 +1033,9 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
 
             // On the queued -> done edge the shape has settled to a new state; arm (or re-arm) the
             // debounce so the regen waits until edits stop before firing.
-            if (_lastVoxQueued && !queued)
+            if (_lastVoxQueued && !queued && _ownVoxelization)
+                _ownVoxelization = false; // the gear switched for a sweep: no shape change
+            else if (_lastVoxQueued && !queued)
             {
                 _recalcPending = true;
                 _recalcDueTime = Time.realtimeSinceStartup + RecalcDebounceSeconds;
@@ -1890,6 +1936,15 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             // forced quit keeps them. Before the probe below swaps in its own grid.
             SaveSettings();
 
+            // the voxel model with the gear as the map wants it first: the run waits for it (UpdateGear)
+            if (EditorGUI.Instance != null && (EditorGUI.Instance.VoxelGearUp != _gearUp || EditorGUI.GearUp != _gearUp))
+            {
+                SwitchGear(_gearUp);
+                _runAfterGear = true;
+                _statusMessage = _gearUp ? "Landing gear up for the map..." : "Landing gear down for the map...";
+                return;
+            }
+
             if (_autoMaxAlt || _autoMaxSpeed)
                 BeginAutoFitProbe();
             else
@@ -2684,6 +2739,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
 
         public void Cleanup()
         {
+            EditorGUI.GearUp = false;
+            _runAfterGear = false;
             SaveSettings();
 
             GameEvents.onEditorShipModified.Remove(OnEditorShipEvent);

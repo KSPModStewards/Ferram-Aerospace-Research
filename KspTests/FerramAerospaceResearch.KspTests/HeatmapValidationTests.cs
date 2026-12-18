@@ -5,6 +5,7 @@ using System.Reflection;
 using FerramAerospaceResearch.FARGUI.FAREditorGUI;
 using FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation;
 using System.IO;
+using System.Linq;
 using FerramAerospaceResearch.FARGUI;
 using KspTest;
 using UnityEngine;
@@ -45,12 +46,32 @@ namespace FerramAerospaceResearch.KspTests
         private static IEnumerator Validate(TestContext ctx, string[] grid)
         {
             string cache = null, results = null;
+            // param options: model options set for the run ("rigidVoxelPose=1,wingWaveDrag=0"), put back after
+            var changed = new List<KeyValuePair<ModelOption, bool>>();
             try
             {
+                foreach (string kv in (ctx.Param("options", "") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string[] pair = kv.Split('=', ':');
+                    ModelOption o = ModelOptions.All.FirstOrDefault(x => x.Name == pair[0].Trim());
+                    Assert.NotNull(o, "the model option " + pair[0]);
+                    bool on = pair.Length < 2 || pair[1].Trim() == "1" || pair[1].Trim().ToLowerInvariant() == "true";
+                    changed.Add(new KeyValuePair<ModelOption, bool>(o, o.Value));
+                    o.Switch(on);
+                    ctx.Record("option", o.Name + " = " + on);
+                }
+
+                if (changed.Count > 0)
+                    yield return Far.Settled("the craft with the options");
+                // param pitchSign: the map's pitch trim flown negated (-1)
+                HeatmapValidationRunner.PitchSign = ctx.ParamDouble("pitchSign", 1);
+                // param dumpPanels: each wing panel's force at every hold, in the results file
+                HeatmapValidationRunner.DumpPanels = ctx.ParamBool("dumpPanels", false);
                 ctx.Step("Heatmap: Mach " + grid[0] + "-" + grid[1] + " x " + grid[2] + "-" + grid[3] + " km, " + grid[4] + " x " + grid[5]);
                 yield return OpenWindow("FAREditorModeHeatmaps");
+                // param gearUp: the Heatmaps tab's Gear up toggle (on by default, as a player has it)
                 var sw = new SweepOut();
-                yield return Sweep(grid, false, true, sw);
+                yield return Sweep(grid, false, true, sw, gearUp: ctx.ParamBool("gearUp", true));
                 cache = sw.CachePath;
                 Assert.False(sw.StabilityOnly, "an envelope map (the engines give thrust): " + sw.Status);
                 int parts = EditorLogic.fetch.ship.parts.Count;
@@ -108,6 +129,10 @@ namespace FerramAerospaceResearch.KspTests
             }
             finally
             {
+                foreach (KeyValuePair<ModelOption, bool> c in changed)
+                    c.Key.Switch(c.Value);
+                HeatmapValidationRunner.PitchSign = 1;
+                HeatmapValidationRunner.DumpPanels = false;
                 DeleteCache(cache);
                 if (results != null)
                     try { File.Delete(results); }

@@ -43,6 +43,9 @@ namespace FerramAerospaceResearch.FARGUI
             public double Mach, SpeedMPerS, AltM, AlphaDeg, Pitch, ThrottleReq;
             public double DragN, ThrustAvailN, ThermalRatio;
 
+            // the map's cruise drag and lift by source (N)
+            public double WingDragN, BodyDragN, WingLiftN, BodyLiftN;
+
             // the air the map's engines were sampled in (Pa, K)
             public double AmbientP, AmbientT;
         }
@@ -50,6 +53,9 @@ namespace FerramAerospaceResearch.FARGUI
         public static HeatmapValidationPlan Pending;
 
         public string CraftName, MapLabel, BodyName, ResultsPath;
+
+        // the map swept with the landing gear up: retracted in flight too
+        public bool GearUp;
         public int PartCount;
         public double MassKg;
         public EditorFacility Facility;
@@ -86,6 +92,7 @@ namespace FerramAerospaceResearch.FARGUI
                         Pitch = c.CruisePitch, ThrottleReq = c.ThrottleRequired, DragN = c.DragN,
                         ThrustAvailN = c.ThrustAvailableN, ThermalRatio = c.ThermalRatio,
                         AmbientP = c.AmbientP, AmbientT = c.AmbientT,
+                        WingDragN = c.WingDragN, BodyDragN = c.BodyDragN, WingLiftN = c.WingLiftN, BodyLiftN = c.BodyLiftN,
                     });
                 }
             }
@@ -132,7 +139,7 @@ namespace FerramAerospaceResearch.FARGUI
         ///     Launches the editor's craft to fly the points (main thread, editor). Its craft file is left alone: the
         ///     launch goes from a scratch copy, and the flight ends with a revert to this editor.
         /// </summary>
-        public static string Start(HeatmapResult r, EditorEngineDeck.EngineGroup group, IEnumerable<PartModule> allEngines)
+        public static string Start(HeatmapResult r, EditorEngineDeck.EngineGroup group, IEnumerable<PartModule> allEngines, bool gearUp)
         {
             ShipConstruct ship = EditorLogic.fetch != null ? EditorLogic.fetch.ship : null;
             if (ship == null || ship.parts.Count == 0)
@@ -154,6 +161,7 @@ namespace FerramAerospaceResearch.FARGUI
                 MassKg = r.MassKg,
                 Facility = EditorDriver.editorFacility,
                 ResultsPath = HeatmapPersistence.ValidationPath(r.CraftName, r.PartCount),
+                GearUp = gearUp,
             };
             plan.Points.AddRange(points);
             foreach (PartModule e in group != null ? group.Engines : allEngines)
@@ -198,7 +206,7 @@ namespace FerramAerospaceResearch.FARGUI
         private sealed class Measured
         {
             public double AoA, Mach, QkPa, AltM, Speed;
-            public double LiftAll, DragAll, LiftFar, DragFar, LiftStock, DragStock;
+            public double LiftAll, DragAll, LiftFar, DragFar, LiftStock, DragStock, LiftWing, DragWing;
             public double LiftNeeded, ThrustAlong, MassT, TempK, PressPa;
             public bool FlameOut;
         }
@@ -223,7 +231,7 @@ namespace FerramAerospaceResearch.FARGUI
         private double throttle, pitch;
         private Vessel vessel;
         private Rect window = new Rect(Screen.width / 2f - 330, 80, 660, 200);
-        private bool joints, crash, heat, propellant, cheatsSet;
+        private bool joints, crash, heat, propellant, failures, cheatsSet;
         private float flightMassKg;
         private readonly List<string> exhaustHits = new List<string>();
 
@@ -264,6 +272,16 @@ namespace FerramAerospaceResearch.FARGUI
             crash = CheatOptions.NoCrashDamage;
             heat = CheatOptions.IgnoreMaxTemperature;
             propellant = CheatOptions.InfinitePropellant;
+            // FAR's own structural failures too (unbreakable joints do not stop them): the holds' placements load a
+            // craft harder than flying there would (an F-104's tailplanes came off at Mach 1.1)
+            failures = FARDebugValues.allowStructuralFailures;
+            FARDebugValues.allowStructuralFailures = false;
+            // the switch is read where the limits are set: a wing's at its start (lifted here for this flight, which
+            // the revert to the editor ends), a part's at each voxelization (made again now)
+            foreach (Part p in FlightGlobals.ActiveVessel.parts)
+                foreach (FARWingAerodynamicModel w in p.Modules.OfType<FARWingAerodynamicModel>())
+                    w.YmaxForce = w.XZmaxForce = double.MaxValue;
+            FARDebugValues.RequestRevoxelize();
             CheatOptions.UnbreakableJoints = CheatOptions.NoCrashDamage = true;
             CheatOptions.IgnoreMaxTemperature = CheatOptions.InfinitePropellant = true;
             cheatsSet = true;
@@ -311,7 +329,21 @@ namespace FerramAerospaceResearch.FARGUI
 
                 vessel = FlightGlobals.ActiveVessel;
                 if (k == 0)
+                {
                     FindExhaustHits();
+                    if (plan.GearUp)
+                    {
+                        // the map's gear up: retracted here, in the air, held at the point while it folds away
+                        status = "Retracting the landing gear...";
+                        vessel.ActionGroups.SetGroup(KSPActionGroup.Gear, false);
+                        var spoolGear = new bool[1];
+                        for (int g = 0; g < 3 && !stop; g++)
+                            yield return SpoolAt(lat, lon, p, spoolGear);
+                        yield return MoveTo(lat, lon, p.AltM, p.SpeedMPerS, p.AlphaDeg);
+                        status = string.Format(CultureInfo.InvariantCulture, "Point {0}/{1}: Mach {2:F2} at {3:F1} km", k + 1,
+                                               plan.Points.Count, p.Mach, p.AltM / 1000);
+                    }
+                }
                 res.Relit = Relight();
                 var spool = new bool[1];
                 yield return SpoolAt(lat, lon, p, spool);
@@ -352,10 +384,17 @@ namespace FerramAerospaceResearch.FARGUI
             done = true;
         }
 
+        // tests: each wing panel's force, deflection and shielding at the end of every hold, in the results file
+        internal static bool DumpPanels;
+        private readonly StringBuilder panelDump = new StringBuilder();
+
+        // tests: the map's pitch trim flown negated (a sign check between the editor's and flight's control frames)
+        internal static double PitchSign = 1;
+
         private void FlyByWire(FlightCtrlState s)
         {
             s.mainThrottle = (float)throttle;
-            s.pitch = (float)pitch;
+            s.pitch = (float)(pitch * PitchSign);
             s.yaw = s.roll = 0;
             s.pitchTrim = s.yawTrim = s.rollTrim = 0;
         }
@@ -459,13 +498,14 @@ namespace FerramAerospaceResearch.FARGUI
 
         private const double SpoolTolerance = 0.005;
 
-        // The attitude held at the point's angle of attack, the engines at its throttle, until their thrust has been
-        // steady for 10 frames (within SpoolTolerance), 10 s at most; put back at the point when the vessel drifts
+        // The attitude held at the point's angle of attack, the engines at its throttle and the controls at its trim, until
+        // the engines' thrust (within SpoolTolerance) and every control surface's deflection (0.01 deg: FAR swings them to
+        // the inputs over a fraction of a second) have been steady for 10 frames, 10 s at most; put back at the point when the vessel drifts
         // off it (2 % of the speed, 150 m) - without going on rails, which would reset the engines again
         private IEnumerator SpoolAt(double lat, double lon, HeatmapValidationPlan.Point p, bool[] spooled)
         {
             var fixedWait = new WaitForFixedUpdate();
-            double last = double.NaN;
+            double last = double.NaN, lastDeflection = double.NaN;
             int steady = 0;
             for (int i = 0; i < 500 && !stop; i++)
             {
@@ -476,8 +516,16 @@ namespace FerramAerospaceResearch.FARGUI
                 foreach (ModuleEngines e in engines)
                     if (e != null)
                         thrust += e.finalThrust;
-                steady = !double.IsNaN(last) && Math.Abs(thrust - last) <= SpoolTolerance * Math.Max(thrust, 1) ? steady + 1 : 0;
+                double deflection = 0;
+                foreach (Part part in v.parts)
+                    if (part.FindModuleImplementing<FARControllableSurface>() is FARControllableSurface cs)
+                        deflection += Math.Abs(cs.ControlDeflection);
+                steady = !double.IsNaN(last) && Math.Abs(thrust - last) <= SpoolTolerance * Math.Max(thrust, 1) &&
+                         Math.Abs(deflection - lastDeflection) < 0.01
+                             ? steady + 1
+                             : 0;
                 last = thrust;
+                lastDeflection = deflection;
                 if (steady >= 10)
                 {
                     spooled[0] = true;
@@ -647,14 +695,33 @@ namespace FerramAerospaceResearch.FARGUI
                 return;
             com /= mass;
             omega /= mass;
+            // damped against the rate the target itself turns at (the velocity's, as the path curves), not against
+            // turning at all: that left the hold 2 x rate / wn behind its target (0.14 deg nose-high on an F-104 at
+            // Mach 1.2, 16 % of its lift at 0.85 deg)
+            Vector3 targetRate = Vector3.zero;
+            double ut = Planetarium.GetUniversalTime(), dt = ut - lastHoldUT;
+            if (dt > 0 && dt < 0.1)
+            {
+                (target * Quaternion.Inverse(lastHoldTarget)).ToAngleAxis(out float turn, out Vector3 turnAxis);
+                if (turn > 180f)
+                    turn -= 360f;
+                if (!float.IsNaN(turnAxis.x) && Mathf.Abs(turn) > 1e-6f && Mathf.Abs(turn) < 0.5f)
+                    targetRate = turnAxis * (turn * Mathf.Deg2Rad / (float)dt);
+            }
+
+            lastHoldTarget = target;
+            lastHoldUT = ut;
             const float wn = 15;
-            Vector3 alpha = wn * wn * theta - 2 * wn * omega;
+            Vector3 alpha = wn * wn * theta - 2 * wn * (omega - targetRate);
             foreach (Rigidbody rb in rbs)
             {
                 rb.AddForce(Vector3.Cross(alpha, rb.worldCenterOfMass - com) * rb.mass, ForceMode.Force);
                 rb.AddTorque(alpha, ForceMode.Acceleration);
             }
         }
+
+        private Quaternion lastHoldTarget = Quaternion.identity;
+        private double lastHoldUT = double.NaN;
 
         private IEnumerator Hold(double aoaDeg, Measured into)
         {
@@ -715,6 +782,15 @@ namespace FerramAerospaceResearch.FARGUI
                         far += m.totalWorldSpaceAeroForce;
                 }
 
+                // FAR's wing panels' part of it (the rest is the body's)
+                Vector3d wing = Vector3d.zero;
+                foreach (Part p in v.parts)
+                {
+                    FARWingAerodynamicModel w = p.FindModuleImplementing<FARWingAerodynamicModel>();
+                    if (w != null)
+                        wing += (Vector3d)w.worldSpaceForce;
+                }
+
                 Vector3d stockForce = Vector3d.zero;
                 foreach (ModuleLiftingSurface s in stock)
                     if (s != null && !(s is ModuleAeroSurface) && !s.part.ShieldedFromAirstream)
@@ -729,6 +805,8 @@ namespace FerramAerospaceResearch.FARGUI
                 Add(ref into.LiftFar, Vector3d.Dot(far, liftDir), n);
                 Add(ref into.DragFar, -Vector3d.Dot(far, vhat), n);
                 Add(ref into.LiftStock, Vector3d.Dot(stockForce, liftDir), n);
+                Add(ref into.LiftWing, Vector3d.Dot(wing, liftDir), n);
+                Add(ref into.DragWing, -Vector3d.Dot(wing, vhat), n);
                 Add(ref into.DragStock, -Vector3d.Dot(stockForce, vhat), n);
                 // the lift that would hold it level: the weight and the rotating frame's terms across the path, less
                 // the thrust's share
@@ -742,6 +820,64 @@ namespace FerramAerospaceResearch.FARGUI
                 Add(ref into.TempK, v.atmosphericTemperature, n);
                 Add(ref into.PressPa, v.staticPressurekPa * 1000, n);
                 into.FlameOut |= flameOut;
+            }
+
+            if (DumpPanels)
+            {
+                Vessel v = FlightGlobals.ActiveVessel;
+                Vector3d vhat = v.srf_velocity.normalized;
+                Vector3d liftDir = Vector3d.Exclude(vhat, -v.ReferenceTransform.forward).normalized;
+                panelDump.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                                                   "hold at {0:F2} deg (flown {1:F2}), Mach {2:F3}, throttle {3:F2}, pitch {4:F3}, gear {5}, angular velocity {6:F3} rad/s",
+                                                   aoaDeg, into.AoA, into.Mach, throttle, pitch * PitchSign,
+                                                   v.ActionGroups[KSPActionGroup.Gear], v.angularVelocity.magnitude));
+                foreach (Part p in v.parts)
+                {
+                    FARWingAerodynamicModel w = p.FindModuleImplementing<FARWingAerodynamicModel>();
+                    if (w == null)
+                        continue;
+                    Vector3 at = v.rootPart.transform.InverseTransformPoint(p.transform.position);
+                    panelDump.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                                                       "  ({0:F2},{1:F2},{2:F2}) {3}: lift {4:F2} drag {5:F2} deflection {6:F2} shielded {7} stall {8:F2} | Cd induced {9:F4} profile {10:F4} AR own {11:F2} effective {12:F2} AoAmax {13:F2}",
+                                                       at.x, at.y, at.z, p.partInfo.name, Vector3d.Dot((Vector3d)w.worldSpaceForce, liftDir),
+                                                       -Vector3d.Dot((Vector3d)w.worldSpaceForce, vhat),
+                                                       w is FARControllableSurface cs ? cs.ControlDeflection : 0, w.GetShielded(), w.GetStall(),
+                                                       w.GetCdInduced(), w.GetCdProfile(), w.OwnAR, w.EffectiveAR, w.GetRawAoAmax() * 180 / Math.PI));
+                    Rigidbody rb = p.Rigidbody;
+                    Vector3 local = rb != null ? rb.GetPointVelocity(p.transform.position) + (Vector3)Krakensbane.GetFrameVelocity() - (Vector3)v.srf_velocity : Vector3.zero;
+                    panelDump.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                                                       "      |F| {0:F2} kN, Cl {1:F4} Cd {2:F4}, its velocity less the vessel's ({3:F2},{4:F2},{5:F2}) m/s, own rigidbody {6}",
+                                                       w.worldSpaceForce.magnitude, w.Cl, w.Cd, local.x, local.y, local.z,
+                                                       p.parent != null && rb != null && rb != p.parent.Rigidbody));
+                    const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance |
+                                                               System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+                    object R(string n) => typeof(FARWingAerodynamicModel).GetField(n, any)?.GetValue(w) ??
+                                          typeof(FARWingAerodynamicModel).GetProperty(n, any)?.GetValue(w);
+                    panelDump.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                                                       "      wave t/c {0}, chord with downstream {1}, buried {2}, wings upstream {3}, upstream influence {4:F3}",
+                                                       R("waveThicknessRatio"), R("chordWithDownstream"), R("Buried"),
+                                                       w.WingInteraction?.HasWingsUpstream, w.WingInteraction?.EffectiveUpstreamInfluence ?? double.NaN));
+                    FARWingInteraction.DownwashSource src = w.WingInteraction?.DownwashFrom();
+                    if (src != null)
+                    {
+                        Vector3 velLocal = p.transform.InverseTransformDirection((Vector3)v.srf_velocity);
+                        var sources = new List<string>();
+                        for (int i = 0; i < src.Wings.Length; i++)
+                        {
+                            FARWingAerodynamicModel sw = src.Wings[i];
+                            if (sw == null)
+                                continue;
+                            Vector3 sat = v.rootPart.transform.InverseTransformPoint(sw.part.transform.position);
+                            sources.Add(string.Format(CultureInfo.InvariantCulture, "({0:F2},{1:F2},{2:F2}) sign {3} AoA {4:F2} max {5:F2} shielded {6}",
+                                                      sat.x, sat.y, sat.z, src.Signs[i], sw.CalculateAoA(sw.GetVelocity()) * 180 / Math.PI,
+                                                      sw.GetRawAoAmax() * 180 / Math.PI, sw.GetShielded()));
+                        }
+
+                        panelDump.AppendLine(string.Format(CultureInfo.InvariantCulture, "      downwash {0:F2} deg from {1}",
+                                                           w.WingInteraction.DownwashAngle(velLocal, into.Mach) * 180 / Math.PI,
+                                                           string.Join("; ", sources)));
+                    }
+                }
             }
         }
 
@@ -784,6 +920,7 @@ namespace FerramAerospaceResearch.FARGUI
                                         typeof(FARAeroPartModule).Assembly.GetName().Version, Versioning.GetVersionString()));
             sb.AppendLine(string.Format(inv, "craft \"{0}\" ({1} parts)  map \"{2}\"  {3}  mass: map {4:F0} kg, flown {5:F0} kg",
                                         plan.CraftName, plan.PartCount, plan.MapLabel, plan.BodyName, plan.MassKg, flightMassKg));
+            sb.AppendLine("landing gear: " + (plan.GearUp ? "up (the map's; retracted in flight)" : "as built"));
             sb.AppendLine("engines: " + string.Join(", ", engines.Where(e => e != null).Select(e => e.part.partInfo.name)
                                                                    .GroupBy(s => s).Select(g => g.Count() + " " + g.Key)));
             sb.AppendLine("mods: " + string.Join(", ", AssemblyLoader.loadedAssemblies
@@ -878,6 +1015,25 @@ namespace FerramAerospaceResearch.FARGUI
                                             flags.Count == 0 ? "ok" : string.Join(", ", flags), dT, qRatio));
             }
 
+            sb.AppendLine("by source at the map's AoA (kN, flight interpolated there from its two holds, flown at the AoA shown): FAR's wing panels and the rest (the body)");
+            sb.AppendLine("  Mach  alt km | AoA map flown |  drag wing map flight  body map flight |  lift wing map flight  body map flight | lift FAR  all needed");
+            foreach (Result r in results)
+            {
+                if (r.Skipped != null || r.A0 == null)
+                    continue;
+                HeatmapValidationPlan.Point p = r.P;
+                Measured a0 = r.A0, a1 = r.A1 ?? r.A0;
+                double g = Math.Abs(a1.AoA - a0.AoA) > 1e-3 ? (p.AlphaDeg - a0.AoA) / (a1.AoA - a0.AoA) : 0;
+                double I(Func<Measured, double> f) => f(a0) + g * (f(a1) - f(a0));
+                sb.AppendLine(string.Format(inv, "{0,6:F2} {1,7:F2} | {13,7:F2} {14,5:F2} | {2,13:F1} {3,6:F1} {4,9:F1} {5,6:F1} | {6,13:F1} {7,6:F1} {8,9:F1} {9,6:F1} | {10,8:F1} {11,5:F1} {12,6:F1}",
+                                            a0.Mach, a0.AltM / 1000, p.WingDragN / 1000, I(m => m.DragWing), p.BodyDragN / 1000,
+                                            I(m => m.DragFar - m.DragWing), p.WingLiftN / 1000, I(m => m.LiftWing), p.BodyLiftN / 1000,
+                                            I(m => m.LiftFar - m.LiftWing), I(m => m.LiftFar), I(m => m.LiftAll), I(m => m.LiftNeeded),
+                                            p.AlphaDeg, a0.AoA));
+            }
+
+            if (panelDump.Length > 0)
+                sb.AppendLine("panels at each hold:").Append(panelDump);
             if (dragRatios.Count > 0)
                 sb.AppendLine(string.Format(inv, "summary: drag flight/map x{0:F2} (x{1:F2} to x{2:F2}); full thrust flight/map x{3:F2}; AoA flight-map {4:+0.0;-0.0} deg mean",
                                             dragRatios.Average(), dragRatios.Min(), dragRatios.Max(),
@@ -931,6 +1087,7 @@ namespace FerramAerospaceResearch.FARGUI
             CheatOptions.NoCrashDamage = crash;
             CheatOptions.IgnoreMaxTemperature = heat;
             CheatOptions.InfinitePropellant = propellant;
+            FARDebugValues.allowStructuralFailures = failures;
         }
     }
 }

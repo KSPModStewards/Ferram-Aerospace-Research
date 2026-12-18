@@ -1143,18 +1143,29 @@ namespace ferram4
 
         /// <summary>
         ///     The wing's thickness ratio for its drag divergence: its meshes' depth along the part's normal (z) over the root
-        ///     chord, the wings right behind it (a control surface) counted in the chord as the one section they make.
+        ///     chord, the wings right behind it (a control surface) counted in the chord as the one section they make. With
+        ///     the old-model fixes a control surface's movable section is measured at rest (as the planform is,
+        ///     FARControllableSurface.RestTransform): measured deflected, its depth took in chord x sin(deflection) - an
+        ///     F-104's all-moving tailplanes, remeasured at 11.8 deg when its gear retracted, flew 24 % thick, their wave
+        ///     drag 15 times the tails' own at Mach 1.1.
         /// </summary>
         private void UpdateThicknessRatio()
         {
             double lo = double.MaxValue, hi = double.MinValue;
             Transform frame = part_transform != null ? part_transform : part.partTransform;
+            Transform section = null;
+            Matrix4x4 toRest = Matrix4x4.identity;
+            bool atRest = FARDebugValues.modelFixes && this is FARControllableSurface surface &&
+                          surface.RestTransform(out section, out toRest);
             foreach (MeshFilter mf in part.FindModelComponents<MeshFilter>())
             {
                 Mesh mesh = mf.sharedMesh;
                 if (mesh is null)
                     continue;
-                Matrix4x4 toWing = frame.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                Matrix4x4 meshToWorld = mf.transform.localToWorldMatrix;
+                if (atRest && mf.transform.IsChildOf(section))
+                    meshToWorld = toRest * meshToWorld;
+                Matrix4x4 toWing = frame.worldToLocalMatrix * meshToWorld;
                 Bounds b = mesh.bounds;
                 for (int k = 0; k < 8; k++)
                 {

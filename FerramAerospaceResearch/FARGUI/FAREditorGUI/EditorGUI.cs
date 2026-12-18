@@ -117,6 +117,37 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         private FAREditorMode currentMode = FAREditorMode.STATIC;
         public static EditorGUI Instance { get; private set; }
 
+        /// <summary>
+        ///     The craft voxelized with its landing gear up: a retractable gear part (IsRetractableGear) left out of the
+        ///     voxel model, folded away into the body as it flies, for the heatmaps' sweeps (HeatmapsGUI). Main thread.
+        /// </summary>
+        internal static bool GearUp;
+
+        /// <summary>Whether the voxel model the editor's aero data was last built from has the gear up.</summary>
+        internal bool VoxelGearUp { get; private set; }
+
+        private bool _voxelizingGearUp;
+
+        /// <summary>
+        ///     A landing gear that retracts: a wheel with stock's deployment module or a mod's deploying or retracting
+        ///     gear module (Kerbal Foundries' adjustable gear). Fixed gear stays down.
+        /// </summary>
+        internal static bool IsRetractableGear(Part p)
+        {
+            bool wheel = false, retracts = false;
+            foreach (PartModule m in p.Modules)
+            {
+                string n = m.moduleName;
+                if (n == "ModuleWheelBase" || n == "KSPWheelBase")
+                    wheel = true;
+                if (n == "ModuleWheelDeployment" || n == "KSPWheelAdjustableGear" || n == "KSPWheelDeployment" ||
+                    n.Contains("Retract"))
+                    retracts = true;
+            }
+
+            return wheel && retracts;
+        }
+
         public static Rect GUIRect
         {
             get { return Instance.guiRect; }
@@ -470,6 +501,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                     voxelWatch.Reset();
 
                     _simManager.UpdateAeroData(_vehicleAero, _wingAerodynamicModel);
+                    VoxelGearUp = _voxelizingGearUp;
                     _components.MarkDirty();
                     UpdateCrossSections();
                     
@@ -518,9 +550,12 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
 
             _currentGeometryModules.Clear();
 
+            _voxelizingGearUp = GearUp;
             foreach (Part p in partList)
             {
                 if (!(p.FindModuleImplementingFast<GeometryPartModule>() is GeometryPartModule g))
+                    continue;
+                if (_voxelizingGearUp && IsRetractableGear(p))
                     continue;
                 if (g.Ready)
                 {

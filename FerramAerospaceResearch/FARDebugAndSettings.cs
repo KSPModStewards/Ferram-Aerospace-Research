@@ -1149,10 +1149,11 @@ namespace FerramAerospaceResearch
         // hull plates), the stock lifting surfaces FAR leaves in place (ModuleLiftingSurface: Breaking Ground blades, mod
         // parts) in the editor's sums and maps (StockLiftingSurfaces, InstantConditionSim) and the flight readouts and
         // FARAPI.VesselAerodynamicForce (PhysicsCalcs), stock applying their lift and drag in flight either way, the maps'
-        // AJE intakes' recovery at the cell's trimmed wind (EditorEngineDeck.InletTprAt) not head-on; off: as
+        // AJE intakes' recovery at the cell's trimmed wind (EditorEngineDeck.InletTprAt) not head-on, a control surface's
+        // thickness ratio measured with its movable section at rest (FARWingAerodynamicModel.UpdateThicknessRatio); off: as
         // before. Set in the model options window; on by default (recommended)
         [ModelOption("Fixes to the old model's bugs",
-                     "Intake and engine axes as directions (a scaled part's took no area off), a reverse-tapered panel's efficiency, the shock angle's clamp, whole-wing chords measured inside the ends and the mirror wing not between the roots, control surfaces' torque for SAS and autopilots at a steady point, a canard beside a wing's edge strip not on that wing, shielded control surfaces that cannot deflect out of cover (hull plates) out of the editor's lift and reference area, parts that keep stock lift (Breaking Ground blades, some mod parts) in the editor's forces and maps and the flight readouts, the maps' jet intakes at the trimmed angle of attack (as in flight) not head-on.",
+                     "Intake and engine axes as directions (a scaled part's took no area off), a reverse-tapered panel's efficiency, the shock angle's clamp, whole-wing chords measured inside the ends and the mirror wing not between the roots, control surfaces' torque for SAS and autopilots at a steady point, a canard beside a wing's edge strip not on that wing, shielded control surfaces that cannot deflect out of cover (hull plates) out of the editor's lift and reference area, parts that keep stock lift (Breaking Ground blades, some mod parts) in the editor's forces and maps and the flight readouts, the maps' jet intakes at the trimmed angle of attack (as in flight) not head-on, a control surface's thickness measured undeflected.",
                      "The old behavior, bugs and all.",
                      Group = typeof(RecommendedOptions),
                      ChangedIn = typeof(FARWingInteraction), Changed = nameof(FARWingInteraction.InvalidateWingGroups))]
