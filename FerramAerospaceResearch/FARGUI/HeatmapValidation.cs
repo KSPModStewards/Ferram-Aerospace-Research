@@ -144,6 +144,11 @@ namespace FerramAerospaceResearch.FARGUI
             ShipConstruct ship = EditorLogic.fetch != null ? EditorLogic.fetch.ship : null;
             if (ship == null || ship.parts.Count == 0)
                 return "No craft in the editor.";
+            // as the stock Launch button's preflight check: not onto a vessel on the launch site
+            string site = EditorLogic.fetch.launchSiteName;
+            if (HighLogic.CurrentGame?.flightState != null &&
+                ShipConstruction.FindVesselsLandedAt(HighLogic.CurrentGame.flightState, site).Count > 0)
+                return "A vessel is on the launch site: recover it to validate.";
             List<Point> points = PickPoints(r);
             if (points.Count == 0)
             {
@@ -280,7 +285,10 @@ namespace FerramAerospaceResearch.FARGUI
             // the revert to the editor ends), a part's at each voxelization (made again now)
             foreach (Part p in FlightGlobals.ActiveVessel.parts)
                 foreach (FARWingAerodynamicModel w in p.Modules.OfType<FARWingAerodynamicModel>())
+                {
+                    wingLimits[w] = new KeyValuePair<double, double>(w.YmaxForce, w.XZmaxForce);
                     w.YmaxForce = w.XZmaxForce = double.MaxValue;
+                }
             FARDebugValues.RequestRevoxelize();
             CheatOptions.UnbreakableJoints = CheatOptions.NoCrashDamage = true;
             CheatOptions.IgnoreMaxTemperature = CheatOptions.InfinitePropellant = true;
@@ -317,6 +325,8 @@ namespace FerramAerospaceResearch.FARGUI
                 // back - a placement (on rails especially) resets the engines, and a relit one starts from nothing
                 throttle = p.ThrottleReq;
                 pitch = p.Pitch;
+                // the first point flown (one under the terrain skipped): the gear retracted and the exhaust looked at
+                bool first = !placed;
                 if (!placed)
                 {
                     yield return PlaceByOrbit(lat, lon, p.AltM, p.SpeedMPerS, p.AlphaDeg);
@@ -328,7 +338,7 @@ namespace FerramAerospaceResearch.FARGUI
                 }
 
                 vessel = FlightGlobals.ActiveVessel;
-                if (k == 0)
+                if (first)
                 {
                     FindExhaustHits();
                     if (plan.GearUp)
@@ -1088,6 +1098,19 @@ namespace FerramAerospaceResearch.FARGUI
             CheatOptions.IgnoreMaxTemperature = heat;
             CheatOptions.InfinitePropellant = propellant;
             FARDebugValues.allowStructuralFailures = failures;
+            // the wings' limits back, and the parts' (set at a voxelization) made again: flown on after Close
+            foreach (KeyValuePair<FARWingAerodynamicModel, KeyValuePair<double, double>> l in wingLimits)
+                if (l.Key != null)
+                {
+                    l.Key.YmaxForce = l.Value.Key;
+                    l.Key.XZmaxForce = l.Value.Value;
+                }
+
+            wingLimits.Clear();
+            FARDebugValues.RequestRevoxelize();
         }
+
+        private readonly Dictionary<FARWingAerodynamicModel, KeyValuePair<double, double>> wingLimits =
+            new Dictionary<FARWingAerodynamicModel, KeyValuePair<double, double>>();
     }
 }

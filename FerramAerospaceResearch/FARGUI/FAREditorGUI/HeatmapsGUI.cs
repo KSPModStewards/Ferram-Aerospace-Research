@@ -127,10 +127,13 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
 
         // the maps swept with the landing gear up (EditorGUI.GearUp), as a craft cruises; a Run waits for the voxel model
         // to be made so (_runAfterGear), and the editor's goes back to as built once no sweep runs. Its own voxelizations
-        // are not shape changes for auto-recalc (_ownVoxelization)
+        // are not shape changes for auto-recalc (_gearSwitchFrom)
         private bool _gearUp = true;
         private bool _runAfterGear;
-        private bool _ownVoxelization;
+        // the voxelizations started since the gear was switched, and whether the craft was edited since: the edge
+        // that completes the switch's is no shape change unless an edit came with it
+        private int _gearSwitchFrom = -1;
+        private bool _editedSinceGearSwitch;
 
         // Speed axis in true airspeed (m/s) rather than Mach. The x-range fields and the map x-axis
         // both follow this; each cell's Mach is then derived per altitude from the local sound speed.
@@ -239,12 +242,14 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
 
         private void OnEditorShipEvent(ShipConstruct ship)
         {
+            _editedSinceGearSwitch = true;
             if (IsSweepRunning)
                 CancelAndJoin();
         }
 
         private void OnEditorPartEvent(ConstructionEventType type, Part part)
         {
+            _editedSinceGearSwitch = true;
             if (IsSweepRunning)
                 CancelAndJoin();
         }
@@ -304,7 +309,6 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         public void Display()
         {
             SyncAltitudeDefaultsToBody();
-            UpdateGear();
             CheckAutoRecalc();
             TryLoadCachedForEditor();
             // the flag is drawn or not alike in a frame's layout and repaint passes (IMGUI needs the same controls in both)
@@ -849,22 +853,25 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         private void SwitchGear(bool up)
         {
             EditorGUI.GearUp = up;
-            _ownVoxelization = true;
+            if (EditorGUI.Instance != null)
+                _gearSwitchFrom = EditorGUI.Instance.VoxelizationsStarted;
+            _editedSinceGearSwitch = false;
             EditorGUI.RequestUpdateVoxel();
         }
 
         /// <summary>
-        /// Each frame: a Run waiting for the gear starts once the voxel model has it (and the aero data is rebuilt); with
-        /// no sweep running or waiting, the editor's model goes back to as built.
+        /// Each frame, from EditorGUI.Update (any tab, or the window shut): a Run waiting for the gear starts once the
+        /// voxel model has it (and the aero data is rebuilt, none running); with no sweep running or waiting, the
+        /// editor's model goes back to as built.
         /// </summary>
-        private void UpdateGear()
+        internal void UpdateGear()
         {
             EditorGUI editor = EditorGUI.Instance;
             if (editor == null)
                 return;
             if (_runAfterGear)
             {
-                if (!editor.VoxelizationUpdateQueued && editor.VoxelGearUp == EditorGUI.GearUp)
+                if (!editor.VoxelizationUpdateQueued && !editor.Voxelizing && editor.VoxelGearUp == EditorGUI.GearUp)
                 {
                     _runAfterGear = false;
                     StartAutoFitOrSweep();
@@ -902,7 +909,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             var all = new List<PartModule>();
             foreach (EditorEngineDeck.EngineGroup g in _deck.Groups)
                 all.AddRange(g.Engines);
-            string error = HeatmapValidationPlan.Start(r, group, all, _gearUp);
+            string error = HeatmapValidationPlan.Start(r, group, all, r.GearUp);
             if (error != null)
                 _statusMessage = error;
         }
@@ -1024,6 +1031,16 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             if (queued && IsSweepRunning)
                 CancelAndJoin();
 
+            // the gear switched for a sweep: its voxelization done (the aero data built from one started since the
+            // switch) is no shape change, unless the craft was edited since
+            bool gearOnly = false;
+            if (_lastVoxQueued && !queued && _gearSwitchFrom >= 0 && EditorGUI.Instance != null &&
+                EditorGUI.Instance.VoxelizationCompleted > _gearSwitchFrom)
+            {
+                gearOnly = !_editedSinceGearSwitch;
+                _gearSwitchFrom = -1;
+            }
+
             if (!_autoRecalc)
             {
                 _lastVoxQueued = queued;
@@ -1033,9 +1050,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
 
             // On the queued -> done edge the shape has settled to a new state; arm (or re-arm) the
             // debounce so the regen waits until edits stop before firing.
-            if (_lastVoxQueued && !queued && _ownVoxelization)
-                _ownVoxelization = false; // the gear switched for a sweep: no shape change
-            else if (_lastVoxQueued && !queued)
+            if (!gearOnly && _lastVoxQueued && !queued)
             {
                 _recalcPending = true;
                 _recalcDueTime = Time.realtimeSinceStartup + RecalcDebounceSeconds;
@@ -1153,7 +1168,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                     HasStability = true,
                     EngineTypeLabel = "",
                     BodyName = body != null ? body.bodyName : "",
-                    CraftName = craftName
+                    CraftName = craftName,
+                    GearUp = EditorGUI.Instance != null && EditorGUI.Instance.VoxelGearUp
                 };
                 _results.Add(stabResult);
                 _stabRenderer.SetResult(stabResult);
@@ -1234,7 +1250,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                 HasStability = _includeStability,
                 EngineTypeLabel = label,
                 BodyName = body != null ? body.bodyName : "",
-                CraftName = craftName
+                CraftName = craftName,
+                GearUp = EditorGUI.Instance != null && EditorGUI.Instance.VoxelGearUp
             };
             _results.Add(result);
             _sweepGroups.Add(group);

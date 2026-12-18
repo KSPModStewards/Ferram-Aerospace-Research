@@ -40,6 +40,10 @@ namespace FerramAerospaceResearch.FARAeroComponents
             // the share of the surface that deflects (ctrlSurfaceArea; 0 for a plain lifting surface)
             public float CtrlArea;
 
+            // the deflected share's angle worked out on its own (deflected, or alwaysRecomputeLift); else stock gives
+            // it the fixed share's (clamped one-sided for a surface not omnidirectional)
+            public bool CtrlRecompute;
+
             public float Coeff;
             public bool Omnidirectional, PerpendicularOnly, InternalDrag;
 
@@ -140,7 +144,15 @@ namespace FerramAerospaceResearch.FARAeroComponents
                     // the deflected share's axis turned by the deflection it holds (in the editor the deploy
                     // angle stock sets there; in flight the control's and the deploy angle's)
                     if (ctrlSurfaceField?.GetValue(c) is Transform && deflectionField?.GetValue(c) is float deflection)
+                    {
                         s.CtrlLiftAxis = Quaternion.AngleAxis(deflection, t.rotation * Vector3.right) * axis;
+                        // stock: when its section is at neutral (no deflection) and not alwaysRecomputeLift
+                        s.CtrlRecompute = c.alwaysRecomputeLift || deflection != 0;
+                    }
+                    else
+                    {
+                        s.CtrlRecompute = true;
+                    }
                 }
 
                 list.Add(s);
@@ -185,9 +197,9 @@ namespace FerramAerospaceResearch.FARAeroComponents
 
             if (s.CtrlArea != 0)
             {
-                // the deflected share takes the absolute dot, omnidirectional or not, as stock does
-                float ctrlDot = Vector3.Dot(velDir, s.CtrlLiftAxis);
-                float ctrlAbs = Mathf.Abs(ctrlDot);
+                // deflected, the absolute dot, omnidirectional or not, as stock does; undeflected the fixed share's
+                float ctrlDot = s.CtrlRecompute ? Vector3.Dot(velDir, s.CtrlLiftAxis) : liftDot;
+                float ctrlAbs = s.CtrlRecompute ? Mathf.Abs(ctrlDot) : absDot;
                 lift += Lift(s, s.CtrlLiftAxis, velDir, ctrlDot, ctrlAbs, q, mach) * s.CtrlArea;
                 if (s.InternalDrag)
                     drag += Drag(s, velDir, ctrlAbs, q, mach) * s.CtrlArea;

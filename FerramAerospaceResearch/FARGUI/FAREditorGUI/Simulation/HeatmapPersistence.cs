@@ -26,7 +26,10 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
     internal static class HeatmapPersistence
     {
         private const uint Magic = 0x46415248;   // "FARH"
-        private const int FormatVersion = 1;
+        // 2: the landing gear (HeatmapResult.GearUp) after the part count; 1 reads as gear down
+        private const int FormatVersion = 2;
+
+        private static bool Readable(int version) => version == 1 || version == FormatVersion;
 
         // Cap on cached sweeps kept per vessel — plenty to compare against, but bounded so a long session
         // (or auto-recalc firing on every re-voxelization) can't grow the cache without limit. Oldest go
@@ -130,6 +133,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
                     w.Write(CellFields.Length);
                     WriteString(w, results[0].CraftName ?? "");
                     w.Write(results[0].PartCount);
+                    w.Write(results[0].GearUp);
 
                     w.Write(results.Count);
                     foreach (HeatmapResult r in results)
@@ -217,7 +221,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
                 using (FileStream fs = File.OpenRead(path))
                 using (var gz = new GZipStream(fs, CompressionMode.Decompress))
                 using (var r = new BinaryReader(gz))
-                    return r.ReadUInt32() == Magic && r.ReadInt32() == FormatVersion && r.ReadInt32() == CellFields.Length;
+                    return r.ReadUInt32() == Magic && Readable(r.ReadInt32()) && r.ReadInt32() == CellFields.Length;
             }
             catch
             {
@@ -308,16 +312,25 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
                 using (var gz = new GZipStream(fs, CompressionMode.Decompress))
                 using (var r = new BinaryReader(gz))
                 {
-                    if (r.ReadUInt32() != Magic || r.ReadInt32() != FormatVersion || r.ReadInt32() != CellFields.Length)
+                    if (r.ReadUInt32() != Magic)
+                        return null;
+                    int version = r.ReadInt32();
+                    if (!Readable(version) || r.ReadInt32() != CellFields.Length)
                         return null;
 
                     ReadString(r); // craft name (informational)
                     r.ReadInt32(); // part count (informational)
+                    bool gearUp = version >= 2 && r.ReadBoolean();
 
                     int n = r.ReadInt32();
                     var list = new List<HeatmapResult>(n);
                     for (int i = 0; i < n; i++)
-                        list.Add(ReadResult(r));
+                    {
+                        HeatmapResult result = ReadResult(r);
+                        result.GearUp = gearUp;
+                        list.Add(result);
+                    }
+
                     return list;
                 }
             }

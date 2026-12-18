@@ -78,7 +78,9 @@ namespace FerramAerospaceResearch.KspTests
 
                 // the mass sample with the most cells to fly (a craft can be untrimmable full, say), the slider put there
                 var hm = Heatmaps;
-                HeatmapResult r = sw.Results[sw.Results.Count - 1];
+                // the last map (the combined one, with several engine types), and its own Validate button below
+                int mapIndex = sw.Results.Count - 1;
+                HeatmapResult r = sw.Results[mapIndex];
                 MethodInfo apply = typeof(HeatmapsGUI).GetMethod("ApplyFuelSample", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
                 int best = 0, bestN = -1;
                 var counts = new List<string>();
@@ -101,7 +103,7 @@ namespace FerramAerospaceResearch.KspTests
                 yield return Wait.Frames(3);
 
                 ctx.Step("Validate in flight");
-                yield return Imgui.Click("Validate in flight", Window);
+                yield return Imgui.ClickNth("Validate in flight", mapIndex, Window);
                 // the button launches at once, or says on the tab why not
                 yield return Wait.Frames(5);
                 if (HighLogic.LoadedScene == GameScenes.EDITOR && HeatmapValidationPlan.Pending == null)
