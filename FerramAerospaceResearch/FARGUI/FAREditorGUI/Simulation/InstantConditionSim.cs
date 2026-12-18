@@ -120,6 +120,11 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
         // captured once so worker threads can read plain data. Active only during a parallel sweep.
         private bool _simActive;
         private Vector3d _simCoM;
+
+        // the stock lifting surfaces on the craft (FARDebugValues.modelFixes), and their snapshot for a
+        // parallel sweep's workers
+        private List<ModuleLiftingSurface> _stockModules = new List<ModuleLiftingSurface>();
+        private StockLiftingSurfaces _simStock = StockLiftingSurfaces.None;
         private EditorFacility _simEditorFacility;
 
         /// <summary>
@@ -163,6 +168,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             _wingAerodynamicModel = wingAerodynamicModel;
             _maxCrossSectionFromBody = vehicleAero.MaxCrossSectionArea;
             _bodyLength = vehicleAero.Length;
+            _stockModules = StockLiftingSurfaces.Find(EditorLogic.fetch != null ? EditorLogic.SortedShipList : null);
         }
 
         public static double CalculateAccelerationDueToGravity(CelestialBody body, double alt)
@@ -368,6 +374,29 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             output.Cn += Vector3d.Dot(centerMoment, liftDown);
             output.C_roll += Vector3d.Dot(centerMoment, velocity);
 
+            // the stock lifting surfaces FAR leaves in place (Breaking Ground blades): the force stock gives them in
+            // flight, at q = 1 Pa (kN x 1000: the scale of the sums above); their area is not in the reference area
+            if (FARDebugValues.modelFixes)
+            {
+                StockLiftingSurfaces stock = sweep ? _simStock : StockLiftingSurfaces.Capture(_stockModules);
+                foreach (StockLiftingSurfaces.Surface s in stock.Surfaces)
+                {
+                    Vector3d liftArm = (Vector3d)s.LiftPoint - CoM, dragArm = (Vector3d)s.DragPoint - CoM;
+                    Vector3d vel = velocity + Vector3d.Cross(angVel, liftArm);
+                    stock.Force(s, (Vector3)vel.normalized, 1, (float)input.machNumber, out Vector3 stockLift, out Vector3 stockDrag);
+                    Vector3d lift = (Vector3d)stockLift * 1000, drag = (Vector3d)stockDrag * 1000, force = lift + drag;
+
+                    output.Cl += -Vector3d.Dot(force, liftDown);
+                    output.Cy += Vector3d.Dot(force, sideways);
+                    output.Cd += -Vector3d.Dot(force, velocity);
+
+                    Vector3d moment = -Vector3d.Cross(liftArm, lift) - Vector3d.Cross(dragArm, drag);
+                    output.Cm += Vector3d.Dot(moment, sideways);
+                    output.Cn += Vector3d.Dot(moment, liftDown);
+                    output.C_roll += Vector3d.Dot(moment, velocity);
+                }
+            }
+
             double recipArea;
             if (area.NearlyEqual(0))
             {
@@ -496,6 +525,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
                     if (m != null)
                         m.SetSimGeometry(true);
 
+            _simStock = StockLiftingSurfaces.Capture(_stockModules);
+
             // New slot epoch: the main thread takes slot 0 on its next scratch access (the warm-up cell)
             // and each worker takes the next slot on its first access.
             SimThreadContext.BeginSweep();
@@ -508,6 +539,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
         public void EndParallelSweep()
         {
             _simActive = false;
+            _simStock = StockLiftingSurfaces.None;
             FARAeroUtil.SimAdiabaticIndexOverride = null;
 
             // Clear every slot's viscous AeroCondition. The sweep's main-thread warm-up cell sets it

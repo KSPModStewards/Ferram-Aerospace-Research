@@ -1146,9 +1146,13 @@ namespace FerramAerospaceResearch
         // control surface's potential torque at its own lift's centre (GetPotentialTorque), a control surface only beside
         // one on a wing no part of it when more than 1.5 times its area (WingGroup.RidesOn: an all-moving canard by a strip),
         // a control surface that cannot deflect out of its cover left out of the editor's sums (InstantConditionSim.Counts:
-        // hull plates); off: as before. Set in the model options window; on by default (recommended)
+        // hull plates), the stock lifting surfaces FAR leaves in place (ModuleLiftingSurface: Breaking Ground blades, mod
+        // parts) in the editor's sums and maps (StockLiftingSurfaces, InstantConditionSim) and the flight readouts and
+        // FARAPI.VesselAerodynamicForce (PhysicsCalcs), stock applying their lift and drag in flight either way, the maps'
+        // AJE intakes' recovery at the cell's trimmed wind (EditorEngineDeck.InletTprAt) not head-on; off: as
+        // before. Set in the model options window; on by default (recommended)
         [ModelOption("Fixes to the old model's bugs",
-                     "Intake and engine axes as directions (a scaled part's took no area off), a reverse-tapered panel's efficiency, the shock angle's clamp, whole-wing chords measured inside the ends and the mirror wing not between the roots, control surfaces' torque for SAS and autopilots at a steady point, a canard beside a wing's edge strip not on that wing, shielded control surfaces that cannot deflect out of cover (hull plates) out of the editor's lift and reference area.",
+                     "Intake and engine axes as directions (a scaled part's took no area off), a reverse-tapered panel's efficiency, the shock angle's clamp, whole-wing chords measured inside the ends and the mirror wing not between the roots, control surfaces' torque for SAS and autopilots at a steady point, a canard beside a wing's edge strip not on that wing, shielded control surfaces that cannot deflect out of cover (hull plates) out of the editor's lift and reference area, parts that keep stock lift (Breaking Ground blades, some mod parts) in the editor's forces and maps and the flight readouts, the maps' jet intakes at the trimmed angle of attack (as in flight) not head-on.",
                      "The old behavior, bugs and all.",
                      Group = typeof(RecommendedOptions),
                      ChangedIn = typeof(FARWingInteraction), Changed = nameof(FARWingInteraction.InvalidateWingGroups))]
@@ -1174,6 +1178,17 @@ namespace FerramAerospaceResearch
                      "A wing panel's exposure from the voxels it owns: a thicker part on it can take them all and shield it (old behavior).",
                      Group = typeof(RecommendedOptions), Changed = nameof(RequestRevoxelize))]
         public static bool wingSharedVoxels = true;
+
+
+        // a part that keeps a stock lifting surface and has no voxels of its own (Breaking Ground blades: their geometry is
+        // taken out, FARVoxelGeometryOverrides) is shielded from the airstream - stock gives it no lift or drag - when at
+        // least 3/4 of points over its meshes lie in the craft's filled voxels (a lift fan in a hull): VehicleAerodynamics,
+        // VehicleVoxel.FilledAt. Off: never shielded, stock's lift and drag on it wherever it is, as before
+        [ModelOption("Buried stock surfaces shielded",
+                     "A part that keeps stock lift but has no voxels of its own (Breaking Ground blades) gets no lift or drag when it lies inside the craft (a lift fan in a hull).",
+                     "Such a part gets stock lift and drag wherever it is, inside the craft or not (old behavior).",
+                     Group = typeof(RecommendedOptions), Changed = nameof(RequestRevoxelize))]
+        public static bool buriedStockSurfaces = true;
 
         /// <summary>The editor's craft and the loaded vessels voxelized again: an option that changes the voxels changed</summary>
         public static void RequestRevoxelize()

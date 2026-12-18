@@ -68,6 +68,23 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             return sb.ToString();
         }
 
+        /// <summary>
+        /// Where a heatmap validation's results go: beside the craft's cached sweeps,
+        /// "&lt;craft&gt;.&lt;parts&gt;.&lt;ticks&gt;.validate.txt" (a new file each run; Prune leaves them alone).
+        /// </summary>
+        public static string ValidationPath(string craftName, int partCount)
+        {
+            Directory.CreateDirectory(CacheDir);
+            return Path.Combine(CacheDir, Sanitize(craftName) + "." + partCount + "." + DateTime.Now.Ticks + ".validate.txt");
+        }
+
+        /// <summary>A scratch craft file in the cache folder (the craft a validation launches).</summary>
+        public static string ScratchCraftPath()
+        {
+            Directory.CreateDirectory(CacheDir);
+            return Path.Combine(CacheDir, "validate.craft");
+        }
+
         /// <summary>One on-disk sweep in a vessel's browsable history: file path, the part count it was
         /// swept at, and when it was written.</summary>
         public sealed class CacheEntry

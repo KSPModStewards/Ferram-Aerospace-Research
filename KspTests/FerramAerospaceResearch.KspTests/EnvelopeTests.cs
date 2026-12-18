@@ -141,10 +141,18 @@ namespace FerramAerospaceResearch.KspTests
                         double weight = r.SampleMassesKg[2] * effG, lift = c.LiftToDrag * c.DragN;
                         Assert.Near(weight, lift, 0.03 * weight + 50, $"the cruise lift (L/D x drag) carries the weight {at} (N)");
 
-                        double t = deck[i, j].ThrustMagnitude;
+                        // the Engine Deck tab samples the intakes head-on; the envelope at the cell's trimmed wind (with the
+                        // old-model fixes, as flight takes them: AJE's recovery by the square of the intake's cosine to it),
+                        // so the deck sampled again in that wind (SPH: nose +z, roof +y) is the one to compare with
+                        double a = c.Alpha * Math.PI / 180;
+                        var wind = new Vector3d(0, -Math.Sin(a), Math.Cos(a));
+                        var hmDeck = (EditorEngineDeck)Get(Heatmaps, "_deck");
+                        hmDeck.UpdateShip();
+                        double t = hmDeck.Evaluate(body, alts[j], machs[i], 1.0, wind).ThrustMagnitude;
+                        hmDeck.Restore();
                         double lo = t * Math.Cos((Math.Abs(c.Alpha) + 5) * Math.PI / 180) * 0.97 - 100, hi = t * 1.03 + 100;
                         Assert.InRange(lo, hi, c.ThrustAvailableN,
-                                       $"the envelope's full-throttle thrust along the wind {at} against the Engine Deck's {t / 1000:F2} kN (N)");
+                                       $"the envelope's full-throttle thrust along the wind {at} against the Engine Deck's {t / 1000:F2} kN in that wind (head-on {deck[i, j].ThrustMagnitude / 1000:F2}) (N)");
 
                         if (c.Feasible && c.Cruise == PerformanceEnvelopeCalculator.CruiseState.Ok)
                         {

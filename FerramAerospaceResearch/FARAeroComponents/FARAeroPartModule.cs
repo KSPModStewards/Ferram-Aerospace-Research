@@ -263,6 +263,25 @@ namespace FerramAerospaceResearch.FARAeroComponents
             CoLMarker.lift = 1;
         }
 
+        /// <summary>
+        ///     A part with a stock lifting surface and no voxels of its own shielded from the airstream (stock then gives
+        ///     it no lift or drag) when it lies inside the craft's voxels (VehicleAerodynamics,
+        ///     FARDebugValues.buriedStockSurfaces); nothing else sets such a part's flag
+        /// </summary>
+        public bool StockSurfaceBuried { get; private set; }
+
+        public void SetStockSurfaceBuried(bool value)
+        {
+            if (StockSurfaceBuried == value)
+                return;
+            StockSurfaceBuried = value;
+            part.ShieldedFromAirstream = value;
+            if (value)
+                part.AddShield(shield);
+            else
+                part.RemoveShield(shield);
+        }
+
         public void SetShielded(bool value)
         {
             part.ShieldedFromAirstream = value;

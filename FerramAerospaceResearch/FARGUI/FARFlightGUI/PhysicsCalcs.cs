@@ -69,6 +69,9 @@ namespace FerramAerospaceResearch.FARGUI.FARFlightGUI
 
         private List<FARAeroPartModule> _currentAeroModules;
         private List<FARWingAerodynamicModel> _LEGACY_currentWingAeroModel = new List<FARWingAerodynamicModel>();
+
+        // the vessel's stock lifting surfaces (FARDebugValues.modelFixes)
+        private List<ModuleLiftingSurface> _stockSurfaces = new List<ModuleLiftingSurface>();
         private bool useWingArea;
         private double wingArea;
 
@@ -94,6 +97,7 @@ namespace FerramAerospaceResearch.FARGUI.FARFlightGUI
         {
             _currentAeroModules = newAeroModules;
             _LEGACY_currentWingAeroModel = legacyWingModels;
+            _stockSurfaces = StockLiftingSurfaces.Find(_vessel != null ? _vessel.parts : null);
             wingArea = 0;
             useWingArea = false;
             foreach (FARWingAerodynamicModel w in legacyWingModels)
@@ -146,6 +150,11 @@ namespace FerramAerospaceResearch.FARGUI.FARFlightGUI
                 aeroForces.AddForce(m.transform.position, m.totalWorldSpaceAeroForce);
                 aeroForces.AddTorque(m.worldSpaceTorque);
             }
+
+            // the lift and drag stock applies to the stock lifting surfaces FAR leaves in place (airbrakes are in their
+            // part module's total already)
+            if (FARDebugValues.modelFixes)
+                StockLiftingSurfaces.AddFlightForces(_stockSurfaces, aeroForces, true);
         }
 
         private void CalculateForceBreakdown(Vector3d velVectorNorm)

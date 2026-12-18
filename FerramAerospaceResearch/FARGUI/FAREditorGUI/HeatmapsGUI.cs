@@ -693,6 +693,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                         // third line, keeping this text block a constant height (no window re-fit / flicker).
                         foreach (string line in cell.Renderer.SummaryText(out bool _, out bool _2).Split('\n'))
                             GUILayout.Label(line, SummaryStyle);
+                        if (GUILayout.Button("Validate in flight", GUILayout.Width(150)))
+                            StartValidation(_envRenderers.IndexOf(cell.Renderer));
                     }
 
                     GUILayout.EndVertical();
@@ -829,6 +831,36 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             _envRenderers.Clear();
             _sweepGroups = new List<EditorEngineDeck.EngineGroup>();
             _results = null;
+        }
+
+        /// <summary>
+        /// The Validate button under a map: flies some of its flyable cells (HeatmapValidationPlan) - the map at the
+        /// mass the fuel slider shows, with its engines (a map loaded from the cache finds its group by its label; the
+        /// combined map, or one not found, flies with all of them).
+        /// </summary>
+        private void StartValidation(int mapIndex)
+        {
+            if (_results == null || mapIndex < 0 || mapIndex >= _results.Count || IsSweepRunning)
+                return;
+            HeatmapResult r = _results[mapIndex];
+            if (r.PartCount != CountPhysicalParts())
+            {
+                _statusMessage = "This map was swept for another version of the craft (" + r.PartCount + " parts): run it again to validate it.";
+                return;
+            }
+
+            _deck.UpdateShip();
+            EditorEngineDeck.EngineGroup group = mapIndex < _sweepGroups.Count ? _sweepGroups[mapIndex] : null;
+            if (group == null && !string.IsNullOrEmpty(r.EngineTypeLabel))
+                foreach (EditorEngineDeck.EngineGroup g in _deck.Groups)
+                    if (g.Label == r.EngineTypeLabel)
+                        group = g;
+            var all = new List<PartModule>();
+            foreach (EditorEngineDeck.EngineGroup g in _deck.Groups)
+                all.AddRange(g.Engines);
+            string error = HeatmapValidationPlan.Start(r, group, all);
+            if (error != null)
+                _statusMessage = error;
         }
 
         /// <summary>
