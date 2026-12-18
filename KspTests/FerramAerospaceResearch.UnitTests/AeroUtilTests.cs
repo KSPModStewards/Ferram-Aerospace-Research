@@ -108,6 +108,87 @@ namespace FerramAerospaceResearch.UnitTests
             Assert.InRange(beta, Math.Asin(1 / mach), Math.Asin(FARAeroUtil.CalculateSinMaxShockAngle(mach, Gamma)));
         }
 
+        // the Mach behind the shock: NACA 1135's chart values, and hypersonic, where the hot gas behind the shock leaves
+        // a low Mach after a large turn (M cos(beta), the upstream tangential Mach, would be 12.2)
+        [Theory]
+        [InlineData(2.0, 10.0, 1.6405)]
+        [InlineData(3.0, 20.0, 1.9941)]
+        [InlineData(5.0, 30.0, 2.1356)]
+        [InlineData(20.0, 40.0, 1.7664)]
+        public void ObliqueShockDownstreamMach(double mach, double deflectionDeg, double mach2)
+        {
+            using (Gas.Gamma(Gamma))
+            {
+                double sinBeta = FARAeroUtil.CalculateSinWeakObliqueShockAngle(mach, Gamma, deflectionDeg * Math.PI / 180);
+                Assert.Equal(mach2, FARAeroUtil.ObliqueShockDownstreamMach(mach, sinBeta), 2);
+            }
+        }
+
+        [Theory]
+        [InlineData(2.0)]
+        [InlineData(5.0)]
+        public void ObliqueShockDownstreamMachLimits(double mach)
+        {
+            using (Gas.Gamma(Gamma))
+            {
+                // a Mach wave leaves the stream as it is; a normal shock, the normal shock's
+                Assert.Equal(mach, FARAeroUtil.ObliqueShockDownstreamMach(mach, 1 / mach), 6);
+                Assert.Equal(FARAeroUtil.MachBehindShockCalc(mach), FARAeroUtil.ObliqueShockDownstreamMach(mach, 1), 6);
+            }
+        }
+
+        // the maximum deflection of an attached shock (NACA 1135)
+        [Theory]
+        [InlineData(1.5, 12.11)]
+        [InlineData(2.0, 22.97)]
+        [InlineData(3.0, 34.07)]
+        [InlineData(10.0, 44.43)]
+        public void MaximumDeflection(double mach, double maxDeflectionDeg)
+        {
+            // 45.6 deg the hypersonic limit (gamma 1.4)
+            Assert.Equal(maxDeflectionDeg, ferram4.FARWingAerodynamicModel.MaxDeflection(mach, Gamma) * 180 / Math.PI, 0);
+        }
+
+        // the share of a wing panel's lower surface past its leading edge shock's detachment (modified Newtonian): the
+        // orbiter's 45 deg wing at Mach 20 attached at 20 deg, going at 33 (30 and the section's thickness), detached at
+        // 40; a 78 deg strake detached at 20; at Mach 5 and 15 deg attached; nothing
+        // where the crossflow is not hypersonic (a 60 deg edge at Mach 3 and 5 deg, its normal Mach 1.5); none without
+        // a sweep
+        [Theory]
+        [InlineData(20.0, 20.0, 45.0, 0.0, 0.0)]
+        [InlineData(20.0, 40.0, 45.0, 1.0, 1.0)]
+        [InlineData(20.0, 20.0, 78.0, 1.0, 1.0)]
+        [InlineData(3.0, 5.0, 60.0, 0.0, 0.0)]
+        [InlineData(5.0, 15.0, 45.0, 0.0, 0.0)]
+        [InlineData(20.0, 32.9, 45.0, 0.2, 0.7)]
+        public void DetachedLeadingEdgeShare(double mach, double angleDeg, double sweepDeg, double lo, double hi)
+        {
+            using (Gas.Gamma(Gamma))
+            {
+                double share = ferram4.FARWingAerodynamicModel.DetachedLeadingEdgeShare(mach, angleDeg * Math.PI / 180,
+                                                                                       Math.Tan(sweepDeg * Math.PI / 180));
+                Assert.InRange(share, lo, hi);
+                Assert.Equal(0, ferram4.FARWingAerodynamicModel.DetachedLeadingEdgeShare(mach, angleDeg * Math.PI / 180, double.NaN));
+            }
+        }
+
+        // the leading-edge shock attached (1) or not (0) in the plane normal to the edge: unswept at Mach 2 and 10 deg
+        // attached (its maximum deflection 23 deg), at 25 deg detached; a 60 deg delta at Mach 2 and 10 deg has a subsonic
+        // edge (normal Mach 1.06: no shock to attach); the X-15's 25 deg wing at Mach 5.3 and 25 deg attached; the
+        // orbiter's 45 deg wing at Mach 20 and 43 deg (40 and the section) past its normal Mach's maximum deflection
+        [Theory]
+        [InlineData(2.0, 10.0, 0.0, 1.0, 1.0)]
+        [InlineData(2.0, 25.0, 0.0, 0.0, 0.0)]
+        [InlineData(2.0, 10.0, 60.0, 0.0, 0.0)]
+        [InlineData(5.3, 25.3, 25.0, 1.0, 1.0)]
+        [InlineData(20.0, 43.0, 45.0, 0.0, 0.0)]
+        public void AttachedLeadingEdgeShock(double mach, double angleDeg, double sweepDeg, double lo, double hi)
+        {
+            using (Gas.Gamma(Gamma))
+                Assert.InRange(ferram4.FARWingAerodynamicModel.AttachedLeadingEdgeShock(mach, angleDeg * Math.PI / 180,
+                                                                                       Math.Tan(sweepDeg * Math.PI / 180)), lo, hi);
+        }
+
         [Theory]
         [InlineData(1.5, 12.11)]
         [InlineData(2.0, 22.97)]
@@ -120,7 +201,7 @@ namespace FerramAerospaceResearch.UnitTests
 
         // FAR's cubic solution counts a shock as attached while its discriminant is below 0.001, not 0: up to 8-10 deg
         // past the maximum deflection it gives a shock angle (above the angle at the maximum, which the wing model
-        // means to clamp to but does not: FARWingAerodynamicModel.ShockWaveCalculation drops Clamp's result).
+        // clamps to: FARWingAerodynamicModel.ShockWaveCalculation, once Clamp's result was dropped).
         [Theory(Skip = "FAR bug: CalculateSinWeakObliqueShockAngle stays attached up to ~8-10 deg past the maximum deflection (D > 0.001)")]
         [InlineData(1.5, 12.11)]
         [InlineData(2.0, 22.97)]
@@ -150,15 +231,69 @@ namespace FerramAerospaceResearch.UnitTests
         public void TurbulentSkinFrictionIsPrandtlSchlichtingWithTransition(double reynolds)
         {
             // Cf = 0.074 / Re^0.2 - A / Re, A ~ 1742 for transition at Re 5e5
+            // incompressible: Mach 0
             double expected = (0.074 / Math.Pow(reynolds, 0.2) - 1742 / reynolds) * Roughness;
-            Assert.InRange(FARAeroUtil.SkinFrictionDrag(reynolds, 0.5) / expected, 0.995, 1.005);
+            Assert.InRange(FARAeroUtil.SkinFrictionDrag(reynolds, 0) / expected, 0.995, 1.005);
         }
 
-        [Fact]
-        public void SkinFrictionIsContinuousAtTransition()
+        /// <summary>
+        ///     With FARDebugValues.schlichtingFriction the turbulent law is Prandtl-Schlichting's, 0.455 / (log Re)^2.58, the
+        ///     same transition term taken off: the 1/5-power law's within 3 % at 10^7, a third higher at 10^9.
+        /// </summary>
+        [Theory]
+        [InlineData(1e7, 0.97, 1.03)]
+        [InlineData(1e8, 1.12, 1.18)]
+        [InlineData(1e9, 1.30, 1.40)]
+        public void SchlichtingFrictionAgainstTheFifthPowerLaw(double reynolds, double lo, double hi)
         {
-            double below = FARAeroUtil.SkinFrictionDrag(5e5 * (1 - 1e-9), 0.3);
-            double above = FARAeroUtil.SkinFrictionDrag(5e5 * (1 + 1e-9), 0.3);
+            bool saved = FARDebugValues.schlichtingFriction;
+            try
+            {
+                FARDebugValues.schlichtingFriction = false;
+                double fifth = FARAeroUtil.SkinFrictionDrag(reynolds, 0);
+                FARDebugValues.schlichtingFriction = true;
+                double schlichting = FARAeroUtil.SkinFrictionDrag(reynolds, 0);
+                double expected = (0.455 / Math.Pow(Math.Log10(reynolds), 2.58) -
+                                   5e5 / reynolds * (0.455 / Math.Pow(Math.Log10(5e5), 2.58) - 1.328 / Math.Sqrt(5e5))) * Roughness;
+                Assert.InRange(schlichting / expected, 0.999, 1.001);
+                Assert.InRange(schlichting / fifth, lo, hi);
+            }
+            finally
+            {
+                FARDebugValues.schlichtingFriction = saved;
+            }
+        }
+
+        [Theory]
+        [InlineData(0.5, 0.98)]
+        [InlineData(2, 0.74)]
+        [InlineData(3, 0.58)]
+        public void TurbulentSkinFrictionFallsWithMach(double mach, double ratio)
+        {
+            // the hot boundary layer: (1 + 0.144 M^2)^-0.65 on the turbulent plate, with FARDebugValues.wettedFriction;
+            // off none (the old behavior)
+            bool saved = FARDebugValues.wettedFriction;
+            try
+            {
+                FARDebugValues.wettedFriction = true;
+                double cf = FARAeroUtil.SkinFrictionDrag(1e8, mach) / FARAeroUtil.SkinFrictionDrag(1e8, 0);
+                Assert.InRange(cf, ratio - 0.01, ratio + 0.01);
+                FARDebugValues.wettedFriction = false;
+                Assert.Equal(1, FARAeroUtil.SkinFrictionDrag(1e8, mach) / FARAeroUtil.SkinFrictionDrag(1e8, 0), 12);
+            }
+            finally
+            {
+                FARDebugValues.wettedFriction = saved;
+            }
+        }
+
+        [Theory]
+        [InlineData(0.3)]
+        [InlineData(2)]
+        public void SkinFrictionIsContinuousAtTransition(double mach)
+        {
+            double below = FARAeroUtil.SkinFrictionDrag(5e5 * (1 - 1e-9), mach);
+            double above = FARAeroUtil.SkinFrictionDrag(5e5 * (1 + 1e-9), mach);
             Assert.InRange(above / below, 0.999, 1.001);
         }
 

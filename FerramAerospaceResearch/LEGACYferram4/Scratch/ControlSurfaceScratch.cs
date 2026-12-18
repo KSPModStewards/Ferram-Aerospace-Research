@@ -67,6 +67,35 @@ namespace ferram4
         // control inputs of its own (FARControllableSurface.ApplySnapshotControls); null otherwise.
         public ControlSurfaceSettings Settings;
 
+        /// <summary>The number of values <see cref="State" /> writes.</summary>
+        public const int StateLength = 18;
+
+        /// <summary>
+        /// Every value a later call can read (all but the settings, fixed for a call) into buf from k on, or with load,
+        /// set from there (see WingScratch.State); returns the index after the last.
+        /// </summary>
+        public int State(double[] buf, int k, bool load)
+        {
+            k = WingScratch.X(buf, k, ref AoAcurrentControl, load);
+            k = WingScratch.X(buf, k, ref AoAcurrentFlap, load);
+            k = WingScratch.X(buf, k, ref AoAoffset, load);
+            k = WingScratch.X(buf, k, ref AoAdesiredControl, load);
+            k = WingScratch.X(buf, k, ref AoAdesiredFlap, load);
+            k = WingScratch.V(buf, k, ref deflectedNormal, load);
+            k = WingScratch.X(buf, k, ref lastAoAoffset, load);
+            k = WingScratch.X(buf, k, ref PitchLocation, load);
+            k = WingScratch.X(buf, k, ref YawLocation, load);
+            k = WingScratch.X(buf, k, ref RollLocation, load);
+            k = WingScratch.X(buf, k, ref BrakeRudderLocation, load);
+            k = WingScratch.X(buf, k, ref BrakeRudderSide, load);
+            k = WingScratch.X(buf, k, ref AoAsign, load);
+            { double v = flapLocation; k = WingScratch.X(buf, k, ref v, load); flapLocation = (int)v; }
+            { double v = spoilerLocation; k = WingScratch.X(buf, k, ref v, load); spoilerLocation = (int)v; }
+            { double v = IsShielded ? 1 : 0; k = WingScratch.X(buf, k, ref v, load); IsShielded = v != 0; }
+            return k;
+        }
+
+
         /// <summary>The deflection, control mapping and shielding of another slot (the flight's), for a prediction.</summary>
         public void CopyControlStateFrom(ControlSurfaceScratch src)
         {

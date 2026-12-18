@@ -27,7 +27,9 @@ namespace FerramAerospaceResearch.KspTests
         /// <summary>
         /// The craft in the air at the condition, SAS off (it would move the control surfaces) and gear up: placed once
         /// to come off the runway and settle (FAR revoxelizes and rebuilds its prediction state once the vessel is
-        /// flying), then placed again at the condition.
+        /// flying), held at the condition's angle of attack while the gear comes up (left alone, a plane out of trim
+        /// dives or climbs away: the Aeris 4A at Mach 0.9 and 500 m went into the sea), then placed again at the
+        /// condition.
         /// </summary>
         internal static IEnumerator Airborne(FarFlightProbe.Condition c)
         {
@@ -37,7 +39,7 @@ namespace FerramAerospaceResearch.KspTests
             Ctrl.SetThrottle(0f);
             yield return FarFlightProbe.Place(c);
             Ctrl.RetractGear();
-            yield return Wait.Seconds(8);
+            yield return FarFlightProbe.Hold(c, (int)Math.Round(8 / Time.fixedDeltaTime), 0, null, predict: false);
             yield return FarFlightProbe.Place(c);
         }
 
