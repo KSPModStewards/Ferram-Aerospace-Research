@@ -726,7 +726,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
                                         mach,
                                         props,
                                         deck.Ready,
-                                        t => deck.Evaluate(body, alt, mach, t),
+                                        t => deck.Evaluate(body, alt, mach, t, ctx.CruiseVelDir),
                                         deck.IntakeRamDragMagnitudeN(mach, ctx.Q, ctx.CruiseVelDir));
         }
 
@@ -749,7 +749,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
                                         ctx.Mach,
                                         props,
                                         deck.Ready,
-                                        t => deck.EvaluateEnv(cellEnv, group, slot, t),
+                                        t => deck.EvaluateEnv(cellEnv, group, slot, t, ctx.CruiseVelDir),
                                         deck.IntakeRamDragMagnitudeN(ctx.Mach, ctx.Q, ctx.CruiseVelDir));
         }
 

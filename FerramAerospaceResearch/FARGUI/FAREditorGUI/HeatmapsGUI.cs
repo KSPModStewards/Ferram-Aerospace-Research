@@ -125,6 +125,16 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         // as a fallback for comparing results and timings.
         private bool _multithread = true;
 
+        // the maps swept with the landing gear up (EditorGUI.GearUp), as a craft cruises; a Run waits for the voxel model
+        // to be made so (_runAfterGear), and the editor's goes back to as built once no sweep runs. Its own voxelizations
+        // are not shape changes for auto-recalc (_gearSwitchFrom)
+        private bool _gearUp = true;
+        private bool _runAfterGear;
+        // the voxelizations started since the gear was switched, and whether the craft was edited since: the edge
+        // that completes the switch's is no shape change unless an edit came with it
+        private int _gearSwitchFrom = -1;
+        private bool _editedSinceGearSwitch;
+
         // Speed axis in true airspeed (m/s) rather than Mach. The x-range fields and the map x-axis
         // both follow this; each cell's Mach is then derived per altitude from the local sound speed.
         private bool _speedInMS;
@@ -232,12 +242,14 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
 
         private void OnEditorShipEvent(ShipConstruct ship)
         {
+            _editedSinceGearSwitch = true;
             if (IsSweepRunning)
                 CancelAndJoin();
         }
 
         private void OnEditorPartEvent(ConstructionEventType type, Part part)
         {
+            _editedSinceGearSwitch = true;
             if (IsSweepRunning)
                 CancelAndJoin();
         }
@@ -263,6 +275,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             _includeStability = config.GetValue("heatmap_includeStability", _includeStability ? 1 : 0) != 0;
             _speedInMS = config.GetValue("heatmap_speedInMS", _speedInMS ? 1 : 0) != 0;
             _multithread = config.GetValue("heatmap_multithread", _multithread ? 1 : 0) != 0;
+            _gearUp = config.GetValue("heatmap_gearUp", _gearUp ? 1 : 0) != 0;
 
             // The altitude range is normally re-derived whenever the body changes. Seed _lastBody
             // with the current selection so that first draw counts as "no change" and leaves the
@@ -287,6 +300,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             config.SetValue("heatmap_includeStability", _includeStability ? 1 : 0);
             config.SetValue("heatmap_speedInMS", _speedInMS ? 1 : 0);
             config.SetValue("heatmap_multithread", _multithread ? 1 : 0);
+            config.SetValue("heatmap_gearUp", _gearUp ? 1 : 0);
             config.save();
         }
 
@@ -353,6 +367,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             _includeStability = GUILayout.Toggle(_includeStability,
                                                  Localizer.Format("FARHeatmapsIncludeStab"),
                                                  GUILayout.Width(150));
+            GUILayout.Space(14);
+            _gearUp = GUILayout.Toggle(_gearUp, "Gear up", GUILayout.Width(90));
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
 
@@ -693,6 +709,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                         // third line, keeping this text block a constant height (no window re-fit / flicker).
                         foreach (string line in cell.Renderer.SummaryText(out bool _, out bool _2).Split('\n'))
                             GUILayout.Label(line, SummaryStyle);
+                        if (GUILayout.Button("Validate in flight", GUILayout.Width(150)))
+                            StartValidation(_envRenderers.IndexOf(cell.Renderer));
                     }
 
                     GUILayout.EndVertical();
@@ -831,6 +849,71 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             _results = null;
         }
 
+        // the editor's voxel model made again with the gear up or as built
+        private void SwitchGear(bool up)
+        {
+            EditorGUI.GearUp = up;
+            if (EditorGUI.Instance != null)
+                _gearSwitchFrom = EditorGUI.Instance.VoxelizationsStarted;
+            _editedSinceGearSwitch = false;
+            EditorGUI.RequestUpdateVoxel();
+        }
+
+        /// <summary>
+        /// Each frame, from EditorGUI.Update (any tab, or the window shut): a Run waiting for the gear starts once the
+        /// voxel model has it (and the aero data is rebuilt, none running); with no sweep running or waiting, the
+        /// editor's model goes back to as built.
+        /// </summary>
+        internal void UpdateGear()
+        {
+            EditorGUI editor = EditorGUI.Instance;
+            if (editor == null)
+                return;
+            if (_runAfterGear)
+            {
+                if (!editor.VoxelizationUpdateQueued && !editor.Voxelizing && editor.VoxelGearUp == EditorGUI.GearUp)
+                {
+                    _runAfterGear = false;
+                    StartAutoFitOrSweep();
+                }
+
+                return;
+            }
+
+            if (!IsSweepRunning && EditorGUI.GearUp)
+                SwitchGear(false);
+        }
+
+        /// <summary>
+        /// The Validate button under a map: flies some of its flyable cells (HeatmapValidationPlan) - the map at the
+        /// mass the fuel slider shows, with its engines (a map loaded from the cache finds its group by its label; the
+        /// combined map, or one not found, flies with all of them).
+        /// </summary>
+        private void StartValidation(int mapIndex)
+        {
+            if (_results == null || mapIndex < 0 || mapIndex >= _results.Count || IsSweepRunning)
+                return;
+            HeatmapResult r = _results[mapIndex];
+            if (r.PartCount != CountPhysicalParts())
+            {
+                _statusMessage = "This map was swept for another version of the craft (" + r.PartCount + " parts): run it again to validate it.";
+                return;
+            }
+
+            _deck.UpdateShip();
+            EditorEngineDeck.EngineGroup group = mapIndex < _sweepGroups.Count ? _sweepGroups[mapIndex] : null;
+            if (group == null && !string.IsNullOrEmpty(r.EngineTypeLabel))
+                foreach (EditorEngineDeck.EngineGroup g in _deck.Groups)
+                    if (g.Label == r.EngineTypeLabel)
+                        group = g;
+            var all = new List<PartModule>();
+            foreach (EditorEngineDeck.EngineGroup g in _deck.Groups)
+                all.AddRange(g.Engines);
+            string error = HeatmapValidationPlan.Start(r, group, all, r.GearUp);
+            if (error != null)
+                _statusMessage = error;
+        }
+
         /// <summary>
         /// Hidden diagnostic (middle-click a cell): dumps the cell's predicted values plus each engine's
         /// resolved thrust cap to the log, so the editor sim can be checked without a flight comparison.
@@ -948,6 +1031,16 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             if (queued && IsSweepRunning)
                 CancelAndJoin();
 
+            // the gear switched for a sweep: its voxelization done (the aero data built from one started since the
+            // switch) is no shape change, unless the craft was edited since
+            bool gearOnly = false;
+            if (_lastVoxQueued && !queued && _gearSwitchFrom >= 0 && EditorGUI.Instance != null &&
+                EditorGUI.Instance.VoxelizationCompleted > _gearSwitchFrom)
+            {
+                gearOnly = !_editedSinceGearSwitch;
+                _gearSwitchFrom = -1;
+            }
+
             if (!_autoRecalc)
             {
                 _lastVoxQueued = queued;
@@ -957,7 +1050,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
 
             // On the queued -> done edge the shape has settled to a new state; arm (or re-arm) the
             // debounce so the regen waits until edits stop before firing.
-            if (_lastVoxQueued && !queued)
+            if (!gearOnly && _lastVoxQueued && !queued)
             {
                 _recalcPending = true;
                 _recalcDueTime = Time.realtimeSinceStartup + RecalcDebounceSeconds;
@@ -1075,7 +1168,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                     HasStability = true,
                     EngineTypeLabel = "",
                     BodyName = body != null ? body.bodyName : "",
-                    CraftName = craftName
+                    CraftName = craftName,
+                    GearUp = EditorGUI.Instance != null && EditorGUI.Instance.VoxelGearUp
                 };
                 _results.Add(stabResult);
                 _stabRenderer.SetResult(stabResult);
@@ -1156,7 +1250,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                 HasStability = _includeStability,
                 EngineTypeLabel = label,
                 BodyName = body != null ? body.bodyName : "",
-                CraftName = craftName
+                CraftName = craftName,
+                GearUp = EditorGUI.Instance != null && EditorGUI.Instance.VoxelGearUp
             };
             _results.Add(result);
             _sweepGroups.Add(group);
@@ -1857,6 +1952,15 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             // Persist the parameters on every run, not only when the editor closes, so a crash or a
             // forced quit keeps them. Before the probe below swaps in its own grid.
             SaveSettings();
+
+            // the voxel model with the gear as the map wants it first: the run waits for it (UpdateGear)
+            if (EditorGUI.Instance != null && (EditorGUI.Instance.VoxelGearUp != _gearUp || EditorGUI.GearUp != _gearUp))
+            {
+                SwitchGear(_gearUp);
+                _runAfterGear = true;
+                _statusMessage = _gearUp ? "Landing gear up for the map..." : "Landing gear down for the map...";
+                return;
+            }
 
             if (_autoMaxAlt || _autoMaxSpeed)
                 BeginAutoFitProbe();
@@ -2652,6 +2756,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
 
         public void Cleanup()
         {
+            EditorGUI.GearUp = false;
+            _runAfterGear = false;
             SaveSettings();
 
             GameEvents.onEditorShipModified.Remove(OnEditorShipEvent);

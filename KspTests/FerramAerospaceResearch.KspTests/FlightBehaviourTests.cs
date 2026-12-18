@@ -52,6 +52,22 @@ namespace FerramAerospaceResearch.KspTests
             into.Q = samples.Average(s => s.QkPa);
         }
 
+        private const float JetThrottle = 0.6f;
+
+        /// <summary>The jets' mean actual throttle in command units (thrust limiter taken out): FarFlightProbe.EngineThrottleOf
+        /// averages every ignited engine, the Aeris's idle rocket among them</summary>
+        private static double JetsThrottle(ModuleEngines[] jets) =>
+            jets.Average(e => e.currentThrottle / Math.Max(0.01, e.thrustPercentage / 100.0));
+
+        /// <summary>Measure, with the running engines put at JetThrottle once placed (as steady flight on it has them).</summary>
+        private static IEnumerator MeasureWithJets(FarFlightProbe.Condition c, Aero into)
+        {
+            yield return FarFlightProbe.Place(c);
+            Ctrl.Set(throttle: JetThrottle);   // held: a throttle set once is let go of, and the jets spool down
+            FarFlightProbe.SetEngineThrottle(FlightGlobals.ActiveVessel, JetThrottle);
+            yield return Measure(c, into, place: false);
+        }
+
         /// <summary>The vessel's horizontal control surfaces: the elevons, flaps and canards (not the rudder).</summary>
         private static List<FARControllableSurface> HorizontalSurfaces(Vessel v)
         {
@@ -303,6 +319,8 @@ namespace FerramAerospaceResearch.KspTests
         /// <summary>
         /// The same plane at Mach 0.5 (3 km) and Mach 2 (12 km), at 0 and 4 deg: wave drag raises the drag area well
         /// above the subsonic one, the lift slope falls (as 1 / sqrt(M^2 - 1) does), and FAR's Mach number is the game's.
+        /// The jets run (above half throttle, FAR's intake ram drag off): shut down, the intakes' spillage was two thirds
+        /// of the subsonic drag, and the rise measured theirs.
         /// </summary>
         [UITest(Kind = "Check", StartsAt = StartState.Flight, Craft = Far.Plane, CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 900)]
         public static IEnumerator Behaviour_SupersonicDragRiseAndLiftSlope(TestContext ctx)
@@ -313,20 +331,31 @@ namespace FerramAerospaceResearch.KspTests
             FARVesselAero vesselAero = v.GetComponent<FARVesselAero>();
             Assert.NotNull(vesselAero, "the vessel's FARVesselAero");
 
+            ModuleEngines[] jets = v.FindPartModulesImplementing<ModuleEngines>().Where(e => e.propellants.Any(p => p.name == "IntakeAir")).ToArray();
+            Assert.True(jets.Length > 0, "the plane has jets");
+            foreach (ModuleEngines e in jets)
+                e.Activate();
+            Ctrl.Set(throttle: JetThrottle);
+
             var sub0 = new Aero();
             var sub4 = new Aero();
             var sup0 = new Aero();
             var sup4 = new Aero();
             ctx.Step("Mach 0.5");
-            yield return Measure(Far.At(0.5, 3000, 0), sub0);
-            yield return Measure(Far.At(0.5, 3000, 4), sub4);
+            yield return MeasureWithJets(Far.At(0.5, 3000, 0), sub0);
+            double subJets = JetsThrottle(jets);
+            ctx.Record("jets", string.Join("; ", jets.Select(e => $"{e.part.partInfo.name} {e.engineID} current {e.currentThrottle:F2} requested {e.requestedThrottle:F2} limiter {e.thrustPercentage:F0} ignited {e.EngineIgnited} flameout {e.flameout} thrust {e.finalThrust:F1}")));
+            yield return MeasureWithJets(Far.At(0.5, 3000, 4), sub4);
             double subMachFar = vesselAero.MachNumber, subMach = v.mach;
             ctx.Step("Mach 2");
-            yield return Measure(Far.At(2, 12000, 0), sup0);
-            yield return Measure(Far.At(2, 12000, 4), sup4);
+            yield return MeasureWithJets(Far.At(2, 12000, 0), sup0);
+            double supJets = JetsThrottle(jets);
+            yield return MeasureWithJets(Far.At(2, 12000, 4), sup4);
             double supMachFar = vesselAero.MachNumber, supMach = v.mach;
-            ctx.Record("sub", $"0 deg {sub0}; 4 deg {sub4}; Mach {subMach:F3} (FAR {subMachFar:F3})");
-            ctx.Record("sup", $"0 deg {sup0}; 4 deg {sup4}; Mach {supMach:F3} (FAR {supMachFar:F3})");
+            Ctrl.Detach();
+            ctx.Record("sub", $"0 deg {sub0}; 4 deg {sub4}; Mach {subMach:F3} (FAR {subMachFar:F3}); jets' throttle {subJets:F2}");
+            ctx.Record("sup", $"0 deg {sup0}; 4 deg {sup4}; Mach {supMach:F3} (FAR {supMachFar:F3}); jets' throttle {supJets:F2}");
+            Assert.True(subJets > 0.5 && supJets > 0.5, $"the jets above half throttle, the intakes' ram drag off ({subJets:F2}, {supJets:F2})");
 
             Assert.Near(subMach, subMachFar, 0.02 * subMach, "FAR's Mach number subsonic");
             Assert.Near(supMach, supMachFar, 0.02 * supMach, "FAR's Mach number supersonic");

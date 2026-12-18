@@ -28,9 +28,16 @@ namespace FerramAerospaceResearch.KspTests
     /// that goes through the window's own controls.
     /// The window is opened with the handler FAR's toolbar button calls. Whatever a test changes in the window (tab,
     /// inputs, toggles, the shared flap/planet selection, the viscous option) is put back when it ends.
+    ///
+    /// The stability tests fly the real-aircraft 737-800 instead: under the default model the Aeris 4A is close to
+    /// neutral in pitch (static margin 0.6% MAC at Mach 0.35; 49.5% under upstream's), so it is no stable plane to test
+    /// the tabs on. They run with the real-aircraft mods (AJE and the rest, installed for them as for the real-aircraft
+    /// tests), the plane at its test mass.
     /// </summary>
     public static class EditorGuiTests
     {
+        /// <summary>The conventional plane the stability tabs are checked on, and the mods it needs.</summary>
+        private const string StablePlane = RealAircraftTests.B737, StableRequires = "AJE", StableMods = RealAircraftTests.Mods;
 
         // ------------------------------------------------------------------------------------------ dropdowns
 
@@ -252,16 +259,17 @@ namespace FerramAerospaceResearch.KspTests
         /// attack and its lift carries the craft's weight, the instant sim at that angle gives the same lift, the inertia
         /// tensor is a real one (triangle inequality, yaw largest for a flat craft), and the classic static and damping
         /// derivatives of a stable plane have their stable signs. The result is what the tab shows, and the velocity
-        /// indicator follows its show/hide button.
+        /// indicator follows its show/hide button. On the 737-800.
         /// </summary>
-        [UITest(Kind = "Check", StartsAt = StartState.Sph, Craft = Far.Plane, TimeoutSec = 900)]
+        [UITest(Kind = "Check", Requires = StableRequires, Mods = StableMods, StartsAt = StartState.Sph, Craft = StablePlane,
+                CraftDir = "SPH", TimeoutSec = 900)]
         public static IEnumerator EditorGui_StabilityDerivatives(TestContext ctx)
         {
             try
             {
                 ctx.Step("Calculate stability derivatives at 0.5 km, Mach 0.35");
                 var holder = new StabilityDerivOutput[1];
-                yield return CalculateStability("0.5", "0.35", holder);
+                yield return CalculateStability(ctx, "0.5", "0.35", holder);
                 yield return Snap.Shot(ctx, "stability-derivatives");
                 StabilityDerivOutput o = holder[0];
 
@@ -337,16 +345,17 @@ namespace FerramAerospaceResearch.KspTests
         /// Stability Deriv Simulation, from the derivatives at 0.5 km, Mach 0.35. Longitudinal: a 5 m/s vertical gust
         /// pitches the nose down at once (Mw &lt; 0) and the short-period motion dies away within a few seconds. Lateral: a
         /// 2 deg sideslip yaws the nose into the wind (Nbeta &gt; 0), couples into roll and yaw, and the Dutch roll decays.
-        /// Both run their full 10 s without diverging.
+        /// Both run their full 10 s without diverging. On the 737-800.
         /// </summary>
-        [UITest(Kind = "Check", StartsAt = StartState.Sph, Craft = Far.Plane, TimeoutSec = 900)]
+        [UITest(Kind = "Check", Requires = StableRequires, Mods = StableMods, StartsAt = StartState.Sph, Craft = StablePlane,
+                CraftDir = "SPH", TimeoutSec = 900)]
         public static IEnumerator EditorGui_LinearSimulations(TestContext ctx)
         {
             try
             {
                 ctx.Step("Calculate stability derivatives at 0.5 km, Mach 0.35");
                 var holder = new StabilityDerivOutput[1];
-                yield return CalculateStability("0.5", "0.35", holder);
+                yield return CalculateStability(ctx, "0.5", "0.35", holder);
                 StabilityDerivOutput o = holder[0];
                 Assert.Equal("", o.stableAoAState, "the level-flight angle of attack was found");
 
@@ -384,7 +393,7 @@ namespace FerramAerospaceResearch.KspTests
                 Assert.True(MaxAbs(yawRate, 0) > 0.05 && MaxAbs(p, 0) > 0.01,
                             $"sideslip couples into yaw and roll (peak r {MaxAbs(yawRate, 0):F3}, p {MaxAbs(p, 0):F3} deg/s)");
                 Assert.True(At(yawRate, 0.5) > 0, $"weathercock stability yaws the nose into the wind (r {At(yawRate, 0.5):F3} deg/s at 0.5 s)");
-                // FAR's lateral sim of the stock Aeris 4A diverges (roll rate -6.7, -9.4, +11.1, -20.3 deg/s at 0.5, 1, 8, 9.9 s);
+                // FAR's lateral sim of the stock Aeris 4A diverged (roll rate -6.7, -9.4, +11.1, -20.3 deg/s at 0.5, 1, 8, 9.9 s);
                 // whether that is the plane or the products of inertia FAR leaves in t m^2 (StabilityDerivCalculator) is open:
                 // recorded, not asserted
                 ctx.Record("lateralGrowth", MaxAbs(beta, 6) / 2);
@@ -528,9 +537,10 @@ namespace FerramAerospaceResearch.KspTests
         /// <summary>
         /// Heatmaps, a 3 x 3 sweep (Mach 0.35-0.95, 0-6 km) with stability: every cell evaluates, its corner at Mach 0.35
         /// and sea level flags exactly the derivatives the stability tab's own result there has out of range, and the
-        /// subsonic cells are statically stable in pitch and yaw. Works with or without AJE (stability-only without).
+        /// subsonic cells are statically stable in pitch and yaw. On the 737-800, so with AJE (its envelope too).
         /// </summary>
-        [UITest(Kind = "Check", StartsAt = StartState.Sph, Craft = Far.Plane, TimeoutSec = 1200)]
+        [UITest(Kind = "Check", Requires = StableRequires, Mods = StableMods, StartsAt = StartState.Sph, Craft = StablePlane,
+                CraftDir = "SPH", TimeoutSec = 1200)]
         public static IEnumerator EditorGui_HeatmapAgreesWithStabilityTab(TestContext ctx)
         {
             string cachePath = null;
@@ -538,7 +548,7 @@ namespace FerramAerospaceResearch.KspTests
             {
                 ctx.Step("Stability derivatives at sea level, Mach 0.35");
                 var holder = new StabilityDerivOutput[1];
-                yield return CalculateStability("0", "0.35", holder);
+                yield return CalculateStability(ctx, "0", "0.35", holder);
                 StabilityDerivOutput tab = holder[0];
                 var checks = (ValueTuple<int, int, string>[])GetStatic(typeof(HeatmapsGUI), "CheckedDerivs");
                 List<string> tabOut = checks.Where(c => double.IsNaN(tab.stabDerivs[c.Item1]) || Math.Sign(tab.stabDerivs[c.Item1]) != c.Item2)
@@ -822,8 +832,13 @@ namespace FerramAerospaceResearch.KspTests
         }
 
         /// <summary>The stability tab's derivatives at a condition, through its fields and Calculate button.</summary>
-        private static IEnumerator CalculateStability(string altKm, string mach, StabilityDerivOutput[] result)
+        private static IEnumerator CalculateStability(TestContext ctx, string altKm, string mach, StabilityDerivOutput[] result)
         {
+            // the plane at its test mass: the crafts are saved with their tanks full, far past any real weight
+            ShipConstruct ship = EditorLogic.fetch.ship;
+            ctx.Record("mass", RealAircraftTests.SetMass(ship.parts, ship.GetTotalMass(), RealAircraftData.B737.TestMassKg));
+            GameEvents.onEditorShipModified.Fire(ship);
+            yield return Far.WaitForEditorVoxels();
             yield return OpenWindow("FAREditorModeDataStab");
             ResetConditions();
             object stab = Get(Far.Editor, "_stabDeriv");
