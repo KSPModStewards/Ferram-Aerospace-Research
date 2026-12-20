@@ -263,11 +263,12 @@ namespace FerramAerospaceResearch.KspTests
                             "the fan's thrust with buried surfaces shielded, as without (the doors open)");
 
                 ctx.Step("rotors stopped, doors open");
+                ctx.Record("groundSpeed", $"{v.srfSpeed:F2} m/s");
+                Assert.True(v.srfSpeed < 1, $"the craft held by its wheel brakes while the fan ran ({v.srfSpeed:F2} m/s)");
                 Far.SetModelOption(buried.Name, true);
                 yield return FlightVoxels(v, "buried surfaces shielded again");
-                // the rotors' and the wheels' brakes (the craft can roll while the fan runs, and the blades windmill)
+                // the rotors' own brakes (the wheels' are on throughout: SpinRotors)
                 SpinRotors(v, rotors, 0);
-                v.ActionGroups.SetGroup(KSPActionGroup.Brakes, true);
                 foreach (Expansions.Serenity.ModuleRoboticServoRotor r in rotors)
                     r.BrakeAction(new KSPActionParam(KSPActionGroup.Brakes, KSPActionType.Activate));
                 yield return Wait.Until(() => rotors.All(r => Mathf.Abs(Rpm(r)) < 1), 60, "the rotors stopped", shot: false);
@@ -516,12 +517,17 @@ namespace FerramAerospaceResearch.KspTests
             }
         }
 
-        // the rotors driven directly: the KAL Thrust Controller (the throttle as the rotors' torque) switched off
+        // the rotors driven directly: the KAL Thrust Controller (the throttle as the rotors' torque) switched off, their
+        // own brakes released to spin (their brake action is in no action group on this craft). The wheels braked by
+        // their own action (in Custom06 on this craft, as on the Halcyon, not Brakes): the fan's thrust rolled the craft
+        // off the runway, and on the grass its blades windmilled
         private static void SpinRotors(Vessel v, List<Expansions.Serenity.ModuleRoboticServoRotor> rotors, float rpm)
         {
             ThrustController(v).controllerEnabled = false;
             foreach (Expansions.Serenity.ModuleRoboticServoRotor r in rotors)
             {
+                if (rpm > 0)
+                    r.BrakeAction(new KSPActionParam(KSPActionGroup.Brakes, KSPActionType.Deactivate));
                 r.servoIsLocked = false;
                 r.servoMotorIsEngaged = true;
                 r.servoMotorLimit = rpm > 0 ? 100 : 0;
@@ -529,7 +535,8 @@ namespace FerramAerospaceResearch.KspTests
                 r.OnModifyServo(); // the drive's torque and speed, as a change from the part's window or a controller sets them
             }
 
-            v.ActionGroups.SetGroup(KSPActionGroup.Brakes, false);
+            foreach (ModuleWheels.ModuleWheelBrakes b in v.parts.SelectMany(p => p.Modules.OfType<ModuleWheels.ModuleWheelBrakes>()))
+                b.BrakeAction(new KSPActionParam(KSPActionGroup.Brakes, KSPActionType.Activate));
         }
 
         // the KAL controller that turns the throttle into the lift fan's torque
