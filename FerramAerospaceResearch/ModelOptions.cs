@@ -108,18 +108,31 @@ namespace FerramAerospaceResearch
 
         /// <summary>With Switch: the save's key for the group's switch; none: the class's name</summary>
         public string SaveKey { get; set; }
+
+        /// <summary>
+        ///     With Switch: a static bool field, property or parameterless method of OptionsDefaultIn, else of the group's
+        ///     class (a setting read at load), giving the default of its options that name none of their own (Default) in a
+        ///     save without the group's switch (one from before the group, or a new one); none: their initial values
+        /// </summary>
+        public string OptionsDefault { get; set; }
+
+        public Type OptionsDefaultIn { get; set; }
     }
 
     /// <summary>
-    ///     The model options checked against flight and wind-tunnel data on real craft: on by default, switched off
-    ///     together by the group's toggle
+    ///     The model options checked against flight and wind-tunnel data on real craft, switched off together by the
+    ///     group's toggle. In a save without the group's switch its options are off (FARConfig's recommendedOptions,
+    ///     FARSettings.RecommendedOptions, which a ModuleManager patch can turn on), but for those that name their own
+    ///     default (whole-wing aspect ratio, on since 0.17.0.0)
     /// </summary>
     [ModelOptionGroup("Recommended",
-                      Note = "Checked against flight and wind-tunnel data on real craft; on by default.",
+                      Note = "Checked against flight and wind-tunnel data on real craft.",
                       NoteOff = "All off: the old model throughout. Each option's own setting is kept for when the " +
                                 "group is turned on again.",
                       Switch = true,
-                      SaveKey = "recommendedOptions")]
+                      SaveKey = "recommendedOptions",
+                      OptionsDefaultIn = typeof(Settings.FARSettings),
+                      OptionsDefault = nameof(Settings.FARSettings.RecommendedOptions))]
     public sealed class RecommendedOptions
     {
     }
@@ -127,11 +140,16 @@ namespace FerramAerospaceResearch
     /// <summary>A group of model options (ModelOptionGroupAttribute), its options and, with Switch, whether it is on</summary>
     public sealed class ModelOptionGroup
     {
+        private readonly Func<object> optionsDefault;
+
         internal ModelOptionGroup(Type type, ModelOptionGroupAttribute info)
         {
             Type = type;
             Info = info;
             Open = !info.Collapsed;
+            if (info.Switch && !string.IsNullOrEmpty(info.OptionsDefault))
+                optionsDefault = ModelOption.ValueGetter(info.OptionsDefaultIn ?? type, info.OptionsDefault, typeof(bool),
+                                                         "group " + type.Name);
         }
 
         public Type Type { get; }
@@ -145,6 +163,15 @@ namespace FerramAerospaceResearch
 
         /// <summary>The group on (always, unless it has Switch)</summary>
         public bool On { get; private set; } = true;
+
+        /// <summary>
+        ///     The default of its options that name none of their own in a save without its switch (OptionsDefault's);
+        ///     null: none, their initial values
+        /// </summary>
+        public bool? OptionsDefault
+        {
+            get { return optionsDefault == null ? (bool?)null : (bool)optionsDefault(); }
+        }
 
         /// <summary>Switched as from the window: every changed option's Changed method, then FARDebugValues.ModelChanged</summary>
         public void Switch(bool on)
@@ -211,7 +238,8 @@ namespace FerramAerospaceResearch
             object initial = get();
             defaultValue = string.IsNullOrEmpty(a.Default)
                                ? () => initial
-                               : ValueGetter(a.DefaultIn ?? type, a.Default, IsNumber ? typeof(double) : typeof(bool), member);
+                               : ValueGetter(a.DefaultIn ?? type, a.Default, IsNumber ? typeof(double) : typeof(bool),
+                                             "model option " + member.Name);
 
             if (!string.IsNullOrEmpty(a.Changed))
             {
@@ -271,9 +299,23 @@ namespace FerramAerospaceResearch
             get { return GroupState == null || GroupState.On ? (bool)get() : kept; }
         }
 
+        /// <summary>Its default in a save with its group's switch (or without a group): the initial value, or Default's</summary>
         public bool Default
         {
             get { return (bool)defaultValue(); }
+        }
+
+        /// <summary>
+        ///     Its default in a save without its group's switch: its group's OptionsDefault, if the group has one and the
+        ///     option names no Default of its own; else Default
+        /// </summary>
+        public bool DefaultWithoutGroupSwitch
+        {
+            get
+            {
+                bool? group = GroupState?.OptionsDefault;
+                return group.HasValue && string.IsNullOrEmpty(Attribute.Default) ? group.Value : Default;
+            }
         }
 
         /// <summary>A double option's value</summary>
@@ -356,7 +398,7 @@ namespace FerramAerospaceResearch
             changed.Invoke(null, null);
         }
 
-        private static Func<object> ValueGetter(Type type, string name, Type valueType, MemberInfo option)
+        internal static Func<object> ValueGetter(Type type, string name, Type valueType, string owner)
         {
             const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             FieldInfo f = type.GetField(name, flags);
@@ -368,7 +410,7 @@ namespace FerramAerospaceResearch
             MethodInfo m = type.GetMethod(name, flags, null, Type.EmptyTypes, null);
             if (m != null && m.ReturnType == valueType)
                 return () => m.Invoke(null, null);
-            throw new ArgumentException($"Model option {option.Name}: no static {valueType.Name} {type.Name}.{name}");
+            throw new ArgumentException($"{owner}: no static {valueType.Name} {type.Name}.{name}");
         }
     }
 
@@ -515,7 +557,10 @@ namespace FerramAerospaceResearch
                 if (o.IsNumber)
                     o.LoadNumber(ReadDouble(node, o.Name, o.DefaultNumber));
                 else
-                    o.Load(ReadBool(node, o.Name, o.Default));
+                    o.Load(ReadBool(node, o.Name,
+                                    o.GroupState != null && o.GroupState.Info.Switch && !node.HasValue(o.GroupState.SaveKey)
+                                        ? o.DefaultWithoutGroupSwitch
+                                        : o.Default));
             foreach (ModelOptionGroup g in Groups)
                 if (g.Info.Switch)
                     g.Load(ReadBool(node, g.SaveKey, true));

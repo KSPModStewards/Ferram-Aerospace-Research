@@ -830,9 +830,13 @@ namespace FerramAerospaceResearch
         [ModelOption("Whole-wing aspect ratio",
                      "Each wing panel takes the aspect ratio of the whole wing it is part of, and supersonic its leading-edge sweep and its sections' wave drag.",
                      "Each wing panel keeps its own aspect ratio and sweep (old behavior).",
-                     Group = typeof(RecommendedOptions),
+                     Group = typeof(RecommendedOptions), Default = nameof(wholeWingAspectRatioDefault),
                      ChangedIn = typeof(FARWingInteraction), Changed = nameof(FARWingInteraction.InvalidateWingGroups))]
         public static bool wholeWingAspectRatio = true;
+
+        // on since 0.17.0.0 (#174), so on in a save without the Recommended group's switch, where its other options are
+        // off unless a mod turns them on (FARSettings.RecommendedOptions)
+        private const bool wholeWingAspectRatioDefault = true;
 
         // the body model's viscous crossflow from the body's own outline (the parts that are not wings), its Newtonian width
         // on the face the crossflow meets (VoxelCrossSection.newtonWidthXLo...); off: from the section's equivalent diameter

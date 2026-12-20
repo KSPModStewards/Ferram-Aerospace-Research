@@ -223,6 +223,60 @@ namespace FerramAerospaceResearch.KspTests
         }
 
         /// <summary>
+        /// A save without the Recommended group's switch (a new one, or one from 0.17.0.0) has the group's options at
+        /// FARConfig's recommendedOptions (off as shipped; the tests' mods/FARTestRecommended patch turns it on, as a mod
+        /// would), but whole-wing aspect ratio, on since 0.17.0.0, on either way; the group itself on. A save with the
+        /// switch has each option's own setting, or its own default (its initial value) where it lacks one.
+        /// </summary>
+        [UITest(Kind = "Check", StartsAt = StartState.SpaceCenter, TimeoutSec = 120)]
+        public static IEnumerator Settings_RecommendedDefaultIsFarConfigs(TestContext ctx)
+        {
+            ModelOptionGroup g = ModelOptions.GetGroup(typeof(RecommendedOptions));
+            ModelOption whole = ModelOptions.Get(nameof(FARDebugValues.wholeWingAspectRatio));
+            List<ModelOption> rest = g.Options.Where(o => o != whole).ToList();
+            bool patched = FARSettings.RecommendedOptions;
+            ConfigNode options = Far.ModelOptionsNow();
+            try
+            {
+                Assert.True(patched, "FARConfig's recommendedOptions on: the tests' ModuleManager patch applied");
+                Assert.Equal(typeof(RecommendedOptions), whole.Group, "whole-wing aspect ratio in the Recommended group");
+                Assert.True(rest.Count > 0 && rest.All(o => o.Default), "the group's other options on by their own default");
+
+                ModelOptions.Load(new ConfigNode("SCENARIO"));
+                Assert.True(g.On, "the group on from a save without its switch");
+                foreach (ModelOption o in g.Options)
+                    Assert.True(o.Value, $"{o.Name} on from a save without the group's switch, FARConfig's on");
+
+                FARSettings.RecommendedOptions = false;
+                ModelOptions.Load(new ConfigNode("SCENARIO"));
+                Assert.True(g.On, "the group on from a save without its switch, FARConfig's off (as shipped)");
+                Assert.True(whole.Value, "whole-wing aspect ratio on (since 0.17.0.0)");
+                foreach (ModelOption o in rest)
+                    Assert.False(o.Value, $"{o.Name} off from a save without the group's switch, FARConfig's off");
+
+                // a 0.17.0.0 save that turned whole-wing aspect ratio off keeps it off
+                var old = new ConfigNode("SCENARIO");
+                old.AddValue(whole.Name, false);
+                ModelOptions.Load(old);
+                Assert.False(whole.Value, "whole-wing aspect ratio as a save without the group's switch set it");
+
+                // a save with the switch: its options' own defaults where it lacks them
+                var withSwitch = new ConfigNode("SCENARIO");
+                withSwitch.AddValue(g.SaveKey, true);
+                ModelOptions.Load(withSwitch);
+                foreach (ModelOption o in g.Options)
+                    Assert.True(o.Value, $"{o.Name} at its own default in a save with the group's switch");
+            }
+            finally
+            {
+                FARSettings.RecommendedOptions = patched;
+                ModelOptions.Restore(options);
+            }
+
+            yield break;
+        }
+
+        /// <summary>
         /// Every model option (ModelOptionAttribute, wherever declared) is in the model options window on its model's tab
         /// (the other tabs' options not drawn) under its group's title and note, a collapsed group folded to its title
         /// and option count until its + button opens it; its toggle switching it and announcing the change; the save has each under its member's name; a save with each flipped
@@ -389,8 +443,9 @@ namespace FerramAerospaceResearch.KspTests
                     Assert.Equal(before2[o.Name], o.IsNumber ? (object)o.Number : o.Value, $"{o.Name} loaded flipped");
                 ModelOptions.Load(new ConfigNode("SCENARIO"));
                 foreach (ModelOption o in options)
-                    Assert.Equal(o.IsNumber ? (object)o.DefaultNumber : o.Default, o.IsNumber ? (object)o.Number : o.Value,
-                                 $"{o.Name} at its default from a save without it");
+                    Assert.Equal(o.IsNumber ? (object)o.DefaultNumber : o.DefaultWithoutGroupSwitch,
+                                 o.IsNumber ? (object)o.Number : o.Value,
+                                 $"{o.Name} at its default from a save without it (or its group's switch)");
 
                 foreach (ModelOptionGroup g in ModelOptions.Groups.Where(g => g.Info.Switch))
                 {
