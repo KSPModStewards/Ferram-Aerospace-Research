@@ -12,9 +12,9 @@ tag), takes each one's summary and writes it, with a link to the pull request, u
 the heading of config.json's version), which the update popup shows. Run it in the release's pull request, after the
 others are merged.
 
-The section is updated, not rewritten: a line that links a pull request found here is replaced by its summary (or
-dropped, if it has none), and the others are kept, in place: the release's note (quoted, "> " lines, shown as
-paragraphs) and any change made without a pull request. New summaries go at the end, oldest merge first.
+The section is updated, not rewritten: the lines that link a pull request found here are replaced by the summaries,
+oldest merge first, after the lines kept: the release's note (quoted, "> " lines, shown as paragraphs) and any change
+made without a pull request. Running it again gives the same section.
 
 usage: python .github/scripts/player_changelog.py [--since TAG] [--pr N ...] [--repo OWNER/NAME] [--dry-run]
        [CHANGELOG.md]
@@ -118,16 +118,10 @@ def update(lines, prs):
         end += 1
 
     texts = {pr["number"]: summary(pr["body"]) for pr in prs}
-    done = set()
     kept = []
     for line in lines[start + 1:end]:
         m = PR_LINK.search(line)
-        n = int(m.group(1)) if m else None
-        if n in texts:
-            if texts[n] and n not in done:
-                kept.append(entry(next(pr for pr in prs if pr["number"] == n), texts[n]))
-            done.add(n)
-        else:
+        if not (m and int(m.group(1)) in texts):
             kept.append(line)
     # no doubled blank lines where entries were dropped, none at the ends
     kept = [line for i, line in enumerate(kept) if line.strip() or (i > 0 and kept[i - 1].strip())]
@@ -137,7 +131,7 @@ def update(lines, prs):
         kept.insert(0, "")
 
     for pr in prs:
-        if pr["number"] in done or not texts[pr["number"]]:
+        if not texts[pr["number"]]:
             continue
         if kept and kept[-1].strip():
             kept.append("")

@@ -8,13 +8,23 @@
 >
 > Toggle the new model options in the "Model Options" window accessible by right clicking the FAR button in the editor or in flight.
 
-FAR no longer references TweakScale's Scale_Redist.dll, so the burst compiler can compile FAR and every other mod again with TweakScale installed; FAR follows TweakScale's rescale event instead [#190](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/190)  
+Floating craft no longer bounce and spin on the water. [#178](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/178)  
 
-Voxelizing the same craft again gives the same answer: the editor's Mach 1 wave drag area and static analysis no longer change when a craft is only moved. A section of an earlier, longer voxel model was left in FAR's section list and its forces counted with the new ones, and a voxel two parts reach into went to whichever part's thread got to it first [#199](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/199)  
+FAR no longer stops KSPBurst compiling mods when TweakScale is installed. [#190](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/190)  
 
-After an update, the first main menu shows the changes since the FAR version last run, by version. "Don't show this again" turns it off; it is back on, with a button showing this version's changes, in FAR's settings window. The changelog moved from README.md to `GameData/FerramAerospaceResearch/CHANGELOG.md`  
+Flying wings like the B-2 now count as one wing for aspect ratio, even with parts tucked under nacelles. [#188](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/188)  
 
-The Model Options window's whole-wing aspect ratio is in a Recommended group, whose own toggle turns its options off together (the old model), keeping each one's setting for when it is turned on again. Model options are declared on the code they switch, so pull requests adding them no longer conflict [#201](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/201)  
+The editor's drag and stability numbers no longer change when you just move a craft around. [#199](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/199)  
+
+Mods that use FAR to predict aerodynamics, such as Trajectories, MechJeb and autopilots, now get the same forces your craft feels in flight. [#179](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/179)  
+
+After an update, FAR shows what's changed since the version you last played. [#200](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/200)  
+
+The editor's stability and performance numbers now include the mass of lights, struts, rotor blades and other physicsless parts, and out-of-date heatmaps are flagged. [#195](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/195)  
+
+When a wing or fairing tears off, the parts lost with it now leave the staging list. [#196](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/196)  
+
+The editor's Components tab now labels each wing on the craft with its number and aspect ratio. [#204](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/204)  
 
 0.17.0.0V "Maxwell"------------------------------------  
 
