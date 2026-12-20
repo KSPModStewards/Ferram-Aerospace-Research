@@ -2794,7 +2794,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         pair.Key.SetProjectedArea(pair.Value, _localToWorldMatrix);
                     foreach (KeyValuePair<FARAeroPartModule, bool> pair in _stockBuried)
                         if (pair.Key != null)
-                            pair.Key.SetStockSurfaceBuried(FARDebugValues.buriedStockSurfaces && pair.Value);
+                            pair.Key.SetStockSurfaceInside(FARDebugValues.buriedStockSurfaces && pair.Value);
                 });
 
             int aeroIndex = 0;

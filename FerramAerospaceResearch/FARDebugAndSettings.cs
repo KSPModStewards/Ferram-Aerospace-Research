@@ -1184,9 +1184,11 @@ namespace FerramAerospaceResearch
         // a part that keeps a stock lifting surface and has no voxels of its own (Breaking Ground blades: their geometry is
         // taken out, FARVoxelGeometryOverrides) is shielded from the airstream - stock gives it no lift or drag - when at
         // least 3/4 of points over its meshes lie in the craft's filled voxels (a lift fan in a hull): VehicleAerodynamics,
-        // VehicleVoxel.FilledAt. Off: never shielded, stock's lift and drag on it wherever it is, as before
+        // VehicleVoxel.FilledAt. A turning rotor's blades sweep one disc: if any is outside, none is shielded; and a servo
+        // that moved the parts it carries (fan doors opened) and stopped has the craft voxelized again with them where
+        // they are (StockRotors). Off: never shielded, stock's lift and drag on it wherever it is, as before
         [ModelOption("Buried stock surfaces shielded",
-                     "A part that keeps stock lift but has no voxels of its own (Breaking Ground blades) gets no lift or drag when it lies inside the craft (a lift fan in a hull).",
+                     "A part that keeps stock lift but has no voxels of its own (Breaking Ground blades) gets no lift or drag when it lies inside the craft (a lift fan in a hull with its doors shut). A turning rotor's blades all lift if any of them is outside the craft, and the craft is voxelized again when a servo has moved parts.",
                      "Such a part gets stock lift and drag wherever it is, inside the craft or not (old behavior).",
                      Group = typeof(RecommendedOptions), Changed = nameof(RequestRevoxelize))]
         public static bool buriedStockSurfaces = true;

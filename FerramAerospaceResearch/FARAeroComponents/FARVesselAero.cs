@@ -100,6 +100,11 @@ namespace FerramAerospaceResearch.FARAeroComponents
         private bool _recalcGeoModules;
         private bool setup;
 
+        // Breaking Ground rotors and servos (FARDebugValues.buriedStockSurfaces); a voxelization asked for with the
+        // meshes taken where they are now (a servo moved parts away from the voxel model's)
+        private readonly StockRotors _stockRotors = new StockRotors();
+        private bool _refreshPoses;
+
         private VehicleAerodynamics _vehicleAero;
         private VesselIntakeRamDrag _vesselIntakeRamDrag;
         private CachedSimResults lastSimResults;
@@ -263,6 +268,11 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 CalculateAndApplyVesselAeroProperties();
             if (_currentGeoModules.Count > geoModulesReady)
                 CheckGeoModulesReady();
+            if (_stockRotors.FixedUpdate(vessel))
+            {
+                _refreshPoses = true;
+                RequestUpdateVoxel(false);
+            }
             if (_updateRateLimiter < FARSettingsScenarioModule.VoxelSettings.minPhysTicksPerUpdate)
                 _updateRateLimiter++;
             else if (_updateQueued)
@@ -1142,20 +1152,25 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 }
 
             _voxelCount = VoxelCountFromType();
+            // the meshes' places are taken at the first voxelization only (later ones reuse them: the flex at load stays
+            // in every model after); from the as-built shape (FARDebugValues.rigidVoxelPose) they are taken each time,
+            // the same whatever the craft's flex then; and once after a servo moved parts (StockRotors)
+            bool takeMeshes = !setup || FARDebugValues.rigidVoxelPose || _refreshPoses;
             if (!_vehicleAero.TryVoxelUpdate(vessel.vesselTransform.worldToLocalMatrix,
                                              vessel.vesselTransform.localToWorldMatrix,
                                              _voxelCount,
                                              vessel.Parts,
                                              _currentGeoModules,
-                                             // the meshes' places are taken at the first voxelization only (later ones
-                                             // reuse them: the flex at load stays in every model after); from the
-                                             // as-built shape (FARDebugValues.rigidVoxelPose) they are taken each time,
-                                             // the same whatever the craft's flex then
-                                             !setup || FARDebugValues.rigidVoxelPose,
+                                             takeMeshes,
                                              vessel))
             {
                 _updateRateLimiter = FARSettingsScenarioModule.VoxelSettings.minPhysTicksPerUpdate - 2;
                 _updateQueued = true;
+            }
+            else if (takeMeshes)
+            {
+                _refreshPoses = false;
+                _stockRotors.MarkVoxelized();
             }
 
             if (!_updateQueued)

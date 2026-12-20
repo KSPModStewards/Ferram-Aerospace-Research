@@ -270,7 +270,30 @@ namespace FerramAerospaceResearch.FARAeroComponents
         /// </summary>
         public bool StockSurfaceBuried { get; private set; }
 
-        public void SetStockSurfaceBuried(bool value)
+        /// <summary>The voxel test's answer for such a part: inside the craft's filled voxels (false with the option off)</summary>
+        public bool StockSurfaceInside { get; private set; }
+
+        /// <summary>
+        ///     Such a part on a turning rotor some of whose blades the voxel test leaves outside: the rotor's blades all sweep
+        ///     the same disc, so none of them is shielded (StockRotors, each physics step)
+        /// </summary>
+        public bool StockRotorExposed { get; private set; }
+
+        public void SetStockSurfaceInside(bool inside)
+        {
+            StockSurfaceInside = inside;
+            SetStockSurfaceBuried(inside && !StockRotorExposed);
+        }
+
+        public void SetStockRotorExposed(bool exposed)
+        {
+            if (StockRotorExposed == exposed)
+                return;
+            StockRotorExposed = exposed;
+            SetStockSurfaceBuried(StockSurfaceInside && !exposed);
+        }
+
+        private void SetStockSurfaceBuried(bool value)
         {
             if (StockSurfaceBuried == value)
                 return;
