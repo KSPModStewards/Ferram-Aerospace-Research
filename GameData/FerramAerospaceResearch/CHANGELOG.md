@@ -10,6 +10,8 @@
 >
 > Toggle the new model options in the "Model Options" window accessible by right clicking the FAR button in the editor or in flight.
 
+New editor Coefficient Export tab: the craft's force and moment coefficients over a grid of Mach, angle of attack, sideslip, altitude (with "More accurate aerodynamics") and pitch, yaw (with the brake rudders) and roll inputs, written to a CSV file in `Logs/FerramAerospaceResearch`  
+
 Floating craft no longer bounce and spin on the water. [#178](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/178)  
 
 FAR no longer stops KSPBurst compiling mods when TweakScale is installed. [#190](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/190)  
@@ -28,7 +30,11 @@ When a wing or fairing tears off, the parts lost with it now leave the staging l
 
 The editor's Components tab now labels each wing on the craft with its number and aspect ratio. [#204](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/204)  
 
-New editor Coefficient Export tab: the craft's force and moment coefficients over a grid of Mach, angle of attack, sideslip, altitude (with "More accurate aerodynamics") and pitch, yaw (with the brake rudders) and roll inputs, written to a CSV file in `Logs/FerramAerospaceResearch`  
+New aerodynamic model options, checked against flight and wind-tunnel data from ten real aircraft and rockets, can be turned on in the Model Options window. [#192](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/192)  
+
+An optional hydrodynamics model makes floatplanes, boats and ditching planes behave realistically; turn it on in the Model Options window. [#193](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/193)  
+
+A new editor tab exports a craft's aerodynamic coefficients to a CSV file, for use outside the game. [#202](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/202)  
 
 0.17.0.0V "Maxwell"------------------------------------  
 
