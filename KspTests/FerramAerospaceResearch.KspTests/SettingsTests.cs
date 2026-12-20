@@ -49,7 +49,8 @@ namespace FerramAerospaceResearch.KspTests
         /// switch FAR's FARDebugValues and back; a colour typed into the Cl line's red field becomes the Cl colour FAR's
         /// graphs use, the other components and lines untouched. The toolbar button's right click opens the model
         /// options window: its whole-wing aspect ratio toggle switches the option, tells the editor and flight views
-        /// (FARDebugValues.ModelChanged) and explains the new setting; its Close button closes it.
+        /// (FARDebugValues.ModelChanged) and explains the new setting. The Recommended group's own toggle turns all of
+        /// its options off, each one's setting kept, and on again as they were set. Its Close button closes it.
         /// </summary>
         [UITest(Kind = "Check", StartsAt = StartState.SpaceCenter, TimeoutSec = 600)]
         public static IEnumerator Settings_DebugTabTogglesAndColors(TestContext ctx)
@@ -62,6 +63,7 @@ namespace FerramAerospaceResearch.KspTests
             ConfigNode options = Far.ModelOptionsNow();
             ModelOptions.GetGroup(typeof(RecommendedOptions))?.Switch(true);
             bool whole = FARDebugValues.wholeWingAspectRatio;
+            bool newton = FARDebugValues.newtonianBodyCrossflow;
             Color cl = FARConfig.GUIColors.ClColor, cd = FARConfig.GUIColors.CdColor;
             bool modelWindowAtStart = ModelOptionsOpen;
             int modelChanges = 0;
@@ -101,19 +103,106 @@ namespace FerramAerospaceResearch.KspTests
                 Assert.True(FARConfig.GUIColors.GetColor(0) == now, "the graphs' Cl colour (GUIColors.GetColor(0)) is the one typed");
                 Assert.True(FARConfig.GUIColors.CdColor == cd, $"the Cd colour untouched ({FARConfig.GUIColors.CdColor} against {cd})");
 
+                ctx.Step("The debug window's Model Options button opens the model options window and closes it again");
+                if (ModelOptionsOpen)
+                    FARDebugAndSettings.ToggleModelOptions();
+                yield return Wait.Frames(3);
+                yield return Imgui.Click("Model Options", DebugWindow);
+                yield return Imgui.WaitWindow(ModelWindow);
+                Assert.True(ModelOptionsOpen, "the model options window open from the debug window's button");
+                yield return Imgui.Click("Model Options", DebugWindow);
+                yield return Wait.Frames(3);
+                Assert.False(ModelOptionsOpen, "the model options window closed by the button again");
+
                 ctx.Step("The toolbar button's right click: the model options window");
                 if (!ModelOptionsOpen)
                     FARDebugAndSettings.ToggleModelOptions();
                 yield return Imgui.WaitWindow(ModelWindow);
+                // the options in two groups: the recommended (on by default) and the experimental, scrolled to
+                yield return Imgui.WaitVisible("Recommended", ModelWindow, 5);
+                yield return Imgui.WaitVisible("Experimental", ModelWindow, 5);
+                ScreenCapture.CaptureScreenshot(Path.Combine(ctx.ResultsDir, "model_options_top.png"));
+                for (int f = 0; f < 5; f++)
+                    yield return null;
+                StaticField(typeof(FARDebugAndSettings), "modelScroll").SetValue(null, new Vector2(0, 100000));
+                for (int f = 0; f < 5; f++)
+                    yield return null;
+                ScreenCapture.CaptureScreenshot(Path.Combine(ctx.ResultsDir, "model_options_bottom.png"));
+                for (int f = 0; f < 5; f++)
+                    yield return null;
+                StaticField(typeof(FARDebugAndSettings), "modelScroll").SetValue(null, Vector2.zero);
+                // the other models' options (hydrodynamics) on their own tabs
+                FarModel tabBefore = ModelOptions.Tab;
+                foreach (FarModel m in ModelOptions.Models.Where(m => m != tabBefore).ToList())
+                {
+                    ModelOptions.Tab = m;
+                    for (int f = 0; f < 5; f++)
+                        yield return null;
+                    ScreenCapture.CaptureScreenshot(Path.Combine(ctx.ResultsDir, $"model_options_{m.ToString().ToLowerInvariant()}.png"));
+                    for (int f = 0; f < 5; f++)
+                        yield return null;
+                }
+
+                ModelOptions.Tab = tabBefore;
+                for (int f = 0; f < 3; f++)
+                    yield return null;
+
+                ctx.Step("An illustrated option's link: its picture and text in a window beside the options, closed by its Close button");
+                List<ModelOption> listed = ListedOptions();
+                ModelOption pictured = listed.FirstOrDefault(o => o.HasIllustration);
+                Assert.NotNull(pictured, "an illustrated option drawn on the first tab");
+                yield return Imgui.ClickNth(ModelOptions.IllustrateLink, listed.IndexOf(pictured), ModelWindow);
+                yield return Imgui.WaitWindow(pictured.Heading);
+                yield return Imgui.WaitVisible(pictured.Attribute.WhenOn, pictured.Heading, 5);
+                Assert.True(ModelOptions.Illustrated == pictured, $"{pictured.Name}'s illustration shown by its link");
+                Assert.True(ModelOptions.Illustration != null && ModelOptions.Illustration.width > 100,
+                            $"{pictured.Name}'s picture read ({ModelOptions.Illustration?.width} px wide)");
+                for (int f = 0; f < 5; f++)
+                    yield return null;
+                ScreenCapture.CaptureScreenshot(Path.Combine(ctx.ResultsDir, "model_options_illustration.png"));
+                for (int f = 0; f < 5; f++)
+                    yield return null;
+                yield return Imgui.Click("Close", pictured.Heading, exact: true);
+                yield return Imgui.WaitWindowClosed(pictured.Heading);
+                Assert.True(ModelOptions.Illustrated == null && ModelOptions.Illustration == null, "the illustration closed and its picture let go");
                 yield return Imgui.Toggle("Whole-wing aspect ratio", !whole, ModelWindow);
                 Assert.Equal(!whole, FARDebugValues.wholeWingAspectRatio, "the whole-wing aspect ratio option after its toggle");
                 Assert.True(modelChanges >= 1, $"the change was announced (FARDebugValues.ModelChanged fired {modelChanges} times)");
-                yield return Imgui.WaitVisible(!whole ? "takes the aspect ratio of the whole wing" : "keeps its own aspect ratio",
-                                               ModelWindow, 5);
+                ModelOptionAttribute wholeText = ModelOptions.Get(nameof(FARDebugValues.wholeWingAspectRatio)).Attribute;
+                yield return Wait.Frames(3);
+                Assert.False(Imgui.IsVisible(wholeText.WhenOn, ModelWindow) || Imgui.IsVisible(wholeText.WhenOff, ModelWindow),
+                             "the option's text in its illustration window, not the list");
                 int changesBefore = modelChanges;
                 yield return Imgui.Toggle("Whole-wing aspect ratio", whole, ModelWindow);
                 Assert.Equal(whole, FARDebugValues.wholeWingAspectRatio, "the whole-wing aspect ratio option toggled back");
                 Assert.True(modelChanges > changesBefore, "toggling it back was announced too");
+
+                ctx.Step("The Recommended group off and on again, one of its options set off on its own");
+                yield return Imgui.Toggle("Body crossflow by shape", false, ModelWindow);
+                ModelOptionGroup recommended = ModelOptions.GetGroup(typeof(RecommendedOptions));
+                List<ModelOption> group = recommended.Options;
+                bool[] set = group.Select(o => o.Chosen).ToArray();
+                changesBefore = modelChanges;
+                yield return Imgui.Toggle("Recommended", false, ModelWindow, exact: true);
+                Assert.False(recommended.On, "the group off by its own toggle");
+                Assert.True(modelChanges > changesBefore, "the group's switch was announced");
+                for (int i = 0; i < group.Count; i++)
+                {
+                    Assert.False(group[i].Value, $"{group[i].Name} off with its group");
+                    Assert.Equal(set[i], group[i].Chosen, $"{group[i].Name}'s own setting kept while the group is off");
+                }
+
+                yield return Imgui.WaitVisible("All off: the old model throughout", ModelWindow, 5);
+                ScreenCapture.CaptureScreenshot(Path.Combine(ctx.ResultsDir, "model_options_group_off.png"));
+                for (int f = 0; f < 5; f++)
+                    yield return null;
+                yield return Imgui.Toggle("Recommended", true, ModelWindow, exact: true);
+                Assert.True(recommended.On, "the group on again");
+                for (int i = 0; i < group.Count; i++)
+                    Assert.Equal(set[i], group[i].Value, $"{group[i].Name} back as it was set");
+                Assert.False(FARDebugValues.newtonianBodyCrossflow, "the option set off on its own still off");
+                yield return Imgui.Toggle("Body crossflow by shape", newton, ModelWindow);
+                Assert.Equal(newton, FARDebugValues.newtonianBodyCrossflow, "body crossflow by shape toggled back");
                 yield return Imgui.Click("Close", ModelWindow, exact: true);
                 yield return Imgui.WaitWindowClosed(ModelWindow);
                 Assert.False(ModelOptionsOpen, "the model options window closed by its Close button");
@@ -134,8 +223,63 @@ namespace FerramAerospaceResearch.KspTests
         }
 
         /// <summary>
-        /// Every model option (ModelOptionAttribute, wherever declared) is in the model options window under its group's
-        /// title and note, its toggle switching it and announcing the change; the save has each under its member's name; a save with each flipped
+        /// A save without the Recommended group's switch (a new one, or one from 0.17.0.0) has the group's options at
+        /// FARConfig's recommendedOptions (off as shipped; the tests' mods/FARTestRecommended patch turns it on, as a mod
+        /// would), but whole-wing aspect ratio, on since 0.17.0.0, on either way; the group itself on. A save with the
+        /// switch has each option's own setting, or its own default (its initial value) where it lacks one.
+        /// </summary>
+        [UITest(Kind = "Check", StartsAt = StartState.SpaceCenter, TimeoutSec = 120)]
+        public static IEnumerator Settings_RecommendedDefaultIsFarConfigs(TestContext ctx)
+        {
+            ModelOptionGroup g = ModelOptions.GetGroup(typeof(RecommendedOptions));
+            ModelOption whole = ModelOptions.Get(nameof(FARDebugValues.wholeWingAspectRatio));
+            List<ModelOption> rest = g.Options.Where(o => o != whole).ToList();
+            bool patched = FARSettings.RecommendedOptions;
+            ConfigNode options = Far.ModelOptionsNow();
+            try
+            {
+                Assert.True(patched, "FARConfig's recommendedOptions on: the tests' ModuleManager patch applied");
+                Assert.Equal(typeof(RecommendedOptions), whole.Group, "whole-wing aspect ratio in the Recommended group");
+                Assert.True(rest.Count > 0 && rest.All(o => o.Default), "the group's other options on by their own default");
+
+                ModelOptions.Load(new ConfigNode("SCENARIO"));
+                Assert.True(g.On, "the group on from a save without its switch");
+                foreach (ModelOption o in g.Options)
+                    Assert.True(o.Value, $"{o.Name} on from a save without the group's switch, FARConfig's on");
+
+                FARSettings.RecommendedOptions = false;
+                ModelOptions.Load(new ConfigNode("SCENARIO"));
+                Assert.True(g.On, "the group on from a save without its switch, FARConfig's off (as shipped)");
+                Assert.True(whole.Value, "whole-wing aspect ratio on (since 0.17.0.0)");
+                foreach (ModelOption o in rest)
+                    Assert.False(o.Value, $"{o.Name} off from a save without the group's switch, FARConfig's off");
+
+                // a 0.17.0.0 save that turned whole-wing aspect ratio off keeps it off
+                var old = new ConfigNode("SCENARIO");
+                old.AddValue(whole.Name, false);
+                ModelOptions.Load(old);
+                Assert.False(whole.Value, "whole-wing aspect ratio as a save without the group's switch set it");
+
+                // a save with the switch: its options' own defaults where it lacks them
+                var withSwitch = new ConfigNode("SCENARIO");
+                withSwitch.AddValue(g.SaveKey, true);
+                ModelOptions.Load(withSwitch);
+                foreach (ModelOption o in g.Options)
+                    Assert.True(o.Value, $"{o.Name} at its own default in a save with the group's switch");
+            }
+            finally
+            {
+                FARSettings.RecommendedOptions = patched;
+                ModelOptions.Restore(options);
+            }
+
+            yield break;
+        }
+
+        /// <summary>
+        /// Every model option (ModelOptionAttribute, wherever declared) is in the model options window on its model's tab
+        /// (the other tabs' options not drawn) under its group's title and note, a collapsed group folded to its title
+        /// and option count until its + button opens it; its toggle switching it and announcing the change; the save has each under its member's name; a save with each flipped
         /// loads them flipped, and one without them loads their defaults (their initial values unless they name one).
         /// A switched group's toggle turns its options off and back to their own settings, kept meanwhile and saved
         /// with the switch.
@@ -149,8 +293,9 @@ namespace FerramAerospaceResearch.KspTests
                                                                        : $"{o.Name}={o.Value} (default {o.Default}, group {o.Group?.Name ?? "none"})")));
             Assert.NotNull(ModelOptions.Get(nameof(FARDebugValues.wholeWingAspectRatio)), "the whole-wing aspect ratio found as a model option");
             var start = new ConfigNode("START");
-            ModelOptions.Save(start);
             bool modelWindowAtStart = ModelOptionsOpen;
+            FarModel tabAtStart = ModelOptions.Tab;
+            Dictionary<ModelOptionGroup, bool> openAtStart = ModelOptions.Groups.ToDictionary(g => g, g => g.Open);
             int modelChanges = 0;
             Action onModelChanged = () => modelChanges++;
             FARDebugValues.ModelChanged += onModelChanged;
@@ -178,14 +323,76 @@ namespace FerramAerospaceResearch.KspTests
                 Assert.True(win.height <= Math.Min(content, Screen.height * 0.7f) + 120,
                             $"the window fits its options ({win.height:F0} px for {content:F0} px of options, screen {Screen.height})");
 
+                ctx.Step("Each illustration is an option's and reads");
+                string pictures = Path.Combine(Path.Combine(PathUtil.RootDir, "PluginData"), "Illustrations");
+                string[] files = Directory.Exists(pictures) ? Directory.GetFiles(pictures, "*.png") : new string[0];
+                ctx.Record("illustrations", string.Join(", ", options.Where(o => o.HasIllustration).Select(o => o.Name)));
+                foreach (string f in files)
+                    Assert.True(options.Any(o => o.HasIllustration && o.IllustrationPath == f),
+                                $"{Path.GetFileName(f)} is a model option's illustration (named by its member)");
+                foreach (ModelOption o in options.Where(o => o.HasIllustration))
+                {
+                    Assert.True(ModelOptions.Illustrate(o) && ModelOptions.Illustration != null, $"{o.Name}'s illustration read");
+                    ModelOptions.CloseIllustration();
+                }
+
+                ctx.Step("A tab per model; a collapsed group folded to its title and count, the other tabs' options not drawn");
+                Assert.True(options.All(o => ModelOptions.Models.Contains(o.Model)) && ModelOptions.Models.Contains(FarModel.Aero),
+                            $"a tab for each model ({string.Join(", ", ModelOptions.Models.Select(ModelOptions.Title))})");
+                foreach (ModelOptionGroup g in ModelOptions.Groups)
+                    g.Open = !g.Info.Collapsed;
+                ModelOptions.Tab = FarModel.Aero;
+                ctx.Record("tabs", string.Join("; ", ModelOptions.Models.Select(m => ModelOptions.Title(m) + ": " +
+                    string.Join(", ", ModelOptions.Groups.Where(g => g.Options.Any(o => o.Model == m))
+                                                 .Select(g => g.Info.Title + (g.Info.Collapsed ? " (collapsed)" : ""))))));
                 foreach (ModelOption o in options)
                 {
+                    bool onTab = o.Model == FarModel.Aero && (o.GroupState == null || o.GroupState.Open);
+                    yield return Wait.Until(() => DrawnInList(o) == onTab, 5,
+                                            $"{o.Name} {(onTab ? "drawn" : "not drawn")} on the aerodynamics tab ({o.Model}, group {o.GroupInfo?.Title ?? "none"})",
+                                            shot: false);
+                }
+
+                foreach (ModelOptionGroup g in ModelOptions.Groups.Where(g => !g.Open))
+                {
+                    int count = g.Options.Count(o => o.Model == ModelOptions.Tab);
+                    if (count > 0)
+                        yield return Imgui.WaitVisible($"({count} options)", ModelWindow, 5);
+                }
+
+                foreach (ModelOption o in options)
+                {
+                    // its tab clicked, its group's + (the tab's first folded group's) until it is open
+                    if (ModelOptions.Tab != o.Model)
+                    {
+                        yield return Imgui.Select(ModelOptions.Title(o.Model), ModelWindow);
+                        yield return Wait.Until(() => ModelOptions.Tab == o.Model, 5, $"the {ModelOptions.Title(o.Model)} tab shown by its click", shot: false);
+                    }
+
+                    for (int k = 0; o.GroupState != null && !o.GroupState.Open && k <= ModelOptions.Groups.Count; k++)
+                    {
+                        yield return Imgui.ClickNth("+", 0, ModelWindow);
+                        yield return Wait.Frames(2);
+                    }
+
+                    Assert.True(o.GroupState == null || o.GroupState.Open, $"{o.Name}'s group opened by its + button");
                     if (o.GroupInfo != null)
                     {
                         yield return Imgui.WaitVisible(o.GroupInfo.Title, ModelWindow, 5);
                         if (!string.IsNullOrEmpty(o.GroupInfo.Note))
                             yield return Imgui.WaitVisible(o.GroupInfo.Note, ModelWindow, 5);
                     }
+
+                    // its illustration window by its link: its text there (its picture when it has one), closed by its
+                    // Close button
+                    yield return Imgui.ClickNth(ModelOptions.IllustrateLink, ListedOptions().IndexOf(o), ModelWindow);
+                    yield return Imgui.WaitWindow(o.Heading);
+                    Assert.True(ModelOptions.Illustrated == o, $"{o.Name}'s illustration window opened by its link");
+                    Assert.Equal(o.HasIllustration, ModelOptions.Illustration != null, $"{o.Name}'s picture shown when it has one");
+                    yield return Imgui.WaitVisible(o.Attribute.WhenOn, o.Heading, 5);
+                    yield return Imgui.WaitVisible(o.Attribute.WhenOff, o.Heading, 5);
+                    yield return Imgui.Click("Close", o.Heading, exact: true);
+                    yield return Imgui.WaitWindowClosed(o.Heading);
 
                     int before = modelChanges;
                     if (o.IsNumber)
@@ -236,12 +443,15 @@ namespace FerramAerospaceResearch.KspTests
                     Assert.Equal(before2[o.Name], o.IsNumber ? (object)o.Number : o.Value, $"{o.Name} loaded flipped");
                 ModelOptions.Load(new ConfigNode("SCENARIO"));
                 foreach (ModelOption o in options)
-                    Assert.Equal(o.IsNumber ? (object)o.DefaultNumber : o.Default, o.IsNumber ? (object)o.Number : o.Value,
-                                 $"{o.Name} at its default from a save without it");
+                    Assert.Equal(o.IsNumber ? (object)o.DefaultNumber : o.DefaultWithoutGroupSwitch,
+                                 o.IsNumber ? (object)o.Number : o.Value,
+                                 $"{o.Name} at its default from a save without it (or its group's switch)");
 
                 foreach (ModelOptionGroup g in ModelOptions.Groups.Where(g => g.Info.Switch))
                 {
                     ctx.Step($"The {g.Info.Title} group switched off and on, in the window and through the save");
+                    ModelOptions.Show(g.Options[0]);
+                    yield return Wait.Frames(2);
                     Assert.True(g.On, $"{g.Info.Title} on from a save without its switch");
                     // its options' own settings, alternating, so both kinds are kept
                     var own = new Dictionary<string, bool>();
@@ -260,7 +470,8 @@ namespace FerramAerospaceResearch.KspTests
                     // an option set on of its own shows the value in use, off
                     ModelOption shownOff = g.Options.FirstOrDefault(o => own[o.Name]);
                     if (shownOff != null)
-                        yield return Imgui.WaitVisible(shownOff.Attribute.WhenOff, ModelWindow, 5);
+                        yield return Wait.Until(() => ToggleDrawn(shownOff.Title) == false, 5,
+                                                $"{shownOff.Name}'s toggle drawn off while its group is off", shot: false);
                     foreach (ModelOption o in g.Options)
                     {
                         Assert.False(o.Value, $"{o.Name} off with its group");
@@ -292,10 +503,35 @@ namespace FerramAerospaceResearch.KspTests
             {
                 FARDebugValues.ModelChanged -= onModelChanged;
                 ModelOptions.Restore(start);
+                ModelOptions.Tab = tabAtStart;
+                foreach (KeyValuePair<ModelOptionGroup, bool> g in openAtStart)
+                    g.Key.Open = g.Value;
                 if (ModelOptionsOpen != modelWindowAtStart)
                     FARDebugAndSettings.ToggleModelOptions();
             }
         }
+
+        // an option's line in the model options window's list: its toggle, or a double's label with its value
+        private static bool DrawnInList(ModelOption o) =>
+            Imgui.VisibleWindows()
+                 .Where(w => w.Title.IndexOf(ModelWindow, StringComparison.OrdinalIgnoreCase) >= 0)
+                 .Any(w => o.IsNumber
+                               ? w.Labels.Contains(string.Format(o.Title, o.Number))
+                               : w.Controls.Any(c => c.Kind == Imgui.Kind.Toggle && c.Label == o.Title));
+
+        // a toggle's state as the model options window last drew it; null: not drawn
+        private static bool? ToggleDrawn(string title) =>
+            Imgui.VisibleWindows()
+                 .Where(w => w.Title.IndexOf(ModelWindow, StringComparison.OrdinalIgnoreCase) >= 0)
+                 .SelectMany(w => w.Controls)
+                 .Where(c => c.Kind == Imgui.Kind.Toggle && c.Label == title)
+                 .Select(c => (bool?)c.Value)
+                 .FirstOrDefault();
+
+        // the options listed in the window as it is drawn (the shown tab's, their groups open), in order: an option's
+        // index is its "(illustrate)" link's
+        private static List<ModelOption> ListedOptions() =>
+            ModelOptions.All.Where(o => o.Model == ModelOptions.Tab && (o.GroupState == null || o.GroupState.Open)).ToList();
 
         // every model option's value, to compare
         private static string ModelOptionsText() =>
@@ -714,10 +950,12 @@ namespace FerramAerospaceResearch.KspTests
         /// the test calls itself): low-res subvoxels (4 bits a plane) give the craft about the shape the high-res ones
         /// (8 bits) do. Then high-res again at the same voxel count, so the chunk pool is not rebuilt: the shape is the
         /// high-res one, not the low-res chunks read at the high-res scale. The setting and count put back give the
-        /// first shape.
+        /// first shape. Then the voxel count for a controllable vessel at a quarter, a half, all and twice the default:
+        /// the static analysis's Cd, Cl and Cm at Mach 0.5, 0.95, 1.2 and 2, 0 and 4 deg, each against twice the
+        /// default's (VoxelCountTests.Tolerance; the flight's side: VoxelCountTests.Flight_VoxelCountKeepsTheAero).
         /// </summary>
-        [UITest(Kind = "Check", StartsAt = StartState.Sph, Craft = Far.Plane, TimeoutSec = 900)]
-        public static IEnumerator Settings_LowResSubvoxelsKeepTheShape(TestContext ctx)
+        [UITest(Kind = "Check", StartsAt = StartState.Sph, Craft = Far.Plane, TimeoutSec = 1200)]
+        public static IEnumerator Settings_VoxelResolutionKeepsTheAero(TestContext ctx)
         {
             yield return Far.WaitForEditorVoxels();
             FARVoxelSettings vs = FARSettingsScenarioModule.VoxelSettings;
@@ -775,6 +1013,32 @@ namespace FerramAerospaceResearch.KspTests
                 yield return Far.Revoxelize("the subvoxel setting put back");
                 if (highRes)
                     AssertNear(high, Shape("restored"), 1e-3, "with the setting put back");
+
+                // the series of voxel counts, finest first, on the setting as it was
+                var rows = new List<(double scale, int voxels, double mach, VoxelCountTests.Coeffs c)>();
+                foreach (double scale in VoxelCountTests.Scales)
+                {
+                    int voxels = (int)Math.Round(count * scale);
+                    ctx.Step($"{scale}x the voxels ({voxels})");
+                    restored = false;
+                    vs.numVoxelsControllableVessel = voxels;
+                    VehicleVoxel.VoxelSetup();
+                    yield return Far.Revoxelize($"{voxels} voxels");
+                    ctx.Record($"sections{scale}", $"{voxels} voxels: section {v.SectionThickness:F4} m, {v.GetCrossSectionAreas().Length} sections");
+                    foreach (double mach in VoxelCountTests.Machs)
+                    {
+                        FARGUI.FAREditorGUI.Simulation.InstantConditionSimOutput a0 = Far.Instant(0, mach), a4 = Far.Instant(VoxelCountTests.Alpha, mach);
+                        var c = new VoxelCountTests.Coeffs { Cd0 = a0.Cd, Cl0 = a0.Cl, Cm0 = a0.Cm, Cd4 = a4.Cd, Cl4 = a4.Cl, Cm4 = a4.Cm };
+                        rows.Add((scale, voxels, mach, c));
+                        ctx.Record($"editor{scale}x{mach}", c.ToString());
+                    }
+                }
+
+                vs.numVoxelsControllableVessel = count;
+                VehicleVoxel.VoxelSetup();
+                restored = true;
+                yield return Far.Revoxelize("the voxel count put back");
+                VoxelCountTests.AssertConverged(ctx, "editor", rows);
             }
             finally
             {

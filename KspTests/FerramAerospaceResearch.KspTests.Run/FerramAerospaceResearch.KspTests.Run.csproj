@@ -43,6 +43,8 @@
         <!-- this repository's FAR build over CKAN's: FarGameData (a property, or the environment), else GameData/ -->
         <KspOverlay Include="$(FarGameData)" Condition="'$(FarGameData)' != ''" />
         <KspOverlay Include="..\..\GameData\FerramAerospaceResearch" Condition="'$(FarGameData)' == ''" />
+        <!-- the Recommended model options on in every run's save, as a mod would turn them on (FARConfig's default off) -->
+        <KspOverlay Include="mods\FARTestRecommended" />
     </ItemGroup>
     <ItemGroup>
         <!-- the crafts the tests fly that KSP and FAR do not ship as they are, put into every run's save -->

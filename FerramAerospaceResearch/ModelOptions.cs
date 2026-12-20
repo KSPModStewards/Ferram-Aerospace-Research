@@ -1,12 +1,20 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using UnityEngine;
 
 namespace FerramAerospaceResearch
 {
+    /// <summary>The models the model options window has a tab for, in the tabs' order</summary>
+    public enum FarModel
+    {
+        Aero,
+        Hydro
+    }
+
     /// <summary>
     ///     A model option: a static bool or double field or property that the model options window shows (a toggle, or
     ///     for a double a slider), the save keeps (under the member's name) and a save without it starts at the member's
@@ -26,10 +34,14 @@ namespace FerramAerospaceResearch
         /// <summary>The toggle's text; for a double the slider's label, a format with its value as {0}</summary>
         public string Title { get; }
 
-        /// <summary>What the model does with the option on (a double: above Min), shown under the toggle</summary>
+        /// <summary>
+        ///     What the model does with the option on (a double: above Min). The window's list shows only the titles: this
+        ///     and WhenOff are in the option's illustration window (its "(illustrate)" link), under its picture,
+        ///     PluginData/Illustrations/{the member's name}.png, when there is one
+        /// </summary>
         public string WhenOn { get; }
 
-        /// <summary>What it does with the option off (a double: at Min), shown under the toggle</summary>
+        /// <summary>What it does with the option off (a double: at Min)</summary>
         public string WhenOff { get; }
 
         /// <summary>A double's range (a save's value is held to it)</summary>
@@ -43,8 +55,8 @@ namespace FerramAerospaceResearch
         /// <summary>The group it is drawn in: a class marked ModelOptionGroup; none: drawn after the groups</summary>
         public Type Group { get; set; }
 
-        /// <summary>Its place in its group, low first (then by name)</summary>
-        public int Order { get; set; }
+        /// <summary>The model whose tab it is drawn in (with its group); aerodynamics by default</summary>
+        public FarModel Model { get; set; }
 
         /// <summary>
         ///     A static method without parameters called after the option is switched in the window, before
@@ -82,6 +94,9 @@ namespace FerramAerospaceResearch
 
         public int Order { get; set; }
 
+        /// <summary>Drawn folded, its title only, until opened in the window</summary>
+        public bool Collapsed { get; set; }
+
         /// <summary>
         ///     The title a toggle for the whole group: off, every option in it off (the old model), each one's own setting
         ///     kept for when the group is on again. Saved under SaveKey, the options' own settings beside it
@@ -93,18 +108,31 @@ namespace FerramAerospaceResearch
 
         /// <summary>With Switch: the save's key for the group's switch; none: the class's name</summary>
         public string SaveKey { get; set; }
+
+        /// <summary>
+        ///     With Switch: a static bool field, property or parameterless method of OptionsDefaultIn, else of the group's
+        ///     class (a setting read at load), giving the default of its options that name none of their own (Default) in a
+        ///     save without the group's switch (one from before the group, or a new one); none: their initial values
+        /// </summary>
+        public string OptionsDefault { get; set; }
+
+        public Type OptionsDefaultIn { get; set; }
     }
 
     /// <summary>
-    ///     The model options checked against flight and wind-tunnel data on real craft: on by default, switched off
-    ///     together by the group's toggle
+    ///     The model options checked against flight and wind-tunnel data on real craft, switched off together by the
+    ///     group's toggle. In a save without the group's switch its options are off (FARConfig's recommendedOptions,
+    ///     FARSettings.RecommendedOptions, which a ModuleManager patch can turn on), but for those that name their own
+    ///     default (whole-wing aspect ratio, on since 0.17.0.0)
     /// </summary>
     [ModelOptionGroup("Recommended",
-                      Note = "Checked against flight and wind-tunnel data on real craft; on by default.",
+                      Note = "Checked against flight and wind-tunnel data on real craft.",
                       NoteOff = "All off: the old model throughout. Each option's own setting is kept for when the " +
                                 "group is turned on again.",
                       Switch = true,
-                      SaveKey = "recommendedOptions")]
+                      SaveKey = "recommendedOptions",
+                      OptionsDefaultIn = typeof(Settings.FARSettings),
+                      OptionsDefault = nameof(Settings.FARSettings.RecommendedOptions))]
     public sealed class RecommendedOptions
     {
     }
@@ -112,10 +140,16 @@ namespace FerramAerospaceResearch
     /// <summary>A group of model options (ModelOptionGroupAttribute), its options and, with Switch, whether it is on</summary>
     public sealed class ModelOptionGroup
     {
+        private readonly Func<object> optionsDefault;
+
         internal ModelOptionGroup(Type type, ModelOptionGroupAttribute info)
         {
             Type = type;
             Info = info;
+            Open = !info.Collapsed;
+            if (info.Switch && !string.IsNullOrEmpty(info.OptionsDefault))
+                optionsDefault = ModelOption.ValueGetter(info.OptionsDefaultIn ?? type, info.OptionsDefault, typeof(bool),
+                                                         "group " + type.Name);
         }
 
         public Type Type { get; }
@@ -124,8 +158,20 @@ namespace FerramAerospaceResearch
 
         public string SaveKey => string.IsNullOrEmpty(Info.SaveKey) ? Type.Name : Info.SaveKey;
 
+        /// <summary>Unfolded in the window: its note and options drawn (kept for the session, not saved)</summary>
+        public bool Open { get; set; }
+
         /// <summary>The group on (always, unless it has Switch)</summary>
         public bool On { get; private set; } = true;
+
+        /// <summary>
+        ///     The default of its options that name none of their own in a save without its switch (OptionsDefault's);
+        ///     null: none, their initial values
+        /// </summary>
+        public bool? OptionsDefault
+        {
+            get { return optionsDefault == null ? (bool?)null : (bool)optionsDefault(); }
+        }
 
         /// <summary>Switched as from the window: every changed option's Changed method, then FARDebugValues.ModelChanged</summary>
         public void Switch(bool on)
@@ -188,10 +234,12 @@ namespace FerramAerospaceResearch
                     break;
             }
 
+            HasIllustration = File.Exists(IllustrationPath);
             object initial = get();
             defaultValue = string.IsNullOrEmpty(a.Default)
                                ? () => initial
-                               : ValueGetter(a.DefaultIn ?? type, a.Default, IsNumber ? typeof(double) : typeof(bool), member);
+                               : ValueGetter(a.DefaultIn ?? type, a.Default, IsNumber ? typeof(double) : typeof(bool),
+                                             "model option " + member.Name);
 
             if (!string.IsNullOrEmpty(a.Changed))
             {
@@ -219,6 +267,20 @@ namespace FerramAerospaceResearch
         /// <summary>Its group; null: none</summary>
         public ModelOptionGroup GroupState { get; }
 
+        /// <summary>The model whose tab it is in</summary>
+        public FarModel Model => Attribute.Model;
+
+        /// <summary>Its illustration's file: PluginData/Illustrations/{its name}.png, read when first shown</summary>
+        public string IllustrationPath => Path.Combine(Path.Combine(Path.Combine(PathUtil.RootDir, "PluginData"),
+                                                                    "Illustrations"),
+                                                       Name + ".png");
+
+        /// <summary>The file there (found once): its picture at the top of its illustration window</summary>
+        public bool HasIllustration { get; }
+
+        /// <summary>Its title without a double's value: the illustration window's title</summary>
+        public string Heading => IsNumber ? Title.Split('{')[0].TrimEnd(' ', ':') : Title;
+
         /// <summary>Its group's title, note and order; null: none</summary>
         public ModelOptionGroupAttribute GroupInfo => GroupState?.Info;
 
@@ -237,9 +299,23 @@ namespace FerramAerospaceResearch
             get { return GroupState == null || GroupState.On ? (bool)get() : kept; }
         }
 
+        /// <summary>Its default in a save with its group's switch (or without a group): the initial value, or Default's</summary>
         public bool Default
         {
             get { return (bool)defaultValue(); }
+        }
+
+        /// <summary>
+        ///     Its default in a save without its group's switch: its group's OptionsDefault, if the group has one and the
+        ///     option names no Default of its own; else Default
+        /// </summary>
+        public bool DefaultWithoutGroupSwitch
+        {
+            get
+            {
+                bool? group = GroupState?.OptionsDefault;
+                return group.HasValue && string.IsNullOrEmpty(Attribute.Default) ? group.Value : Default;
+            }
         }
 
         /// <summary>A double option's value</summary>
@@ -322,7 +398,7 @@ namespace FerramAerospaceResearch
             changed.Invoke(null, null);
         }
 
-        private static Func<object> ValueGetter(Type type, string name, Type valueType, MemberInfo option)
+        internal static Func<object> ValueGetter(Type type, string name, Type valueType, string owner)
         {
             const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             FieldInfo f = type.GetField(name, flags);
@@ -334,7 +410,7 @@ namespace FerramAerospaceResearch
             MethodInfo m = type.GetMethod(name, flags, null, Type.EmptyTypes, null);
             if (m != null && m.ReturnType == valueType)
                 return () => m.Invoke(null, null);
-            throw new ArgumentException($"Model option {option.Name}: no static {valueType.Name} {type.Name}.{name}");
+            throw new ArgumentException($"{owner}: no static {valueType.Name} {type.Name}.{name}");
         }
     }
 
@@ -346,8 +422,101 @@ namespace FerramAerospaceResearch
     {
         private static List<ModelOption> all;
         private static List<ModelOptionGroup> groups;
+        private static List<FarModel> models;
 
-        /// <summary>The options in the window's order: by group, then ungrouped, each by Order then name</summary>
+        // the window's runs of options: one model's options of one group (or ungrouped), in the window's order
+        private static List<Section> sections;
+
+        private static FarModel tab;
+
+        // a tab, fold or illustration link clicked, applied at the next layout (IMGUI's layout and repaint passes must
+        // draw the same)
+        private static FarModel? pendingTab;
+        private static ModelOptionGroup pendingFold;
+        private static ModelOption pendingIllustration;
+
+        /// <summary>The link after each option's title: its illustration window</summary>
+        public const string IllustrateLink = "(illustrate)";
+
+        /// <summary>The option whose illustration window is open (beside the options'); null: none</summary>
+        public static ModelOption Illustrated { get; private set; }
+
+        /// <summary>Its picture, read from its file when it was opened; null: it has none</summary>
+        public static Texture2D Illustration { get; private set; }
+
+        /// <summary>
+        ///     An option's illustration window opened (another's closed): its picture, if it has one, and its text; false:
+        ///     its picture could not be read (the window opened with its text alone)
+        /// </summary>
+        public static bool Illustrate(ModelOption o)
+        {
+            CloseIllustration();
+            if (o == null)
+                return false;
+            Illustrated = o;
+            if (!o.HasIllustration)
+                return true;
+            try
+            {
+                var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                if (!texture.LoadImage(File.ReadAllBytes(o.IllustrationPath)))
+                {
+                    UnityEngine.Object.Destroy(texture);
+                    throw new IOException("not an image");
+                }
+
+                texture.wrapMode = TextureWrapMode.Clamp;
+                Illustration = texture;
+                return true;
+            }
+            catch (Exception e)
+            {
+                FARLogger.Error($"Model option {o.Name}: its illustration {o.IllustrationPath} could not be read: {e.Message}");
+                return false;
+            }
+        }
+
+        public static void CloseIllustration()
+        {
+            if (Illustration != null)
+                UnityEngine.Object.Destroy(Illustration);
+            Illustration = null;
+            Illustrated = null;
+        }
+
+        /// <summary>A tab's title</summary>
+        public static string Title(FarModel model)
+        {
+            return model == FarModel.Hydro ? "Hydrodynamics" : "Aerodynamics";
+        }
+
+        /// <summary>The models that have options, in the tabs' order (the tabs drawn when there are two or more)</summary>
+        public static IReadOnlyList<FarModel> Models
+        {
+            get
+            {
+                if (all == null)
+                    Find();
+                return models;
+            }
+        }
+
+        /// <summary>The tab shown: a model that has options</summary>
+        public static FarModel Tab
+        {
+            get { return Models.Contains(tab) || Models.Count == 0 ? tab : Models[0]; }
+            set { tab = value; }
+        }
+
+        /// <summary>The option in view: its tab shown and its group open</summary>
+        public static void Show(ModelOption o)
+        {
+            Tab = o.Model;
+            if (o.GroupState != null)
+                o.GroupState.Open = true;
+        }
+
+        /// <summary>The options in the window's order: by group, then ungrouped, each by title then name</summary>
         public static IReadOnlyList<ModelOption> All
         {
             get
@@ -388,7 +557,10 @@ namespace FerramAerospaceResearch
                 if (o.IsNumber)
                     o.LoadNumber(ReadDouble(node, o.Name, o.DefaultNumber));
                 else
-                    o.Load(ReadBool(node, o.Name, o.Default));
+                    o.Load(ReadBool(node, o.Name,
+                                    o.GroupState != null && o.GroupState.Info.Switch && !node.HasValue(o.GroupState.SaveKey)
+                                        ? o.DefaultWithoutGroupSwitch
+                                        : o.Default));
             foreach (ModelOptionGroup g in Groups)
                 if (g.Info.Switch)
                     g.Load(ReadBool(node, g.SaveKey, true));
@@ -438,60 +610,132 @@ namespace FerramAerospaceResearch
             return false;
         }
 
-        /// <summary>The window's toggles, group by group</summary>
-        public static void Draw()
+        /// <summary>
+        ///     The tabs, one a model with options, when there are two or more; a tab or fold clicked before applied here at
+        ///     layout. True: the tab shown changed
+        /// </summary>
+        public static bool DrawTabs()
         {
-            bool open = false;
-            bool guiEnabled = GUI.enabled;
-            ModelOptionGroup group = null;
-            foreach (ModelOption o in All)
+            bool changed = false;
+            if (Event.current.type == EventType.Layout)
             {
-                if (!open || o.GroupState != group)
+                if (pendingTab is FarModel picked)
                 {
-                    if (open)
-                        EndGroup(guiEnabled);
-                    open = true;
-                    group = o.GroupState;
-                    BeginGroup(group, guiEnabled);
+                    changed = picked != Tab;
+                    Tab = picked;
+                    pendingTab = null;
                 }
 
-                if (o.IsNumber)
+                if (pendingFold != null)
                 {
-                    ModelOptionAttribute a = o.Attribute;
-                    GUILayout.Label(string.Format(o.Title, o.Number));
-                    // the slider works in floats: only a value it moved to is set (the double it was given does not come
-                    // back from it exactly, and would otherwise be set to its float on every draw)
-                    float shown = (float)o.Number;
-                    float moved = GUILayout.HorizontalSlider(shown, (float)a.Min, (float)a.Max);
-                    if (moved != shown)
-                    {
-                        double x = moved;
-                        if (a.Step > 0)
-                            x = a.Min + Math.Round((x - a.Min) / a.Step) * a.Step;
-                        o.SetNumber(x);
-                    }
-
-                    GUILayout.Label(o.Number > a.Min ? a.WhenOn : a.WhenOff);
-                    continue;
+                    pendingFold.Open = !pendingFold.Open;
+                    pendingFold = null;
                 }
 
-                // the value the model uses: while a switched group is off, off (each one's own setting is kept, not shown)
-                bool v = GUILayout.Toggle(o.Value, o.Title);
-                GUILayout.Label(v ? o.Attribute.WhenOn : o.Attribute.WhenOff);
-                if (v != o.Value)
-                    o.Switch(v);
+                if (pendingIllustration != null)
+                {
+                    if (pendingIllustration == Illustrated)
+                        CloseIllustration();
+                    else
+                        Illustrate(pendingIllustration);
+                    pendingIllustration = null;
+                }
             }
 
-            if (open)
-                EndGroup(guiEnabled);
+            if (Models.Count < 2)
+                return changed;
+            int at = Math.Max(0, models.IndexOf(Tab));
+            int clicked = GUILayout.SelectionGrid(at, models.Select(Title).ToArray(), models.Count);
+            if (clicked != at)
+                pendingTab = models[clicked];
+            return changed;
         }
 
-        private static void BeginGroup(ModelOptionGroup group, bool guiEnabled)
+        /// <summary>The shown tab's toggles, group by group, a folded group's title only</summary>
+        public static void Draw()
+        {
+            bool guiEnabled = GUI.enabled;
+            FarModel shown = Tab;
+            foreach (Section s in sections)
+            {
+                if (s.Model != shown)
+                    continue;
+                bool open = BeginGroup(s, guiEnabled);
+                if (open)
+                    foreach (ModelOption o in s.Options)
+                        DrawOption(o);
+                EndGroup(guiEnabled);
+            }
+        }
+
+        private static void DrawOption(ModelOption o)
+        {
+            // one line each: its title (a toggle, or a double's label) and its illustration link; its text is in that window
+            GUILayout.BeginHorizontal();
+            bool v = !o.IsNumber && GUILayout.Toggle(o.Value, o.Title, GUILayout.Width(ToggleWidth(o.Title)));
+            if (o.IsNumber)
+                GUILayout.Label(string.Format(o.Title, o.Number), GUILayout.ExpandWidth(false));
+            DrawLink(o);
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+
+            if (o.IsNumber)
+            {
+                ModelOptionAttribute a = o.Attribute;
+                // the slider works in floats: only a value it moved to is set (the double it was given does not come
+                // back from it exactly, and would otherwise be set to its float on every draw)
+                float shown = (float)o.Number;
+                float moved = GUILayout.HorizontalSlider(shown, (float)a.Min, (float)a.Max);
+                if (moved != shown)
+                {
+                    double x = moved;
+                    if (a.Step > 0)
+                        x = a.Min + Math.Round((x - a.Min) / a.Step) * a.Step;
+                    o.SetNumber(x);
+                }
+
+                return;
+            }
+
+            // the toggle shows the value the model uses: while a switched group is off, off (each one's own setting is
+            // kept, not shown)
+            if (v != o.Value)
+                o.Switch(v);
+        }
+
+        // a toggle's width for its text: KSP's toggle style sizes itself by its box alone, its text drawn past it (over
+        // whatever follows on the line)
+        private static float ToggleWidth(string text)
+        {
+            var content = new GUIContent(text);
+            return Math.Max(GUI.skin.toggle.CalcSize(content).x, GUI.skin.label.CalcSize(content).x + ToggleBoxWidth);
+        }
+
+        // the toggle's box and the gap before its text
+        private const float ToggleBoxWidth = 38;
+
+        // the link to an option's illustration window (clicked again: closed), live while its group is off too
+        private static void DrawLink(ModelOption o)
+        {
+            bool enabled = GUI.enabled;
+            GUI.enabled = true;
+            if (GUILayout.Button(IllustrateLink, LinkStyle))
+                pendingIllustration = o;
+            GUI.enabled = enabled;
+        }
+
+        // the group's box and title row (its fold button, its switch or title); true: open, its note drawn, its options
+        // to draw
+        private static bool BeginGroup(Section s, bool guiEnabled)
         {
             GUILayout.BeginVertical(GUI.skin.box);
+            ModelOptionGroup group = s.Group;
             if (group == null)
-                return;
+                return true;
             ModelOptionGroupAttribute info = group.Info;
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(group.Open ? "-" : "+", GUILayout.Width(24)))
+                pendingFold = group;
             if (info.Switch)
             {
                 bool on = GUILayout.Toggle(group.On, info.Title, GroupToggleStyle);
@@ -503,11 +747,19 @@ namespace FerramAerospaceResearch
                 GUILayout.Label(info.Title, GroupTitleStyle);
             }
 
+            if (!group.Open)
+                GUILayout.Label(s.Options.Count == 1 ? "(1 option)" : $"({s.Options.Count} options)");
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+            if (!group.Open)
+                return false;
+
             // a label whenever the group has a note in either state, so a switch flipped mid-frame keeps the controls'
             // count (IMGUI's layout and repaint passes must draw the same)
             if (!string.IsNullOrEmpty(info.Note) || info.Switch && !string.IsNullOrEmpty(info.NoteOff))
                 GUILayout.Label((group.On || string.IsNullOrEmpty(info.NoteOff) ? info.Note : info.NoteOff) ?? "");
             GUI.enabled = guiEnabled && group.On;
+            return true;
         }
 
         private static void EndGroup(bool guiEnabled)
@@ -536,6 +788,22 @@ namespace FerramAerospaceResearch
         private static GUIStyle GroupTitleStyle
         {
             get { return groupTitleStyle ??= new GUIStyle(GUI.skin.label) {fontStyle = FontStyle.Bold}; }
+        }
+
+        private static GUIStyle linkStyle;
+
+        private static GUIStyle LinkStyle
+        {
+            get
+            {
+                if (linkStyle != null)
+                    return linkStyle;
+                linkStyle = new GUIStyle(GUI.skin.label) {fontStyle = FontStyle.Italic, stretchWidth = false, wordWrap = false};
+                linkStyle.normal.textColor = new Color(0.44f, 0.72f, 1f);
+                linkStyle.hover.textColor = Color.white;
+                linkStyle.active.textColor = Color.white;
+                return linkStyle;
+            }
         }
 
         private static GUIStyle GroupToggleStyle
@@ -586,7 +854,7 @@ namespace FerramAerospaceResearch
             List<ModelOption> ordered = found.OrderBy(o => o.Group == null)
                                              .ThenBy(o => o.GroupInfo?.Order ?? 0)
                                              .ThenBy(o => o.Group?.FullName ?? "", StringComparer.Ordinal)
-                                             .ThenBy(o => o.Attribute.Order)
+                                             .ThenBy(o => o.Attribute.Title, StringComparer.OrdinalIgnoreCase)
                                              .ThenBy(o => o.Name, StringComparer.Ordinal)
                                              .ToList();
             List<ModelOptionGroup> used = ordered.Select(o => o.GroupState).Where(g => g != null).Distinct().ToList();
@@ -599,6 +867,30 @@ namespace FerramAerospaceResearch
 
             groups = used;
             all = ordered;
+            models = ordered.Select(o => o.Model).Distinct().OrderBy(m => m).ToList();
+            // the runs in each tab: the groups in their order, then the ungrouped
+            sections = new List<Section>();
+            foreach (FarModel model in models)
+            foreach (ModelOption o in ordered.Where(o => o.Model == model))
+            {
+                Section last = sections.Count > 0 ? sections[sections.Count - 1] : null;
+                if (last == null || last.Model != model || last.Group != o.GroupState)
+                    sections.Add(last = new Section(model, o.GroupState));
+                last.Options.Add(o);
+            }
+        }
+
+        private sealed class Section
+        {
+            public Section(FarModel model, ModelOptionGroup group)
+            {
+                Model = model;
+                Group = group;
+            }
+
+            public FarModel Model { get; }
+            public ModelOptionGroup Group { get; }
+            public List<ModelOption> Options { get; } = new List<ModelOption>();
         }
 
         private static ModelOption Make(Type t, MemberInfo m, ModelOptionAttribute a, Dictionary<Type, ModelOptionGroup> byType)

@@ -263,6 +263,48 @@ namespace FerramAerospaceResearch.FARAeroComponents
             CoLMarker.lift = 1;
         }
 
+        /// <summary>
+        ///     A part with a stock lifting surface and no voxels of its own shielded from the airstream (stock then gives
+        ///     it no lift or drag) when it lies inside the craft's voxels (VehicleAerodynamics,
+        ///     FARDebugValues.buriedStockSurfaces); nothing else sets such a part's flag
+        /// </summary>
+        public bool StockSurfaceBuried { get; private set; }
+
+        /// <summary>The voxel test's answer for such a part: inside the craft's filled voxels (false with the option off)</summary>
+        public bool StockSurfaceInside { get; private set; }
+
+        /// <summary>
+        ///     Such a part on a turning rotor some of whose blades the voxel test leaves outside: the rotor's blades all sweep
+        ///     the same disc, so none of them is shielded (StockRotors, each physics step)
+        /// </summary>
+        public bool StockRotorExposed { get; private set; }
+
+        public void SetStockSurfaceInside(bool inside)
+        {
+            StockSurfaceInside = inside;
+            SetStockSurfaceBuried(inside && !StockRotorExposed);
+        }
+
+        public void SetStockRotorExposed(bool exposed)
+        {
+            if (StockRotorExposed == exposed)
+                return;
+            StockRotorExposed = exposed;
+            SetStockSurfaceBuried(StockSurfaceInside && !exposed);
+        }
+
+        private void SetStockSurfaceBuried(bool value)
+        {
+            if (StockSurfaceBuried == value)
+                return;
+            StockSurfaceBuried = value;
+            part.ShieldedFromAirstream = value;
+            if (value)
+                part.AddShield(shield);
+            else
+                part.RemoveShield(shield);
+        }
+
         public void SetShielded(bool value)
         {
             part.ShieldedFromAirstream = value;
@@ -299,6 +341,25 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 LegacyWingModel.ForceOnVesselPartsChange();
         }
 
+
+        /// <summary>
+        ///     The exposed faces of the voxels this wing panel shares with other parts that own them (a hinge on it), in the
+        ///     part's frame: counted for its shielding (FARWingAerodynamicModel, FARDebugValues.wingSharedVoxels) only
+        /// </summary>
+        public ProjectedArea WingClaimedAreas { get; private set; }
+
+        public void SetWingClaimedArea(ProjectedArea areas, Matrix4x4 vesselToWorldMatrix)
+        {
+            var transformed = new ProjectedArea();
+            if (!part)
+                return;
+            Matrix4x4 transformMatrix = part.partTransform.worldToLocalMatrix * vesselToWorldMatrix;
+            for (int i = 0; i < 6; i++)
+                IncrementAreas(ref transformed, (float)areas[i] * ProjectedArea.FaceDirections[i], transformMatrix);
+            transformed.totalArea = transformed.iN + transformed.iP + transformed.jN + transformed.jP + transformed.kN +
+                                    transformed.kP;
+            WingClaimedAreas = transformed;
+        }
 
         public void SetProjectedArea(ProjectedArea areas, Matrix4x4 vesselToWorldMatrix)
         {
