@@ -7,7 +7,11 @@ namespace FerramAerospaceResearch
     {
         private readonly Vector3d[] controlPoints;
         private readonly CubicSection[] sections;
-        private readonly int centerIndex;
+        private int centerIndex;
+
+        //the sections in use: one fewer than the array's with a point skipped (SkipPoint), the search tree laid out for them
+        private int sectionCount;
+        private int skipped = -1;
 
         public FARFloatCurve(int numControlPoints)
         {
@@ -15,9 +19,14 @@ namespace FerramAerospaceResearch
 
             sections = new CubicSection[numControlPoints - 1];
 
-            centerIndex = (sections.Length - 1) / 2;
+            LayOut(sections.Length);
+        }
 
-            SetNextPrevIndices(sections.Length - 1, 0, centerIndex);
+        private void LayOut(int count)
+        {
+            sectionCount = count;
+            centerIndex = (count - 1) / 2;
+            SetNextPrevIndices(count - 1, 0, centerIndex);
         }
 
         private void SetNextPrevIndices(int upperIndex, int lowerIndex, int curIndex)
@@ -45,10 +54,32 @@ namespace FerramAerospaceResearch
             controlPoints[index] = controlPoint;
         }
 
+        public Vector3d GetPoint(int index)
+        {
+            return controlPoints[index];
+        }
+
+        /// <summary>
+        ///     The next BakeCurve leaves out a control point (none for -1): the curve is then the one a curve of one point
+        ///     fewer makes from the rest, the same sections and search to the bit
+        /// </summary>
+        public void SkipPoint(int index)
+        {
+            skipped = index;
+        }
+
         public void BakeCurve()
         {
-            for (int i = 0; i < sections.Length; i++)
-                sections[i].BuildSection(controlPoints[i], controlPoints[i + 1]);
+            int count = skipped >= 0 ? sections.Length - 1 : sections.Length;
+            if (count != sectionCount)
+                LayOut(count);
+            for (int i = 0; i < count; i++)
+                sections[i].BuildSection(controlPoints[Point(i)], controlPoints[Point(i + 1)]);
+        }
+
+        private int Point(int i)
+        {
+            return skipped >= 0 && i >= skipped ? i + 1 : i;
         }
 
         public double Evaluate(double x)
@@ -57,14 +88,14 @@ namespace FerramAerospaceResearch
             int count = 0;
             while (true)
             {
-                if (count > sections.Length)
+                if (count > sectionCount)
                     throw new Exception();
                 ++count;
                 int check = sections[curIndex].CheckRange(x);
 
                 //above of this cubic's range
                 if (check > 0)
-                    if (curIndex >= sections.Length - 1)
+                    if (curIndex >= sectionCount - 1)
                         //at upper end of curve, just return max val of last cubic
                     {
                         return sections[curIndex].EvalUpperLim();
@@ -110,10 +141,10 @@ namespace FerramAerospaceResearch
         /// <param name="otherCurve"></param>
         public void AddCurve(FARFloatCurve otherCurve)
         {
-            if (sections.Length != otherCurve.sections.Length)
+            if (sectionCount != otherCurve.sectionCount)
                 throw new ArgumentException("Section array lengths do not match");
 
-            for (int i = 0; i < sections.Length; ++i)
+            for (int i = 0; i < sectionCount; ++i)
             {
                 CubicSection tmpSection = sections[i];
                 CubicSection addSection = otherCurve.sections[i];

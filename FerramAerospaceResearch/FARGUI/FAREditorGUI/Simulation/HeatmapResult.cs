@@ -91,6 +91,9 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
         /// <summary>Physical part count at sweep time — see <see cref="Matches" />.</summary>
         public int PartCount;
 
+        /// <summary>Swept with the retractable landing gear up (out of the voxel model); false for older caches.</summary>
+        public bool GearUp;
+
         /// <summary>Vehicle mass the sweep assumed, kg. The map is only valid at this mass.</summary>
         public double MassKg;
 
@@ -171,6 +174,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
                 BodyName = BodyName,
                 CraftName = CraftName,
                 PartCount = PartCount,
+                GearUp = GearUp,
                 MassKg = MassKg,
                 RefAreaM2 = RefAreaM2,
                 Envelope = new PerformanceEnvelopeCalculator.CellResult[MachAxis.Length, AltAxis.Length]

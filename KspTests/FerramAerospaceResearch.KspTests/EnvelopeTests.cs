@@ -141,10 +141,18 @@ namespace FerramAerospaceResearch.KspTests
                         double weight = r.SampleMassesKg[2] * effG, lift = c.LiftToDrag * c.DragN;
                         Assert.Near(weight, lift, 0.03 * weight + 50, $"the cruise lift (L/D x drag) carries the weight {at} (N)");
 
-                        double t = deck[i, j].ThrustMagnitude;
+                        // the Engine Deck tab samples the intakes head-on; the envelope at the cell's trimmed wind (with the
+                        // old-model fixes, as flight takes them: AJE's recovery by the square of the intake's cosine to it),
+                        // so the deck sampled again in that wind (SPH: nose +z, roof +y) is the one to compare with
+                        double a = c.Alpha * Math.PI / 180;
+                        var wind = new Vector3d(0, -Math.Sin(a), Math.Cos(a));
+                        var hmDeck = (EditorEngineDeck)Get(Heatmaps, "_deck");
+                        hmDeck.UpdateShip();
+                        double t = hmDeck.Evaluate(body, alts[j], machs[i], 1.0, wind).ThrustMagnitude;
+                        hmDeck.Restore();
                         double lo = t * Math.Cos((Math.Abs(c.Alpha) + 5) * Math.PI / 180) * 0.97 - 100, hi = t * 1.03 + 100;
                         Assert.InRange(lo, hi, c.ThrustAvailableN,
-                                       $"the envelope's full-throttle thrust along the wind {at} against the Engine Deck's {t / 1000:F2} kN (N)");
+                                       $"the envelope's full-throttle thrust along the wind {at} against the Engine Deck's {t / 1000:F2} kN in that wind (head-on {deck[i, j].ThrustMagnitude / 1000:F2}) (N)");
 
                         if (c.Feasible && c.Cruise == PerformanceEnvelopeCalculator.CruiseState.Ok)
                         {
@@ -1003,6 +1011,74 @@ namespace FerramAerospaceResearch.KspTests
         }
 
         // ------------------------------------------------------------------------------------------ no AJE
+
+        /// <summary>
+        /// Gear up (the Heatmaps tab's default): the map swept with the craft's retractable landing gear left out of the
+        /// voxel model, folded away as it cruises. The Aeris 4A's map (Mach 0.5-1.3 x 0-6 km, 3 x 3) with its gear up has
+        /// less drag at Mach 0.9 at sea level than with it as built; the run goes on, and the editor's model is as built
+        /// again after it, with another tab shown; auto-recalc, on through it, does not take the two voxelizations of the
+        /// gear for a change of shape. Each map, and its cache, says how its gear was.
+        /// </summary>
+        [UITest(Kind = "Check", Requires = AjeRequires, Mods = AjeMods, StartsAt = StartState.Sph, Craft = Far.Plane, TimeoutSec = 900)]
+        public static IEnumerator Envelope_GearUpSweepsWithTheGearRetracted(TestContext ctx)
+        {
+            var caches = new List<string>();
+            try
+            {
+                yield return OpenWindow("FAREditorModeHeatmaps");
+                Assert.True(EditorLogic.SortedShipList.Any(EditorGUI.IsRetractableGear), "the Aeris 4A has retractable gear");
+                string[] fields = { "0.5", "1.3", "0", "6", "3", "3" };
+
+                ctx.Step("The gear as built");
+                var down = new SweepOut();
+                yield return Sweep(fields, false, true, down);
+                caches.Add(down.CachePath);
+                Cell dn = down.Results[0].Envelope[1, 0];
+                Assert.True(dn.Trimmed, "the Mach 0.9, sea level cell trims gear down");
+                Assert.False(down.Results[0].GearUp, "the map says its gear was as built");
+
+                ctx.Step("Gear up, auto-recalc on");
+                HeatmapsGUI hm = Heatmaps;
+                Set(hm, "_gearUp", true);
+                Set(hm, "_autoRecalc", true);
+                object before = Get(hm, "_results");
+                yield return Imgui.Click(L("FARStabHeatmapRun"), Window);
+                // off the tab while the gear goes up, the run sweeps and the gear comes down
+                SelectTab("FAREditorModeStatic");
+                yield return Wait.Until(() => !Get<bool>(hm, "_runAfterGear") && !hm.IsSweepRunning && !ReferenceEquals(before, Get(hm, "_results")),
+                                        600, "the gear-up sweep, on another tab", shot: false);
+                var up = Get<List<HeatmapResult>>(hm, "_results");
+                var history = Get<List<HeatmapPersistence.CacheEntry>>(hm, "_cachedSweeps");
+                int vi = Get<int>(hm, "_viewIndex");
+                if (history != null && vi >= 0 && vi < history.Count)
+                    caches.Add(history[vi].Path);
+                Cell u = up[0].Envelope[1, 0];
+                ctx.Record("drag at Mach 0.9, sea level", $"gear as built {dn.DragN / 1000:F3} kN, gear up {u.DragN / 1000:F3} kN");
+                Assert.True(u.Trimmed, "the Mach 0.9, sea level cell trims gear up");
+                Assert.True(up[0].GearUp, "the map says its gear was up");
+                List<HeatmapResult> reloaded = HeatmapPersistence.LoadPath(caches[caches.Count - 1]);
+                Assert.True(reloaded != null && reloaded[0].GearUp, "its cache keeps the gear up");
+                Assert.True(u.DragN < dn.DragN * 0.999, $"the gear-up map has less drag ({u.DragN / 1000:F3} kN against {dn.DragN / 1000:F3})");
+
+                ctx.Step("The editor's model as built again, no recalc from the gear's voxelizations");
+                yield return Wait.Until(() => !EditorGUI.GearUp && !EditorGUI.Instance.VoxelizationUpdateQueued && !EditorGUI.Instance.VoxelGearUp,
+                                        120, "the editor's voxel model back as built, the Heatmaps tab hidden", shot: false);
+                SelectTab("FAREditorModeHeatmaps");
+                yield return Wait.Frames(3);
+                List<HeatmapResult> shown = Get<List<HeatmapResult>>(hm, "_results");
+                float t0 = Time.realtimeSinceStartup;
+                yield return Wait.Until(() => Time.realtimeSinceStartup - t0 > 3, 10, "three seconds", shot: false);
+                Assert.False(hm.IsSweepRunning, "no sweep started on the gear's voxelizations");
+                Assert.True(ReferenceEquals(shown, Get(hm, "_results")), "the maps shown are the gear-up sweep's");
+                Assert.False(Get<bool>(hm, "_recalcPending"), "no recalc armed");
+            }
+            finally
+            {
+                Set(Heatmaps, "_autoRecalc", false);
+                foreach (string c in caches)
+                    DeleteCache(c);
+            }
+        }
 
         /// <summary>
         /// Without SolverEngines there is no thrust to sample: the editor offers no Engine Deck tab; the Heatmaps tab

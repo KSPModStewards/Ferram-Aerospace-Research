@@ -58,6 +58,8 @@ namespace FerramAerospaceResearch.FARPartGeometry
             xPlaneDown = yPlaneDown = zPlaneDown = 0;
             part = null;
             ownerLocation = 0;
+            wing = null;
+            wingLocation = 0;
         }
 
         public override float GetSize()

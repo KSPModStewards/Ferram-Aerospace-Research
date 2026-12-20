@@ -26,7 +26,10 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
     internal static class HeatmapPersistence
     {
         private const uint Magic = 0x46415248;   // "FARH"
-        private const int FormatVersion = 1;
+        // 2: the landing gear (HeatmapResult.GearUp) after the part count; 1 reads as gear down
+        private const int FormatVersion = 2;
+
+        private static bool Readable(int version) => version == 1 || version == FormatVersion;
 
         // Cap on cached sweeps kept per vessel — plenty to compare against, but bounded so a long session
         // (or auto-recalc firing on every re-voxelization) can't grow the cache without limit. Oldest go
@@ -66,6 +69,23 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             if (sb.Length > 180)
                 sb.Length = 180;
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// Where a heatmap validation's results go: beside the craft's cached sweeps,
+        /// "&lt;craft&gt;.&lt;parts&gt;.&lt;ticks&gt;.validate.txt" (a new file each run; Prune leaves them alone).
+        /// </summary>
+        public static string ValidationPath(string craftName, int partCount)
+        {
+            Directory.CreateDirectory(CacheDir);
+            return Path.Combine(CacheDir, Sanitize(craftName) + "." + partCount + "." + DateTime.Now.Ticks + ".validate.txt");
+        }
+
+        /// <summary>A scratch craft file in the cache folder (the craft a validation launches).</summary>
+        public static string ScratchCraftPath()
+        {
+            Directory.CreateDirectory(CacheDir);
+            return Path.Combine(CacheDir, "validate.craft");
         }
 
         /// <summary>One on-disk sweep in a vessel's browsable history: file path, the part count it was
@@ -113,6 +133,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
                     w.Write(CellFields.Length);
                     WriteString(w, results[0].CraftName ?? "");
                     w.Write(results[0].PartCount);
+                    w.Write(results[0].GearUp);
 
                     w.Write(results.Count);
                     foreach (HeatmapResult r in results)
@@ -200,7 +221,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
                 using (FileStream fs = File.OpenRead(path))
                 using (var gz = new GZipStream(fs, CompressionMode.Decompress))
                 using (var r = new BinaryReader(gz))
-                    return r.ReadUInt32() == Magic && r.ReadInt32() == FormatVersion && r.ReadInt32() == CellFields.Length;
+                    return r.ReadUInt32() == Magic && Readable(r.ReadInt32()) && r.ReadInt32() == CellFields.Length;
             }
             catch
             {
@@ -291,16 +312,25 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
                 using (var gz = new GZipStream(fs, CompressionMode.Decompress))
                 using (var r = new BinaryReader(gz))
                 {
-                    if (r.ReadUInt32() != Magic || r.ReadInt32() != FormatVersion || r.ReadInt32() != CellFields.Length)
+                    if (r.ReadUInt32() != Magic)
+                        return null;
+                    int version = r.ReadInt32();
+                    if (!Readable(version) || r.ReadInt32() != CellFields.Length)
                         return null;
 
                     ReadString(r); // craft name (informational)
                     r.ReadInt32(); // part count (informational)
+                    bool gearUp = version >= 2 && r.ReadBoolean();
 
                     int n = r.ReadInt32();
                     var list = new List<HeatmapResult>(n);
                     for (int i = 0; i < n; i++)
-                        list.Add(ReadResult(r));
+                    {
+                        HeatmapResult result = ReadResult(r);
+                        result.GearUp = gearUp;
+                        list.Add(result);
+                    }
+
                     return list;
                 }
             }

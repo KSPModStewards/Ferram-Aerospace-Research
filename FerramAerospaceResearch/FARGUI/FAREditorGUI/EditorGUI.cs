@@ -117,6 +117,51 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         private FAREditorMode currentMode = FAREditorMode.STATIC;
         public static EditorGUI Instance { get; private set; }
 
+        /// <summary>
+        ///     The craft voxelized with its landing gear up: a retractable gear part (IsRetractableGear) left out of the
+        ///     voxel model, folded away into the body as it flies, for the heatmaps' sweeps (HeatmapsGUI). Main thread.
+        /// </summary>
+        internal static bool GearUp;
+
+        /// <summary>Whether the voxel model the editor's aero data was last built from has the gear up.</summary>
+        internal bool VoxelGearUp { get; private set; }
+
+        // the gear of the voxelization running, recorded once it has started (TryVoxelUpdate)
+        private bool _voxelizingGearUp;
+
+        /// <summary>
+        ///     Counts the voxelizations started, and the one the editor's aero data was last built from: a request (as
+        ///     the heatmaps' gear switch) knows its own voxelization by the count when it is done
+        /// </summary>
+        internal int VoxelizationsStarted { get; private set; }
+
+        internal int VoxelizationCompleted { get; private set; }
+
+        /// <summary>A voxelization running (its result not yet in the aero data).</summary>
+        internal bool Voxelizing => _vehicleAero.Voxelizing;
+
+        private int _voxelizingNumber;
+
+        /// <summary>
+        ///     A landing gear that retracts: a wheel with stock's deployment module or a mod's deploying or retracting
+        ///     gear module (Kerbal Foundries' adjustable gear). Fixed gear stays down.
+        /// </summary>
+        internal static bool IsRetractableGear(Part p)
+        {
+            bool wheel = false, retracts = false;
+            foreach (PartModule m in p.Modules)
+            {
+                string n = m.moduleName;
+                if (n == "ModuleWheelBase" || n == "KSPWheelBase")
+                    wheel = true;
+                if (n == "ModuleWheelDeployment" || n == "KSPWheelAdjustableGear" || n == "KSPWheelDeployment" ||
+                    n.Contains("Retract"))
+                    retracts = true;
+            }
+
+            return wheel && retracts;
+        }
+
         public static Rect GUIRect
         {
             get { return Instance.guiRect; }
@@ -450,6 +495,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         private void Update()
         {
             VoxelizationThreadpool.Instance.ExecuteMainThreadTasks();
+            // the heatmaps' gear (a Run waiting for it, back as built after a sweep) on any tab, or with the window shut
+            _heatmaps?.UpdateGear();
         }
 
         private void FixedUpdate()
@@ -470,6 +517,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                     voxelWatch.Reset();
 
                     _simManager.UpdateAeroData(_vehicleAero, _wingAerodynamicModel);
+                    VoxelGearUp = _voxelizingGearUp;
+                    VoxelizationCompleted = _voxelizingNumber;
                     _components.MarkDirty();
                     UpdateCrossSections();
                     
@@ -518,9 +567,12 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
 
             _currentGeometryModules.Clear();
 
+            bool gearUp = GearUp;
             foreach (Part p in partList)
             {
                 if (!(p.FindModuleImplementingFast<GeometryPartModule>() is GeometryPartModule g))
+                    continue;
+                if (gearUp && IsRetractableGear(p))
                     continue;
                 if (g.Ready)
                 {
@@ -545,7 +597,12 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                                             FARSettingsScenarioModule.VoxelSettings.numVoxelsControllableVessel,
                                             partList,
                                             _currentGeometryModules))
+            {
+                // started: what it is made with (one already running when it would not start completes as its own)
+                _voxelizingGearUp = gearUp;
+                _voxelizingNumber = ++VoxelizationsStarted;
                 return;
+            }
             voxelWatch.Stop();
             voxelWatch.Reset();
             _updateRateLimiter = FARSettingsScenarioModule.VoxelSettings.minPhysTicksPerUpdate - 2;
