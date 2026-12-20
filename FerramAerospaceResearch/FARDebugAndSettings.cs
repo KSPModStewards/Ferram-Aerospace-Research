@@ -830,9 +830,13 @@ namespace FerramAerospaceResearch
         [ModelOption("Whole-wing aspect ratio",
                      "Each wing panel takes the aspect ratio of the whole wing it is part of, and supersonic its leading-edge sweep and its sections' wave drag.",
                      "Each wing panel keeps its own aspect ratio and sweep (old behavior).",
-                     Group = typeof(RecommendedOptions),
+                     Group = typeof(RecommendedOptions), Default = nameof(wholeWingAspectRatioDefault),
                      ChangedIn = typeof(FARWingInteraction), Changed = nameof(FARWingInteraction.InvalidateWingGroups))]
         public static bool wholeWingAspectRatio = true;
+
+        // on since 0.17.0.0 (#174), so on in a save without the Recommended group's switch, where its other options are
+        // off unless a mod turns them on (FARSettings.RecommendedOptions)
+        private const bool wholeWingAspectRatioDefault = true;
 
         // the body model's viscous crossflow from the body's own outline (the parts that are not wings), its Newtonian width
         // on the face the crossflow meets (VoxelCrossSection.newtonWidthXLo...); off: from the section's equivalent diameter
@@ -1144,10 +1148,16 @@ namespace FerramAerospaceResearch
         // panel's Oswald efficiency (taper inverted), the shock angle's clamp kept (ShockWaveCalculation), the whole
         // wing's end chords measured 1 % in from its ends and its mirror wing not taken as a panel between its roots, a
         // control surface's potential torque at its own lift's centre (GetPotentialTorque), a control surface only beside
-        // one on a wing no part of it when more than 1.5 times its area (WingGroup.RidesOn: an all-moving canard by a strip);
-        // off: as before. Set in the model options window; on by default (recommended)
+        // one on a wing no part of it when more than 1.5 times its area (WingGroup.RidesOn: an all-moving canard by a strip),
+        // a control surface that cannot deflect out of its cover left out of the editor's sums (InstantConditionSim.Counts:
+        // hull plates), the stock lifting surfaces FAR leaves in place (ModuleLiftingSurface: Breaking Ground blades, mod
+        // parts) in the editor's sums and maps (StockLiftingSurfaces, InstantConditionSim) and the flight readouts and
+        // FARAPI.VesselAerodynamicForce (PhysicsCalcs), stock applying their lift and drag in flight either way, the maps'
+        // AJE intakes' recovery at the cell's trimmed wind (EditorEngineDeck.InletTprAt) not head-on, a control surface's
+        // thickness ratio measured with its movable section at rest (FARWingAerodynamicModel.UpdateThicknessRatio); off: as
+        // before. Set in the model options window; on by default (recommended)
         [ModelOption("Fixes to the old model's bugs",
-                     "Intake and engine axes as directions (a scaled part's took no area off), a reverse-tapered panel's efficiency, the shock angle's clamp, whole-wing chords measured inside the ends and the mirror wing not between the roots, control surfaces' torque for SAS and autopilots at a steady point, a canard beside a wing's edge strip not on that wing.",
+                     "Intake and engine axes as directions (a scaled part's took no area off), a reverse-tapered panel's efficiency, the shock angle's clamp, whole-wing chords measured inside the ends and the mirror wing not between the roots, control surfaces' torque for SAS and autopilots at a steady point, a canard beside a wing's edge strip not on that wing, shielded control surfaces that cannot deflect out of cover (hull plates) out of the editor's lift and reference area, parts that keep stock lift (Breaking Ground blades, some mod parts) in the editor's forces and maps and the flight readouts, the maps' jet intakes at the trimmed angle of attack (as in flight) not head-on, a control surface's thickness measured undeflected.",
                      "The old behavior, bugs and all.",
                      Group = typeof(RecommendedOptions),
                      ChangedIn = typeof(FARWingInteraction), Changed = nameof(FARWingInteraction.InvalidateWingGroups))]
@@ -1240,7 +1250,7 @@ namespace FerramAerospaceResearch
         // a wing panel's shielding counts the exposed faces of the voxels it shares with a part on it that owns them and
         // does not lift (a hinge, a grip pad or a strip light, thicker in the voxel): VoxelChunk.ClaimForWing,
         // VehicleVoxel.WingClaimAreas. A panel voxelizes a layer about a voxel deep, so such a part could take every voxel
-        // and leave it shielded (the YMRV-19A Halcyon's mid-wing deltas under their G-32W hinges). A wing panel or control
+        // and leave it shielded (the WingHull test craft's mid-wing deltas under their G-32W hinges). A wing panel or control
         // surface overlapping it lifts there itself, and an overlapped strip stays shielded; the voxels' owners, and so
         // the body's shape and drag, are as before. Off: only the voxels it owns, as before. Set in the model options
         // window; on by default (recommended: no real craft in the suite changes)
@@ -1249,6 +1259,19 @@ namespace FerramAerospaceResearch
                      "A wing panel's exposure from the voxels it owns: a thicker part on it can take them all and shield it (old behavior).",
                      Group = typeof(RecommendedOptions), Changed = nameof(RequestRevoxelize))]
         public static bool wingSharedVoxels = true;
+
+
+        // a part that keeps a stock lifting surface and has no voxels of its own (Breaking Ground blades: their geometry is
+        // taken out, FARVoxelGeometryOverrides) is shielded from the airstream - stock gives it no lift or drag - when at
+        // least 3/4 of points over its meshes lie in the craft's filled voxels (a lift fan in a hull): VehicleAerodynamics,
+        // VehicleVoxel.FilledAt. A turning rotor's blades sweep one disc: if any is outside, none is shielded; and a servo
+        // that moved the parts it carries (fan doors opened) and stopped has the craft voxelized again with them where
+        // they are (StockRotors). Off: never shielded, stock's lift and drag on it wherever it is, as before
+        [ModelOption("Buried stock surfaces shielded",
+                     "A part that keeps stock lift but has no voxels of its own (Breaking Ground blades) gets no lift or drag when it lies inside the craft (a lift fan in a hull with its doors shut). A turning rotor's blades all lift if any of them is outside the craft, and the craft is voxelized again when a servo has moved parts.",
+                     "Such a part gets stock lift and drag wherever it is, inside the craft or not (old behavior).",
+                     Group = typeof(RecommendedOptions), Changed = nameof(RequestRevoxelize))]
+        public static bool buriedStockSurfaces = true;
 
         /// <summary>The editor's craft and the loaded vessels voxelized again: an option that changes the voxels changed</summary>
         public static void RequestRevoxelize()

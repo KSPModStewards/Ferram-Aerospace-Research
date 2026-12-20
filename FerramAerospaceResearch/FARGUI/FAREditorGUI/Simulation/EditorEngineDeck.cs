@@ -155,6 +155,36 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             public double AreaWeightedTpr;  // sum over intakes of area * overallTPR
             public double InletPreP;        // stagnation inlet pressure before the *overallTpr scaling
             public double InletPreT;        // stagnation inlet temperature
+
+            // each intake's direction, area and recovery at this Mach head-on (AJEInlet.GetTPR), for the recovery at
+            // the cell's own wind (InletTprAt)
+            public InletAtMach[] Inlets;
+        }
+
+        /// <summary>An intake as BuildCellEnv sees it: its direction (editor world), area and head-on recovery.</summary>
+        public struct InletAtMach
+        {
+            public Vector3d Forward;
+            public double Area;
+            public double HeadOnTpr;
+        }
+
+        /// <summary>
+        ///     The intakes' area-weighted recovery in a wind (editor world, normalized) as flight takes it
+        ///     (AJEInlet.UpdateOverallTPR): each intake's head-on recovery by the square of the cosine of its angle to the
+        ///     wind, the cosine no less than AJE's low-speed floor (AJEInlet.FakeCosine). Any thread.
+        /// </summary>
+        public static double InletTprAt(InletAtMach[] inlets, Vector3d windDir, double speed)
+        {
+            double floor = Math.Min(-0.000123 * speed * speed + 0.002469 * speed + 0.987654, 1);
+            double sum = 0;
+            foreach (InletAtMach i in inlets)
+            {
+                double cosine = Math.Max(Math.Max(0, Vector3d.Dot(windDir, i.Forward)), floor);
+                sum += i.Area * cosine * cosine * i.HeadOnTpr;
+            }
+
+            return sum;
         }
 
         /// <summary>The engines of one map, resolved to clone-array indices, with their summed intake demand.</summary>
@@ -382,11 +412,21 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
         }
 
         /// <summary>
+        ///     As <see cref="Evaluate(CelestialBody,double,double,double)" /> with the intakes' recovery at the wind the
+        ///     craft flies in (editor world, normalized; FARDebugValues.modelFixes), not head-on.
+        /// </summary>
+        public Sample Evaluate(CelestialBody body, double alt, double mach, double throttle, Vector3d windDir)
+        {
+            return Evaluate(body, alt, mach, throttle, null, windDir);
+        }
+
+        /// <summary>
         /// As <see cref="Evaluate(CelestialBody,double,double,double)" />, but when <paramref name="diag" />
         /// is non-null appends a per-engine raw-vs-capped thrust / Isp / fuel breakdown and the vessel-level
         /// inlet terms — the middle-click cell diagnostic, to localize a high-Mach thrust over-prediction.
         /// </summary>
-        public Sample Evaluate(CelestialBody body, double alt, double mach, double throttle, StringBuilder diag)
+        public Sample Evaluate(CelestialBody body, double alt, double mach, double throttle, StringBuilder diag,
+                               Vector3d? windDir = null)
         {
             var sample = new Sample();
             if (!Ready)
@@ -424,10 +464,14 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
                 if (!IntakeActiveInEditor(intake))
                     continue;
 
-                // Inlet recovery depends on the angle between the intake and the relative wind.
-                // Sampled at zero AoA; the AoA dependence is second-order and the craft's trim
-                // attitude is not known until the aero solve runs.
-                SolverEnginesInterop.UpdateInletOverallTPR(intake, velocity, mach);
+                // Inlet recovery depends on the angle between the intake and the relative wind: at the
+                // wind the craft flies in when given (with the old-model fixes; a jet at 14 deg lost 14 %
+                // of its thrust in flight to it), else head-on (zero AoA) as before.
+                SolverEnginesInterop.UpdateInletOverallTPR(intake,
+                                                           windDir.HasValue && FARDebugValues.modelFixes && windDir.Value.sqrMagnitude > 1e-12
+                                                               ? (Vector3)(windDir.Value.normalized * speed)
+                                                               : velocity,
+                                                           mach);
 
                 double area = SolverEnginesInterop.GetInletArea(intake);
                 inletArea += area;
@@ -804,19 +848,25 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
 
             double inletArea = 0;
             double areaWeightedTpr = 0;
+            var inlets = new List<InletAtMach>(_inlets.Count);
             foreach (ModuleResourceIntake intake in _inlets)
             {
                 if (!IntakeActiveInEditor(intake))
                     continue;
 
-                SolverEnginesInterop.UpdateInletOverallTPR(intake, velocity, mach);
                 double area = SolverEnginesInterop.GetInletArea(intake);
+                // head-on first (the recovery at this Mach alone), then along the craft's axis as before
+                var headOn = (Vector3d)intake.intakeTransform.forward;
+                SolverEnginesInterop.UpdateInletOverallTPR(intake, (Vector3)(headOn * Math.Max(speed, 1)), mach);
+                inlets.Add(new InletAtMach {Forward = headOn, Area = area, HeadOnTpr = SolverEnginesInterop.GetInletOverallTPR(intake)});
+                SolverEnginesInterop.UpdateInletOverallTPR(intake, velocity, mach);
                 inletArea += area;
                 areaWeightedTpr += area * SolverEnginesInterop.GetInletOverallTPR(intake);
             }
 
             env.InletArea = inletArea;
             env.AreaWeightedTpr = areaWeightedTpr;
+            env.Inlets = inlets.ToArray();
 
             // Stagnation (total) inlet conditions before the *overallTpr pressure scaling, which is
             // group-dependent and so applied in EvaluateEnv. Below ~still air the ambient stands in.
@@ -843,7 +893,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
         /// area-ratio / TPR / inlet-pressure arithmetic and the aggregation of the serial path, but
         /// touches only the passed slot's clones and per-thread arg arrays.
         /// </summary>
-        public Sample EvaluateEnv(in CellEnv env, ParallelGroupContext group, int slot, double throttle)
+        public Sample EvaluateEnv(in CellEnv env, ParallelGroupContext group, int slot, double throttle,
+                                  Vector3d? windDir = null)
         {
             var sample = new Sample();
             if (!env.Valid || group == null || _clones == null)
@@ -866,7 +917,12 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             else
             {
                 areaRatio = Math.Min(1, inletArea / engineArea);
-                overallTpr = env.AreaWeightedTpr / inletArea * areaRatio;
+                // the intakes' recovery at the craft's wind (old-model fixes), else along its axis
+                double weighted = windDir.HasValue && FARDebugValues.modelFixes && env.Inlets != null &&
+                                  windDir.Value.sqrMagnitude > 1e-12
+                                      ? InletTprAt(env.Inlets, windDir.Value.normalized, env.Speed)
+                                      : env.AreaWeightedTpr;
+                overallTpr = weighted / inletArea * areaRatio;
             }
 
             double inletP = env.InletPreP * overallTpr;

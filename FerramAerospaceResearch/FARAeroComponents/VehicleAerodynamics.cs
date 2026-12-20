@@ -69,6 +69,14 @@ namespace FerramAerospaceResearch.FARAeroComponents
                                                                                    FARAeroPartModule>.Default);
 
         // the faces of the voxels each wing panel claims and other parts own (VehicleVoxel.WingClaimAreas), by its module
+        // the parts that keep a stock lifting surface and have no voxels of their own (Breaking Ground blades), with
+        // points over their meshes (the vessel's frame), and whether most of those lie inside the craft's voxels
+        // (FARDebugValues.buriedStockSurfaces)
+        private readonly List<KeyValuePair<FARAeroPartModule, Vector3d[]>> _stockCandidates =
+            new List<KeyValuePair<FARAeroPartModule, Vector3d[]>>();
+
+        private readonly Dictionary<FARAeroPartModule, bool> _stockBuried = new Dictionary<FARAeroPartModule, bool>();
+
         private readonly Dictionary<FARAeroPartModule, FARAeroPartModule.ProjectedArea> _wingClaimDict =
             new Dictionary<FARAeroPartModule, FARAeroPartModule.ProjectedArea>(ObjectReferenceEqualityComparer<
                                                                                    FARAeroPartModule>.Default);
@@ -447,6 +455,8 @@ namespace FerramAerospaceResearch.FARAeroComponents
                         g.UpdateTransformMatrixList(_worldToLocalMatrix);
                 }
 
+                CaptureStockCandidates(vehiclePartList, currentGeoModules, worldToLocalMatrix);
+
                 _vehicleMainAxis = CalculateVehicleMainAxis();
                 _vehicleSpanAxis = CalculateVehicleSpanAxis();
                 //If the voxel still exists, cleanup everything so we can continue;
@@ -464,6 +474,43 @@ namespace FerramAerospaceResearch.FARAeroComponents
             finally
             {
                 Monitor.Exit(this);
+            }
+        }
+
+        // Main thread: each part with a stock lifting surface (ModuleLiftingSurface) and no voxels of its own, with points
+        // over its meshes - each mesh's bounds' centre and corners a fifth of the way in - in the vessel's frame
+        private void CaptureStockCandidates(List<Part> parts, List<GeometryPartModule> geoModules, Matrix4x4 worldToLocal)
+        {
+            _stockCandidates.Clear();
+            if (parts == null)
+                return;
+            var voxelized = new HashSet<Part>();
+            if (geoModules != null)
+                foreach (GeometryPartModule g in geoModules)
+                    if (g != null)
+                        voxelized.Add(g.part);
+            foreach (Part p in parts)
+            {
+                if (p == null || voxelized.Contains(p) || p.FindModuleImplementingFast<ModuleLiftingSurface>() == null)
+                    continue;
+                if (!(p.FindModuleImplementingFast<FARAeroPartModule>() is FARAeroPartModule m))
+                    continue;
+                var points = new List<Vector3d>();
+                foreach (MeshFilter mf in p.FindModelComponents<MeshFilter>())
+                {
+                    if (mf == null || mf.sharedMesh == null || !mf.gameObject.activeInHierarchy)
+                        continue;
+                    Bounds b = mf.sharedMesh.bounds;
+                    Matrix4x4 toLocal = worldToLocal * mf.transform.localToWorldMatrix;
+                    points.Add(toLocal.MultiplyPoint3x4(b.center));
+                    for (int c = 0; c < 8; c++)
+                    {
+                        var corner = new Vector3((c & 1) == 0 ? -1 : 1, (c & 2) == 0 ? -1 : 1, (c & 4) == 0 ? -1 : 1);
+                        points.Add(toLocal.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents * 0.8f, corner)));
+                    }
+                }
+
+                _stockCandidates.Add(new KeyValuePair<FARAeroPartModule, Vector3d[]>(m, points.ToArray()));
             }
         }
 
@@ -2724,15 +2771,30 @@ namespace FerramAerospaceResearch.FARAeroComponents
                 if (!(claim.Key is null) && claim.Key.FindModuleImplementingFast<FARAeroPartModule>() is FARAeroPartModule cm)
                     _wingClaimDict[cm] = claim.Value;
 
+            // a stock lifting surface with no voxels of its own is buried when at least 3/4 of its points are in filled
+            // voxels (a lift fan's blades inside a hull)
+            _stockBuried.Clear();
+            foreach (KeyValuePair<FARAeroPartModule, Vector3d[]> c in _stockCandidates)
+            {
+                int filled = 0;
+                foreach (Vector3d p in c.Value)
+                    if (_voxel.FilledAt(p))
+                        filled++;
+                _stockBuried[c.Key] = c.Value.Length > 0 && filled >= 0.75 * c.Value.Length;
+            }
+
             // left with a cleanup to do (the editor gone), no main thread tasks: none may run until another scene
             if (_cleanupRequested)
                 return;
-            if (_moduleAndAreasDict.Count > 0)
+            if (_moduleAndAreasDict.Count > 0 || _stockBuried.Count > 0)
                 VoxelizationThreadpool.Instance.RunOnMainThread(() =>
                 {
                     foreach (KeyValuePair<FARAeroPartModule, FARAeroPartModule.ProjectedArea> pair in
                              _moduleAndAreasDict)
                         pair.Key.SetProjectedArea(pair.Value, _localToWorldMatrix);
+                    foreach (KeyValuePair<FARAeroPartModule, bool> pair in _stockBuried)
+                        if (pair.Key != null)
+                            pair.Key.SetStockSurfaceInside(FARDebugValues.buriedStockSurfaces && pair.Value);
                 });
 
             int aeroIndex = 0;

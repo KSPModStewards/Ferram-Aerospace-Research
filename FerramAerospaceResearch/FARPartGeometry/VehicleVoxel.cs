@@ -409,6 +409,22 @@ namespace FerramAerospaceResearch.FARPartGeometry
             }
         }
 
+        /// <summary>
+        ///     Whether the voxel at a point (the vessel's frame, as the voxel model was built in) is filled: a part's shell
+        ///     or the inside the model solidified. False outside the model. Any thread, while the model exists.
+        /// </summary>
+        public bool FilledAt(Vector3d local)
+        {
+            if (voxelChunks == null)
+                return false;
+            Vector3d rel = (local - LocalLowerRightCorner) * invElementSize;
+            int i = (int)Math.Floor(rel.x), j = (int)Math.Floor(rel.y), k = (int)Math.Floor(rel.z);
+            if (i < 0 || j < 0 || k < 0 || i >= xCellLength || j >= yCellLength || k >= zCellLength)
+                return false;
+            VoxelChunk chunk = voxelChunks[i >> 3, j >> 3, k >> 3];
+            return chunk != null && chunk.VoxelPointExistsGlobalIndex(i + 8 * j + 64 * k);
+        }
+
         public void CleanupVoxel()
         {
             RecycleVoxelChunks();

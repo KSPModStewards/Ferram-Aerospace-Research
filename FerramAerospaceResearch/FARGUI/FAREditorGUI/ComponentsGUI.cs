@@ -87,6 +87,14 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             public double S, OwnAR, EffectiveAR;
             public bool Shielded;
             public int Group = -1;
+            // a panel that keeps its own aspect ratio: with whole-wing aspect ratio on, a wing of one panel (and its
+            // mirror image); off, every panel is one and none is numbered
+            public bool OwnWing;
+            // the wing the panel is in before mirror images are joined (its WingGroup, or the part for a wing of one
+            // panel); null for a panel in no wing
+            public object Key;
+            // the wing's aspect ratio, area-weighted over its panels: the one its legend entry and label show
+            public double GroupAR;
             // forces at the condition (kN) and the pitching moment about the CoM (kN m), and the part's share of the
             // craft's coefficients (on the wing reference area and MAC, as the other editor tabs report the craft's)
             public double Lift, Drag, Moment, Cl, Cd, Cm;
@@ -145,6 +153,22 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             Shader.PropertyToID("_MaskColor3")
         };
         private static readonly int BurnColor = Shader.PropertyToID("_BurnColor");
+
+        // each wing's number and aspect ratio, drawn over the craft (the Wings and Aspect Ratio colors): one per wing, at
+        // the area-weighted centroid of its panels on one side (a wing and its mirror image are one wing)
+        private sealed class GroupLabel
+        {
+            public int Group;
+            public double AspectRatio;
+            public readonly List<FARWingAerodynamicModel> Panels = new List<FARWingAerodynamicModel>();
+        }
+
+        private readonly List<GroupLabel> groupLabels = new List<GroupLabel>();
+        private GUIStyle groupLabelStyle;
+        // the box behind the label and its frame, light enough to see the part through
+        private const float GroupLabelAlpha = 0.4f;
+        private static readonly Color GroupLabelBack = new Color(0, 0, 0, GroupLabelAlpha);
+        private static readonly Color GroupLabelShadow = new Color(0, 0, 0, 0.9f);
 
         // the part picked in the table, lit by KSP's part highlighter
         private Part selected;
@@ -291,7 +315,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                 bool wing = r.Wing != null;
                 Cell(wing ? r.S.ToString("F2", CultureInfo.InvariantCulture) : "", wNum);
                 Cell(wing ? r.OwnAR.ToString("F2", CultureInfo.InvariantCulture) : "", wNum);
-                Cell(wing ? r.EffectiveAR.ToString("F2", CultureInfo.InvariantCulture) : "", wNum);
+                Cell(wing && !r.Shielded ? r.EffectiveAR.ToString("F2", CultureInfo.InvariantCulture) : "", wNum);
                 Cell(r.Group >= 0 ? (r.Group + 1).ToString(CultureInfo.InvariantCulture) : "", wNum);
                 Cell(wing ? (r.Shielded ? "yes" : "") : "", wNum);
                 Cell(r.Lift.ToString("F2", CultureInfo.InvariantCulture), wNum);
@@ -352,6 +376,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         {
             rows.Clear();
             nonAeroRows.Clear();
+            groupLabels.Clear();
             List<Part> parts = EditorLogic.SortedShipList;
             List<FARWingAerodynamicModel> wings = simManager.Wings;
             List<FARAeroSection> sections = simManager.AeroSections;
@@ -399,7 +424,6 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             }
 
             double area = 0, mac = 0;
-            var groupIndex = new Dictionary<object, int>();
             // as InstantConditionSim: with the old-model fixes every wing takes this condition's airflow before any
             // wing's force is taken (a wing reads its neighbours' state as they last had it)
             bool primeFirst = FARDebugValues.modelFixes;
@@ -434,23 +458,15 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                 r.S = w.S;
                 r.OwnAR = w.OwnAR;
                 r.EffectiveAR = w.EffectiveAR;
-                r.Shielded = w.isShielded;
-                object key = w.WingInteraction?.WingKey;
-                if (key != null)
+                r.Shielded = w.GetShielded();
+                // a shielded panel is in no wing (no number, no aspect ratio shown); a panel that keeps its own aspect
+                // ratio is a wing of its own, with whole-wing aspect ratio on (off, no panel is in a wing)
+                if (!r.Shielded)
                 {
-                    if (!groupIndex.TryGetValue(key, out int g))
-                    {
-                        // a wing and its mirror image are one wing: the index of a symmetry counterpart's, if it has one
-                        g = -1;
-                        foreach (Part c in w.part.symmetryCounterparts)
-                            if (c != null && byPart.TryGetValue(c, out Row cr) && cr.Group >= 0)
-                                g = cr.Group;
-                        if (g < 0)
-                            g = groupIndex.Count == 0 ? 0 : groupIndex.Values.Max() + 1;
-                        groupIndex[key] = g;
-                    }
-
-                    r.Group = g;
+                    object key = w.WingInteraction?.WingKey;
+                    r.OwnWing = key == null;
+                    if (key != null || FARDebugValues.wholeWingAspectRatio)
+                        r.Key = key ?? w.part;
                 }
 
                 Vector3d moment = -Vector3d.Cross(w.GetAerodynamicCenter() - com, force);
@@ -505,14 +521,182 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                 r.Moment *= q;
             }
 
+            int wingCount = AssignGroups(wings, byPart);
+            GroupLabels(wings, byPart, root);
             rows.Sort((a, b) => Math.Abs(b.Lift) + Math.Abs(b.Drag) > Math.Abs(a.Lift) + Math.Abs(a.Drag) ? 1 :
                                 Math.Abs(b.Lift) + Math.Abs(b.Drag) < Math.Abs(a.Lift) + Math.Abs(a.Drag) ? -1 : 0);
             summary = string.Format(CultureInfo.InvariantCulture,
                                     "Mach {0:F3}, q {1:F2} kPa; craft Cl {2:F4}, Cd {3:F4}, Cm {4:F4} on S {5:F2} m2, MAC {6:F2} m; " +
-                                    "{7} wings ({8})",
-                                    mach, q, cl, cd, cm, area, mac, groupIndex.Values.Distinct().Count(),
+                                    "{7} wings, {8} of one panel, {9} shielded panels ({10})",
+                                    mach, q, cl, cd, cm, area, mac, wingCount,
+                                    rows.Where(r => r.OwnWing && r.Group >= 0).Select(r => r.Group).Distinct().Count(),
+                                    rows.Count(r => r.Wing != null && r.Shielded),
                                     FARDebugValues.wholeWingAspectRatio ? "whole-wing AR" : "each panel's own AR");
             NonAero(parts, byPart, root);
+        }
+
+        /// <summary>
+        ///     Numbers the wings: a wing and its mirror images (or a rocket's fins, radially) are one, their keys joined
+        ///     through the panels' symmetry counterparts, a wing of one panel only with others of one panel; numbered in
+        ///     the order of the wing panels. Each wing's aspect ratio, area-weighted over its panels. Returns the number of
+        ///     wings
+        /// </summary>
+        private static int AssignGroups(List<FARWingAerodynamicModel> wings, Dictionary<Part, Row> byPart)
+        {
+            var keyed = new List<Row>();
+            var seen = new HashSet<Row>();
+            foreach (FARWingAerodynamicModel w in wings)
+                if (w && w.part && byPart.TryGetValue(w.part, out Row r) && r.Key != null && seen.Add(r))
+                    keyed.Add(r);
+
+            // the keys joined (union-find), each through every panel's counterparts, whatever order the panels come in
+            var parent = new Dictionary<object, object>();
+            object Find(object k)
+            {
+                while (!ReferenceEquals(parent[k], k))
+                    k = parent[k];
+                return k;
+            }
+
+            foreach (Row r in keyed)
+                parent[r.Key] = r.Key;
+            foreach (Row r in keyed)
+                foreach (Part c in r.Part.symmetryCounterparts)
+                {
+                    if (c == null || !byPart.TryGetValue(c, out Row cr) || cr.Key == null || cr.OwnWing != r.OwnWing)
+                        continue;
+                    object a = Find(r.Key), b = Find(cr.Key);
+                    if (!ReferenceEquals(a, b))
+                        parent[b] = a;
+                }
+
+            var number = new Dictionary<object, int>();
+            foreach (Row r in keyed)
+            {
+                object k = Find(r.Key);
+                if (!number.TryGetValue(k, out int g))
+                    number[k] = g = number.Count;
+                r.Group = g;
+            }
+
+            foreach (IGrouping<int, Row> g in keyed.GroupBy(r => r.Group))
+            {
+                double s = g.Sum(r => r.S);
+                double ar = s > 0 ? g.Sum(r => r.EffectiveAR * r.S) / s : g.First().EffectiveAR;
+                foreach (Row r in g)
+                    r.GroupAR = ar;
+            }
+
+            return number.Count;
+        }
+
+        /// <summary>
+        ///     Each wing's panels for its number over the craft: those of one key (one half of a wing, one fin), the one
+        ///     furthest to the craft's right (+x of the root part), and of those the ones right of the centerline when the
+        ///     key spans it (a wing through the body). Sides by each panel's centroid, not its part's origin (a B9 panel's
+        ///     is at its root)
+        /// </summary>
+        private void GroupLabels(List<FARWingAerodynamicModel> wings, Dictionary<Part, Row> byPart, Transform root)
+        {
+            var panels = new List<KeyValuePair<Row, FARWingAerodynamicModel>>();
+            var x = new Dictionary<FARWingAerodynamicModel, float>();
+            foreach (FARWingAerodynamicModel w in wings)
+            {
+                if (!(w && w.part) || !byPart.TryGetValue(w.part, out Row r) || r.Group < 0)
+                    continue;
+                panels.Add(new KeyValuePair<Row, FARWingAerodynamicModel>(r, w));
+                x[w] = root.InverseTransformPoint(w.WingCentroid()).x;
+            }
+
+            foreach (IGrouping<int, KeyValuePair<Row, FARWingAerodynamicModel>> g in panels.GroupBy(p => p.Key.Group)
+                                                                                           .OrderBy(g => g.Key))
+            {
+                List<FARWingAerodynamicModel> side = g.GroupBy(p => p.Key.Key)
+                                                      .Select(k => k.Select(p => p.Value).ToList())
+                                                      .OrderByDescending(k => k.Sum(w => x[w] * w.S) /
+                                                                              Math.Max(k.Sum(w => w.S), 1e-9))
+                                                      .First();
+                List<FARWingAerodynamicModel> right = side.Where(w => x[w] >= -0.05f).ToList();
+                var label = new GroupLabel {Group = g.Key, AspectRatio = g.First().Key.GroupAR};
+                label.Panels.AddRange(right.Count > 0 ? right : side);
+                groupLabels.Add(label);
+            }
+        }
+
+        /// <summary>
+        ///     Each wing's number and aspect ratio over the craft ("1: 3.2"), with the Wings or Aspect Ratio colors: drawn outside the window, at the top
+        ///     level of the editor's GUI
+        /// </summary>
+        public void DrawGroupLabels()
+        {
+            if (tint != Tint.Wings && tint != Tint.AspectRatio || groupLabels.Count == 0 ||
+                Event.current.type != EventType.Repaint)
+                return;
+            Camera cam = EditorLogic.fetch != null ? EditorLogic.fetch.editorCamera : null;
+            if (cam == null)
+                return;
+            // a style of its own, not the skin's label (KSP's has padding and offsets that put the text off center)
+            if (groupLabelStyle == null)
+                groupLabelStyle = new GUIStyle
+                {
+                    font = GUI.skin.label.font,
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = 13,
+                    fontStyle = FontStyle.Bold,
+                    wordWrap = false,
+                    clipping = TextClipping.Overflow,
+                    normal = {textColor = Color.white}
+                };
+
+            Color old = GUI.color;
+            foreach (GroupLabel label in groupLabels)
+            {
+                // the panels' centroids weighted by area, where they are now (parts move in the editor)
+                Vector3 sum = Vector3.zero;
+                float weight = 0;
+                foreach (FARWingAerodynamicModel w in label.Panels)
+                {
+                    // a part taken off the craft (on the cursor) until the next recompute
+                    if (!(w && w.part) || w.part.parent == null && w.part != EditorLogic.RootPart)
+                        continue;
+                    float s = (float)Math.Max(w.S, 1e-6);
+                    sum += w.WingCentroid() * s;
+                    weight += s;
+                }
+
+                if (weight <= 0)
+                    continue;
+                Vector3 at = cam.WorldToScreenPoint(sum / weight);
+                if (at.z <= 0)
+                    continue;
+                string text = string.Format(CultureInfo.InvariantCulture, "{0}: {1:F1}", label.Group + 1, label.AspectRatio);
+                Vector2 size = groupLabelStyle.CalcSize(new GUIContent(text));
+                float width = Mathf.Round(size.x + 10), height = Mathf.Round(size.y + 4);
+                var box = new Rect(Mathf.Round(at.x - width / 2), Mathf.Round(Screen.height - at.y - height / 2), width,
+                                   height);
+                GUI.color = GroupLabelBack;
+                GUI.DrawTexture(box, Texture2D.whiteTexture);
+                // with the Wings colors, the wing's color as a frame around the box
+                if (tint == Tint.Wings)
+                {
+                    Color frame = Hue(label.Group);
+                    frame.a = GroupLabelAlpha;
+                    GUI.color = frame;
+                    GUI.DrawTexture(new Rect(box.x - 2, box.y - 2, box.width + 4, 2), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(box.x - 2, box.yMax, box.width + 4, 2), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(box.x - 2, box.y, 2, box.height), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(box.xMax, box.y, 2, box.height), Texture2D.whiteTexture);
+                }
+
+                // a shadow under the text keeps it readable over light parts, the box being faint
+                GUI.color = old;
+                groupLabelStyle.normal.textColor = GroupLabelShadow;
+                GUI.Label(new Rect(box.x + 1, box.y + 1, box.width, box.height), text, groupLabelStyle);
+                groupLabelStyle.normal.textColor = Color.white;
+                GUI.Label(box, text, groupLabelStyle);
+            }
+
+            GUI.color = old;
         }
 
         /// <summary>
@@ -636,14 +820,17 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                     break;
                 case Tint.Wings:
                     legendTitle = "Wings";
+                    // a wing of one panel marked: it keeps its own aspect ratio
                     foreach (Row r in rows.Where(r => r.Group >= 0).GroupBy(r => r.Group).Select(g => g.First())
                                           .OrderBy(r => r.Group))
                         legendSwatches.Add(new KeyValuePair<Color, string>(
                                                Hue(r.Group),
-                                               string.Format(CultureInfo.InvariantCulture, "{0}: AR {1:F1}", r.Group + 1,
-                                                             r.EffectiveAR)));
-                    if (rows.Any(r => r.Wing != null && r.Group < 0))
+                                               string.Format(CultureInfo.InvariantCulture, "{0}: AR {1:F1}{2}", r.Group + 1,
+                                                             r.GroupAR, r.OwnWing ? " own" : "")));
+                    if (rows.Any(r => r.Wing != null && !r.Shielded && r.Group < 0))
                         legendSwatches.Add(new KeyValuePair<Color, string>(OwnArColor, "own AR"));
+                    if (rows.Any(r => r.Wing != null && r.Shielded))
+                        legendSwatches.Add(new KeyValuePair<Color, string>(ShieldedWingColor, "shielded"));
                     break;
                 case Tint.Cl:
                 case Tint.Cd:
@@ -748,7 +935,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             switch (tint)
             {
                 case Tint.AspectRatio:
-                    return r.Wing != null ? r.EffectiveAR : 0;
+                    return r.Wing != null && !r.Shielded ? r.EffectiveAR : 0;
                 case Tint.Cl:
                     return r.Cl;
                 case Tint.Cd:
@@ -761,8 +948,10 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         }
 
         private static readonly Color Clear = new Color(0, 0, 0, 0);
-        // a panel that keeps its own aspect ratio, in the Wings colors
-        private static readonly Color OwnArColor = new Color(0.4f, 0.4f, 0.4f);
+        // a shielded panel, in the Wings and Aspect Ratio colors: in no wing
+        private static readonly Color ShieldedWingColor = new Color(0.4f, 0.4f, 0.4f);
+        // an exposed panel in no wing (whole-wing aspect ratio off), in the Wings colors
+        private static readonly Color OwnArColor = new Color(0.75f, 0.75f, 0.75f);
         private static readonly Color ShieldedColor = new Color(1, 0.1f, 0.1f), ExposedColor = new Color(0.1f, 0.8f, 0.1f);
 
         // aspect ratio, as a fraction of the largest: blue 0, cyan, green, yellow, red at the largest
@@ -784,9 +973,9 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                 case Tint.Parts:
                     return Hue(rows.IndexOf(r));
                 case Tint.AspectRatio:
-                    return r.Wing == null ? Clear : ArColor((float)(r.EffectiveAR / max));
+                    return r.Wing == null ? Clear : r.Shielded ? ShieldedWingColor : ArColor((float)(r.EffectiveAR / max));
                 case Tint.Wings:
-                    return r.Wing == null ? Clear : r.Group < 0 ? OwnArColor : Hue(r.Group);
+                    return r.Wing == null ? Clear : r.Shielded ? ShieldedWingColor : r.Group < 0 ? OwnArColor : Hue(r.Group);
                 case Tint.Shielded:
                     return r.Wing == null ? Clear : r.Shielded ? ShieldedColor : ExposedColor;
                 case Tint.Cl:
