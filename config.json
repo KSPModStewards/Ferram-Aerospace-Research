@@ -64,19 +64,6 @@
     "replace": {
         "regex": [
             {
-                "pattern": "ferram*/**/*.cs",
-                "substitutions": [
-                    {
-                        "search": "([Cc]opyright )\\d+",
-                        "replace": "\\g<1>$(Year)"
-                    },
-                    {
-                        "search": "(Ferram Aerospace Research) v$(VersionRegex)",
-                        "replace": "\\g<1>"
-                    }
-                ]
-            },
-            {
                 "pattern": "$(ModName).Base/Version.cs",
                 "substitutions": [
                     {
