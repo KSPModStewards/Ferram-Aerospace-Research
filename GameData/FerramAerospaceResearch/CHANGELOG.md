@@ -4,7 +4,9 @@
 
 > This release of FAR has many new aerodynamic options that can be toggled in real time. These new options have been tested and validated against 10 real craft with wind tunnel or in-flight aerodynamic data. The validated craft range from the Wright Flyer and 737 to the Shuttle Orbiter and Saturn V. Every validated craft gets closer to the real data with the new "recommended" options. But there's a risk of overfitting, so the new options default to off for now.
 >
-> This release also adds an optional hydrodynamics model, defaulting off. If enabled, plane ditching, floatplanes, and all watercraft will behave more realistically. This model has also been validated against real watercraft and plane ditching data. It's also been tested that having the model turned off gives the same results as the old release.
+> This release also adds an optional hydrodynamics model, defaulting off. If enabled, plane ditching, floatplanes, and all watercraft will behave more realistically. This model has also been validated against real watercraft and plane ditching data.
+>
+> It's also been tested that having the new aero and hydro model options turned off gives the same results as the old release.
 >
 > Toggle the new model options in the "Model Options" window accessible by right clicking the FAR button in the editor or in flight.
 
