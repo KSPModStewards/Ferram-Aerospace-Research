@@ -138,7 +138,10 @@ namespace FerramAerospaceResearch.Changelog
             return text;
         }
 
-        /// <summary>A section's lines as one rich text block, each change a bullet</summary>
+        /// <summary>
+        /// A section's lines as one rich text block, each change a bullet; a line quoted ("&gt; ", a release's note
+        /// about it) a paragraph of its own, no bullet
+        /// </summary>
         public static string ToRichText(ChangelogSection section)
         {
             var sb = new StringBuilder();
@@ -151,6 +154,12 @@ namespace FerramAerospaceResearch.Changelog
 
                 string trimmed = line.TrimStart();
                 bool indented = trimmed.Length < line.Length;
+                if (trimmed.StartsWith(">"))
+                {
+                    sb.Append(ToRichText(trimmed.Substring(1).TrimStart()));
+                    continue;
+                }
+
                 if (trimmed.StartsWith("- ") || trimmed.StartsWith("* "))
                     trimmed = trimmed.Substring(2);
 

@@ -97,6 +97,11 @@ namespace FerramAerospaceResearch.UnitTests
 
             var section = ChangelogFile.Parse(Sample)[4];
             Assert.Equal("<b>Features:</b>\n• Something\n      • Contributed thing", ChangelogFile.ToRichText(section));
+
+            // a release's note: quoted paragraphs without bullets, then its changes
+            var note = new ChangelogSection(null, "Unreleased");
+            note.Lines.AddRange(new[] { "> A note, `x`", ">", "> More", "", "A change" });
+            Assert.Equal("A note, <color=#ffd27f>x</color>\n\nMore\n\n• A change", ChangelogFile.ToRichText(note));
         }
 
         /// <summary>The shipped file: unreleased changes (or the running version) first, and 0.17.0.0 found</summary>
