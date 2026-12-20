@@ -1,5 +1,5 @@
 /*
-Ferram Aerospace Research v0.17.0.0 "Maxwell"
+Ferram Aerospace Research
 =========================
 Copyright 2022, Benjamin Chung, aka BenChung
 

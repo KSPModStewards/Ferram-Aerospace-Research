@@ -71,8 +71,8 @@
                         "replace": "\\g<1>$(Year)"
                     },
                     {
-                        "search": "v$(VersionRegex)",
-                        "replace": "v$(VersionString)"
+                        "search": "(Ferram Aerospace Research) v$(VersionRegex)",
+                        "replace": "\\g<1>"
                     }
                 ]
             },
