@@ -312,8 +312,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
                     controllableSurface.SetControlStateEditor(CoM,
                                                               vel,
                                                               (float)input.pitchValue,
-                                                              0,
-                                                              0,
+                                                              (float)input.yawValue,
+                                                              (float)input.rollValue,
                                                               input.flaps,
                                                               input.spoilers);
                 if (!Counts(w))
@@ -426,6 +426,10 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             output.BodyCd *= recipArea;
             output.WingCdInduced *= recipArea;
             output.WingCdProfile *= recipArea;
+
+            output.Area = area;
+            output.MAC = MAC;
+            output.Span = b_2;
         }
 
         public void SetState(double machNumber, double Cl, Vector3d CoM, double pitch, int flapSetting, bool spoilers)

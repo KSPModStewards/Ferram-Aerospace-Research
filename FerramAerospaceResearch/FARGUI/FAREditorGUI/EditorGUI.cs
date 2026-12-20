@@ -102,6 +102,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         private bool fitWindow;
         private HeatmapsGUI _heatmaps;
         private EngineDeckGUI _engineDeck;
+        private CoefficientExportGUI _coefficientExport;
 
         private MethodInfo editorReportUpdate;
 
@@ -231,6 +232,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             modeValues.Add(FAREditorMode.AREA_RULING);
             modeLabels.Add(Localizer.Format("FAREditorModeComponents"));
             modeValues.Add(FAREditorMode.COMPONENTS);
+            modeLabels.Add(Localizer.Format("FAREditorModeExport"));
+            modeValues.Add(FAREditorMode.EXPORT);
 
             modeDropdown = new GUIDropDown<FAREditorMode>(modeLabels.ToArray(), modeValues.ToArray());
 
@@ -242,6 +245,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             _components = new ComponentsGUI(_simManager, flapSettingDropDown, celestialBodyDropdown, ShowVoxels);
             _heatmaps = new HeatmapsGUI(_simManager, flapSettingDropDown, celestialBodyDropdown);
             _engineDeck = new EngineDeckGUI(celestialBodyDropdown);
+            _coefficientExport = new CoefficientExportGUI(_simManager, flapSettingDropDown, celestialBodyDropdown);
 
             Color crossSection = FARConfig.GUIColors.LdColor;
             crossSection.a = 0.8f;
@@ -326,6 +330,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             _heatmaps?.Cleanup();
             _heatmaps = null;
             _engineDeck = null;
+            _simManager?.CoefficientExport.Stop();
+            _coefficientExport = null;
             _instantSim = null;
             _areaRulingOverlay.Cleanup();
             _areaRulingOverlay = null;
@@ -778,6 +784,10 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                     if (_components.TakeResize())
                         fitWindow = true;
                     break;
+                case FAREditorMode.EXPORT:
+                    _coefficientExport.Display();
+                    guiRect.height = useKSPSkin ? 450 : 350;
+                    break;
             }
 
             GUI.DragWindow();
@@ -1015,7 +1025,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             HEATMAPS,
             ENGINE_DECK,
             AREA_RULING,
-            COMPONENTS
+            COMPONENTS,
+            EXPORT
         }
     }
 }
