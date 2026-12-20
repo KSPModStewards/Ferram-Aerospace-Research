@@ -1,4 +1,4 @@
-# Ferram Aerospace Research Continued v0.17.0.0 "Maxwell"
+# Ferram Aerospace Research Continued v0.18.0.0 "McCormick"
 
 [![Build](https://github.com/KSPModStewards/Ferram-Aerospace-Research/actions/workflows/package.yml/badge.svg?branch=master)](https://github.com/KSPModStewards/Ferram-Aerospace-Research/actions/workflows/package.yml)  
 Download latest build [here](https://nightly.link/KSPModStewards/Ferram-Aerospace-Research/workflows/package/master/FerramAerospaceResearch.zip)  
