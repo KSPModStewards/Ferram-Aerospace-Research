@@ -123,11 +123,24 @@ namespace FerramAerospaceResearch
 
         private void Update()
         {
+            if (blizzyButtonChanged)
+            {
+                blizzyButtonChanged = false;
+                DestroyBlizzyButton();
+                if (FARDebugValues.useBlizzyToolbar)
+                    CreateBlizzyButton();
+            }
+
             if (!hasScenarioChanged)
                 return;
             OnScenarioChanged();
             hasScenarioChanged = false;
         }
+
+        // the toolbar setting switched in the debug window: its button made or removed in the next Update, not in the
+        // window's OnGUI pass, where Blizzy's toolbar would draw a button in a repaint its layout did not have (IMGUI's
+        // "Getting control 0's position in a group with only 0 controls")
+        private static bool blizzyButtonChanged;
 
         // ReSharper disable once MemberCanBeMadeStatic.Local -> static does not work with GameEvents
         private void OnSceneChange(GameEvents.FromToAction<GameScenes, GameScenes> fromToScenes)
@@ -669,12 +682,7 @@ namespace FerramAerospaceResearch
                                                                    thisStyle);
 
                 if (tmp != FARDebugValues.useBlizzyToolbar)
-                {
-                    DestroyBlizzyButton();
-
-                    if (FARDebugValues.useBlizzyToolbar)
-                        CreateBlizzyButton();
-                }
+                    blizzyButtonChanged = true;
             }
 
             GUILayout.EndVertical();
