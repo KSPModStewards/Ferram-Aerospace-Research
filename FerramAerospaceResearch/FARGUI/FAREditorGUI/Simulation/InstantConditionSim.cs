@@ -81,6 +81,18 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
         private List<FARAeroPartModule> _currentAeroModules;
         private List<FARWingAerodynamicModel> _wingAerodynamicModel;
 
+        // Skin friction from THIS wing's own chord (MAC), the way flight computes it. A single vehicle-length value
+        // understates wing skin friction badly, since a wing chord is far shorter than the fuselage (higher Reynolds ->
+        // lower Cf), which under-predicts wing profile drag. Reynolds/length is length-independent, so scale it by the
+        // wing's MAC.
+        private static double? WingSkinFriction(FARWingAerodynamicModel w, double? reynoldsPerLength, double? skinFriction, double mach)
+        {
+            double wingMAC = w.GetMAC();
+            return reynoldsPerLength > 0 && wingMAC > 0
+                       ? FARAeroUtil.SkinFrictionDrag(reynoldsPerLength.Value * wingMAC, mach)
+                       : skinFriction;
+        }
+
         // Unused: nothing in FAR calls it (commented out after the test suite's coverage run)
         // internal List<FARWingAerodynamicModel> WingModels => _wingAerodynamicModel;
 
@@ -108,6 +120,11 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
         // captured once so worker threads can read plain data. Active only during a parallel sweep.
         private bool _simActive;
         private Vector3d _simCoM;
+
+        // the stock lifting surfaces on the craft (FARDebugValues.modelFixes), and their snapshot for a
+        // parallel sweep's workers
+        private List<ModuleLiftingSurface> _stockModules = new List<ModuleLiftingSurface>();
+        private StockLiftingSurfaces _simStock = StockLiftingSurfaces.None;
         private EditorFacility _simEditorFacility;
 
         /// <summary>
@@ -151,6 +168,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             _wingAerodynamicModel = wingAerodynamicModel;
             _maxCrossSectionFromBody = vehicleAero.MaxCrossSectionArea;
             _bodyLength = vehicleAero.Length;
+            _stockModules = StockLiftingSurfaces.Find(EditorLogic.fetch != null ? EditorLogic.SortedShipList : null);
         }
 
         public static double CalculateAccelerationDueToGravity(CelestialBody body, double alt)
@@ -166,9 +184,12 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
         /// <summary>
         ///     Whether a wing counts in the editor's sums, its force and its area in the reference area, MAC and span:
         ///     every wing but a shielded one, and every control surface (set free to deflect here, where in flight a stowed
-        ///     one gives no force), so that the reference stays the same whatever the controls' deflection
+        ///     one gives no force), so that the reference stays the same whatever the controls' deflection. With the
+        ///     old-model fixes, not a control surface that is always shielded (one under cover that cannot deflect out of
+        ///     it, a hull plate), which in flight gives no force at all
         /// </summary>
-        internal static bool Counts(FARWingAerodynamicModel w) => w is FARControllableSurface || !w.GetShielded();
+        internal static bool Counts(FARWingAerodynamicModel w) =>
+            w is FARControllableSurface surface ? !(FARDebugValues.modelFixes && surface.AlwaysShielded) : !w.GetShielded();
 
         public void GetClCdCmSteady(
             InstantConditionSimInput input,
@@ -253,25 +274,35 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             double? skinFriction = AeroCondition?.SkinFriction;
             double? condReynoldsPerLength = AeroCondition?.ReynoldsPerLength;
 
+            // with the old-model fixes, every wing takes this condition's airflow before any wing's force is taken: a
+            // wing reads its neighbours' angle of attack from the airflow they last had, and one later in the list
+            // still had the previous condition's (a rudder behind fin pieces listed after it lifted at no sideslip
+            // after a call in sideslip)
+            bool primeFirst = FARDebugValues.modelFixes;
+            if (primeFirst)
+                foreach (FARWingAerodynamicModel w in _wingAerodynamicModel)
+                {
+                    if (!(w && w.part))
+                        continue;
+                    w.ComputeForceEditor(velocity, input.machNumber, 2, WingSkinFriction(w, condReynoldsPerLength, skinFriction, input.machNumber));
+                    if (clear)
+                        w.EditorClClear(reset_stall);
+                }
+
             foreach (FARWingAerodynamicModel w in _wingAerodynamicModel)
             {
                 if (!(w && w.part))
                     continue;
 
-                // Skin friction from THIS wing's own chord (MAC), the way flight computes it. A single
-                // vehicle-length value understates wing skin friction badly, since a wing chord is far
-                // shorter than the fuselage (higher Reynolds -> lower Cf), which under-predicts wing
-                // profile drag. Reynolds/length is length-independent, so scale it by the wing's MAC.
-                double wingMAC = w.GetMAC();
-                double? wingSkinFriction = condReynoldsPerLength > 0 && wingMAC > 0
-                                               ? FARAeroUtil.SkinFrictionDrag(condReynoldsPerLength.Value * wingMAC,
-                                                                              input.machNumber)
-                                               : skinFriction;
+                double? wingSkinFriction = WingSkinFriction(w, condReynoldsPerLength, skinFriction, input.machNumber);
 
-                w.ComputeForceEditor(velocity, input.machNumber, 2, wingSkinFriction);
+                if (!primeFirst)
+                {
+                    w.ComputeForceEditor(velocity, input.machNumber, 2, wingSkinFriction);
 
-                if (clear)
-                    w.EditorClClear(reset_stall);
+                    if (clear)
+                        w.EditorClClear(reset_stall);
+                }
 
                 Vector3d relPos = w.GetAerodynamicCenter() - CoM;
 
@@ -281,8 +312,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
                     controllableSurface.SetControlStateEditor(CoM,
                                                               vel,
                                                               (float)input.pitchValue,
-                                                              0,
-                                                              0,
+                                                              (float)input.yawValue,
+                                                              (float)input.rollValue,
                                                               input.flaps,
                                                               input.spoilers);
                 if (!Counts(w))
@@ -343,6 +374,29 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             output.Cn += Vector3d.Dot(centerMoment, liftDown);
             output.C_roll += Vector3d.Dot(centerMoment, velocity);
 
+            // the stock lifting surfaces FAR leaves in place (Breaking Ground blades): the force stock gives them in
+            // flight, at q = 1 Pa (kN x 1000: the scale of the sums above); their area is not in the reference area
+            if (FARDebugValues.modelFixes)
+            {
+                StockLiftingSurfaces stock = sweep ? _simStock : StockLiftingSurfaces.Capture(_stockModules);
+                foreach (StockLiftingSurfaces.Surface s in stock.Surfaces)
+                {
+                    Vector3d liftArm = (Vector3d)s.LiftPoint - CoM, dragArm = (Vector3d)s.DragPoint - CoM;
+                    Vector3d vel = velocity + Vector3d.Cross(angVel, liftArm);
+                    stock.Force(s, (Vector3)vel.normalized, 1, (float)input.machNumber, out Vector3 stockLift, out Vector3 stockDrag);
+                    Vector3d lift = (Vector3d)stockLift * 1000, drag = (Vector3d)stockDrag * 1000, force = lift + drag;
+
+                    output.Cl += -Vector3d.Dot(force, liftDown);
+                    output.Cy += Vector3d.Dot(force, sideways);
+                    output.Cd += -Vector3d.Dot(force, velocity);
+
+                    Vector3d moment = -Vector3d.Cross(liftArm, lift) - Vector3d.Cross(dragArm, drag);
+                    output.Cm += Vector3d.Dot(moment, sideways);
+                    output.Cn += Vector3d.Dot(moment, liftDown);
+                    output.C_roll += Vector3d.Dot(moment, velocity);
+                }
+            }
+
             double recipArea;
             if (area.NearlyEqual(0))
             {
@@ -372,6 +426,10 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             output.BodyCd *= recipArea;
             output.WingCdInduced *= recipArea;
             output.WingCdProfile *= recipArea;
+
+            output.Area = area;
+            output.MAC = MAC;
+            output.Span = b_2;
         }
 
         public void SetState(double machNumber, double Cl, Vector3d CoM, double pitch, int flapSetting, bool spoilers)
@@ -471,6 +529,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
                     if (m != null)
                         m.SetSimGeometry(true);
 
+            _simStock = StockLiftingSurfaces.Capture(_stockModules);
+
             // New slot epoch: the main thread takes slot 0 on its next scratch access (the warm-up cell)
             // and each worker takes the next slot on its first access.
             SimThreadContext.BeginSweep();
@@ -483,6 +543,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
         public void EndParallelSweep()
         {
             _simActive = false;
+            _simStock = StockLiftingSurfaces.None;
             FARAeroUtil.SimAdiabaticIndexOverride = null;
 
             // Clear every slot's viscous AeroCondition. The sweep's main-thread warm-up cell sets it

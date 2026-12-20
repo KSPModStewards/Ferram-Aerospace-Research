@@ -179,11 +179,17 @@ namespace FerramAerospaceResearch.KspTests
             public double Wave, Cd05, Cd10;
             public string Owners;
 
+            // the coefficients to float precision at best: each section's force is a float, and its double axial force
+            // differs ~1e-12 between identical voxelizations, so a force on a rounding edge moves a float step (the Mach 1
+            // Cd 1e-9 apart, 2026-12-10). The wave drag area is double from the voxels throughout
+            private const double CoefficientRel = 1e-7;
+
             public void AssertNear(Answer o, double rel, string what)
             {
+                double cRel = Math.Max(rel, CoefficientRel);
                 Assert.Near(o.Wave, Wave, rel * Math.Abs(o.Wave), "Mach 1 wave drag area, " + what);
-                Assert.Near(o.Cd05, Cd05, rel * Math.Abs(o.Cd05), "Cd at Mach 0.5, " + what);
-                Assert.Near(o.Cd10, Cd10, rel * Math.Abs(o.Cd10), "Cd at Mach 1, " + what);
+                Assert.Near(o.Cd05, Cd05, cRel * Math.Abs(o.Cd05), "Cd at Mach 0.5, " + what);
+                Assert.Near(o.Cd10, Cd10, cRel * Math.Abs(o.Cd10), "Cd at Mach 1, " + what);
             }
 
             public override string ToString() => $"wave drag area {Wave:R} m2, Cd {Cd05:R} at Mach 0.5, {Cd10:R} at Mach 1; voxels {Owners}";

@@ -249,6 +249,11 @@ namespace ferram4
             }
         }
 
+        internal override int PredictionStateLength => base.PredictionStateLength + ControlSurfaceScratch.StateLength;
+
+        internal override int PredictionState(double[] buf, int k, bool load) =>
+            _ctrlScratch.State(buf, base.PredictionState(buf, k, load), load);
+
         /// <summary>
         /// A prediction starts from the fixed wing state but flies the surface as it is deflected now: the control
         /// state (deflection, deflected normal, control mapping, shielding) is the flight's, slot 0's.
@@ -277,7 +282,7 @@ namespace ferram4
                 Exponent = exponent,
                 MinControl = minControl,
                 AtmDensityASL = vessel != null && vessel.lastBody != null ? vessel.lastBody.atmDensityASL : 1.0,
-                AreaExposedFactor = NUFAR_areaExposedFactor,
+                AreaExposedFactor = NUFAR_shieldExposedFactor,
                 TotalExposedAreaFactor = NUFAR_totalExposedAreaFactor,
                 S = S
             };
@@ -520,7 +525,9 @@ namespace ferram4
             //get an actual lift vector out of it
             maxLiftVec *= (float)(vessel.dynamicPressurekPa * S);
 
-            Vector3 relPosVector = AerodynamicCenter - vessel.CoM;
+            //the deflection's lift where the surface's own angle's acts (FARDebugValues.modelFixes; off the present
+            //centre, as before, which wanders with the lift's ratios on a surface near zero lift)
+            Vector3 relPosVector = (FARDebugValues.modelFixes ? OwnLiftCenter : AerodynamicCenter) - vessel.CoM;
 
             var maxMomentVector = Vector3.Cross(relPosVector, maxLiftVec);
 
@@ -793,18 +800,41 @@ namespace ferram4
             lastReferenceTransform = vessel.ReferenceTransform;
         }
 
+        // a shielded surface deflected further than this (deg) comes out of the cover
+        private const double ShieldDeflection = 5;
+
         private void CheckShielded()
         {
-            if (!(NUFAR_areaExposedFactor < 0.1 * S) || NUFAR_totalExposedAreaFactor.NearlyEqual(0))
+            if (!(NUFAR_shieldExposedFactor < 0.1 * S) || NUFAR_totalExposedAreaFactor.NearlyEqual(0))
                 return;
 
             // A sweep worker or a prediction writes its slot's value (the one GetShielded reads there); the
             // instance field is the flight's and the main thread's, shared with every other thread.
             if (SlotShielding)
-                _ctrlScratch.IsShielded = Math.Abs(AoAoffset) <= 5;
+                _ctrlScratch.IsShielded = Math.Abs(AoAoffset) <= ShieldDeflection;
             else
-                isShielded = Math.Abs(AoAoffset) <= 5;
+                isShielded = Math.Abs(AoAoffset) <= ShieldDeflection;
         }
+
+        /// <summary>
+        ///     The most the surface can deflect (deg): its control range when any input moves it, and its flap or spoiler
+        ///     deflection. 0 for a hull plate (every axis 0, or no range, and no flap or spoiler).
+        /// </summary>
+        internal double MaxControlDeflection
+        {
+            get
+            {
+                bool controlled = !pitchaxis.NearlyEqual(0) || !yawaxis.NearlyEqual(0) || !rollaxis.NearlyEqual(0) ||
+                                  !brakeRudder.NearlyEqual(0) || !pitchaxisDueToAoA.NearlyEqual(0);
+                return (controlled ? Math.Abs(maxdeflect) : 0) + (isFlap || isSpoiler ? Math.Abs(maxdeflectFlap) : 0);
+            }
+        }
+
+        /// <summary>
+        ///     Shielded at rest and never deflected far enough to come out of the cover: shielded whatever the controls
+        ///     (a hull plate under other parts)
+        /// </summary>
+        internal bool AlwaysShielded => ShieldedAtRest && MaxControlDeflection <= ShieldDeflection;
 
         // Whether the shield state lives in the slot's scratch: on a sweep worker and inside a prediction.
         private bool SlotShielding

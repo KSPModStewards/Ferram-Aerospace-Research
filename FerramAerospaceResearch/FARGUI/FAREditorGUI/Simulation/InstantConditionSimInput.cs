@@ -54,6 +54,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
         public double phiDot;
         public double machNumber;
         public double pitchValue;
+        public double yawValue;
+        public double rollValue;
         public int flaps;
         public bool spoilers;
 

@@ -424,6 +424,22 @@ namespace FerramAerospaceResearch
             return ratio;
         }
 
+        /// <summary>
+        ///     The Mach number behind an oblique shock at angle asin(sinBeta) to a stream of Mach M: the normal shock's on
+        ///     the normal component, Mn2 / sin(beta - theta), theta the flow's turn (theta-beta-Mach). The tangential
+        ///     velocity goes through the shock unchanged, not its Mach number: the gas behind is hotter (at Mach 20 a
+        ///     43 deg turn leaves Mach 1.8, not the 10 of the upstream tangential Mach).
+        /// </summary>
+        public static double ObliqueShockDownstreamMach(double M, double sinBeta)
+        {
+            double gamma = CurrentAdiabaticIndex;
+            double beta = Math.Asin(sinBeta.Clamp(1 / Math.Max(M, 1), 1));
+            double m2s2 = M * M * Math.Sin(beta) * Math.Sin(beta);
+            double normalOutM = MachBehindShockCalc(Math.Sqrt(Math.Max(m2s2, 1)));
+            double theta = Math.Atan(2 / Math.Tan(beta) * Math.Max(m2s2 - 1, 0) / (M * M * (gamma + Math.Cos(2 * beta)) + 2));
+            return normalOutM / Math.Max(Math.Sin(beta - theta), 1e-6);
+        }
+
         public static bool IsNonphysical(Part p)
         {
             return p.physicalSignificance == Part.PhysicalSignificance.NONE ||
@@ -716,11 +732,44 @@ namespace FerramAerospaceResearch
             double transitionFraction = TRANSITION_REYNOLDS_NUMBER / reynoldsNumber;
 
             double laminarCf = 1.328 / Math.Sqrt(TRANSITION_REYNOLDS_NUMBER);
-            double turbulentCfInLaminar = 0.074 / Math.Pow(TRANSITION_REYNOLDS_NUMBER, 0.2);
-            double turbulentCf = 0.074 / Math.Pow(reynoldsNumber, 0.2);
+            double turbulentCfInLaminar = TurbulentCf(TRANSITION_REYNOLDS_NUMBER);
+            double turbulentCf = TurbulentCf(reynoldsNumber);
 
-            return (turbulentCf - transitionFraction * (turbulentCfInLaminar - laminarCf)) *
+            // the compressibility factor (FARDebugValues.wettedFriction) on the turbulent share only: the laminar run is
+            // left as below transition, and the friction stays continuous there
+            //off, the released expression, for its rounding
+            if (!FARDebugValues.wettedFriction)
+                return (turbulentCf - transitionFraction * (turbulentCfInLaminar - laminarCf)) *
+                       ROUGHNESS_SKIN_FRICTION_MULTIPLIER;
+            double compressibility = TurbulentCompressibilityFactor(machNumber);
+            return ((turbulentCf - transitionFraction * turbulentCfInLaminar) * compressibility +
+                    transitionFraction * laminarCf) *
                    ROUGHNESS_SKIN_FRICTION_MULTIPLIER;
+        }
+
+        /// <summary>
+        ///     A smooth flat plate's turbulent skin friction, incompressible, at a Reynolds number on its length: with
+        ///     FARDebugValues.schlichtingFriction the Prandtl-Schlichting law, 0.455 / (log10 Re)^2.58 (DATCOM, Raymer), else
+        ///     Prandtl's 1/5-power law, 0.074 / Re^0.2, which fits it near 10^7 and falls below it past (x0.87 at 10^8,
+        ///     x0.79 at 5x10^8, x0.75 at 10^9: a launch stack's whole-length Reynolds number)
+        /// </summary>
+        public static double TurbulentCf(double reynoldsNumber)
+        {
+            if (FARDebugValues.schlichtingFriction)
+                return 0.455 / Math.Pow(Math.Log10(reynoldsNumber), 2.58);
+            return 0.074 / Math.Pow(reynoldsNumber, 0.2);
+        }
+
+        /// <summary>
+        ///     The turbulent boundary layer's skin friction over its incompressible value at a Mach number, adiabatic wall:
+        ///     (1 + 0.144 M^2)^-0.65 (Raymer, from the reference temperature method; 0.98 at Mach 0.5, 0.95 at Mach 0.785, 0.74
+        ///     at Mach 2, 0.58 at Mach 3). The heated air near the wall is thinner: a supersonic aircraft's friction drag falls with speed.
+        /// </summary>
+        public static double TurbulentCompressibilityFactor(double machNumber)
+        {
+            if (machNumber <= 0)
+                return 1;
+            return Math.Pow(1 + 0.144 * machNumber * machNumber, -0.65);
         }
 
         public static void UpdateCurrentActiveBody(CelestialBody body)
@@ -859,6 +908,11 @@ namespace FerramAerospaceResearch
             double taperRatio
         )
         {
+            //a reverse-tapered panel (tip chord over root chord above 1) as the same trapezoid the other way round: the
+            //fit is for taper 0..1, and its quartic in taper ran away above it (the YF-12A's inboard elevon strip, 0.03 m
+            //at its root and 1.4 m at its tip, taper 46: e 1e-6, an induced Cd of 2000 that doubled the craft's drag)
+            if (taperRatio > 1 && FARDebugValues.modelFixes)
+                taperRatio = 1 / taperRatio;
             //model coupling between taper and sweep
             double deltaTaper = Math.Acos(CosSweepAngle) * FARMathUtil.rad2deg;
             deltaTaper = ExponentialApproximation(-0.0375 * deltaTaper);

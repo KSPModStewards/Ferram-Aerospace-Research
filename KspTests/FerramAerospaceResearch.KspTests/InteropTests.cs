@@ -556,22 +556,23 @@ namespace FerramAerospaceResearch.KspTests
                 : $"{Reflect.Get(command, "FullId")}: '{Reflect.Get(command, "ToolTip")}', {Reflect.Get(command, "TexturePath")}";
 
         /// <summary>The toolbar's click on its button, as its GUI makes it: in an OnGUI pass, with that mouse button.</summary>
+        // the toolbar clicks a button from GUI.Button, in a mouse-up event: given here as one, between frames. In an
+        // OnGUI pass (layout or repaint) the window the click opens is drawn in a repaint its layout did not have, which
+        // IMGUI throws on ("Getting control 0's position in a group with only 0 controls"), as no real click does
         private static IEnumerator ClickInToolbar(object command, int mouseButton)
         {
-            yield return InOnGui(() =>
+            yield return null;
+            Event was = Event.current;
+            Event.current = new Event { type = EventType.MouseUp, button = mouseButton };
+            try
             {
-                Event e = Event.current;
-                int was = e.button;
-                e.button = mouseButton;
-                try
-                {
-                    Reflect.Call(command, "click");
-                }
-                finally
-                {
-                    e.button = was;
-                }
-            }, $"a click ({mouseButton}) on {Reflect.Get(command, "FullId")}");
+                Reflect.Call(command, "click");
+            }
+            finally
+            {
+                Event.current = was;
+            }
+
             yield return Wait.Frames(2);
         }
 
@@ -683,7 +684,7 @@ namespace FerramAerospaceResearch.KspTests
         /// TweakScale's scale of the part set to that factor through its part action window, as its control sets it:
         /// the free scale's value (in its units, guiDefaultScale per 1) or the nearest of the stepped scale's sizes.
         /// </summary>
-        private static IEnumerator SetTweakScale(Part part, PartModule tweakScale, float factor)
+        internal static IEnumerator SetTweakScale(Part part, PartModule tweakScale, float factor)
         {
             bool free = ((bool)Reflect.Get(tweakScale, "isFreeScale"));
             float unit = ((float)Reflect.Get(tweakScale, "guiDefaultScale"));

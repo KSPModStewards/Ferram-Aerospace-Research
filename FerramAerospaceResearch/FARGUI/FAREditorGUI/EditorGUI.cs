@@ -102,6 +102,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         private bool fitWindow;
         private HeatmapsGUI _heatmaps;
         private EngineDeckGUI _engineDeck;
+        private CoefficientExportGUI _coefficientExport;
 
         private MethodInfo editorReportUpdate;
 
@@ -116,6 +117,51 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         private GUIDropDown<FAREditorMode> modeDropdown;
         private FAREditorMode currentMode = FAREditorMode.STATIC;
         public static EditorGUI Instance { get; private set; }
+
+        /// <summary>
+        ///     The craft voxelized with its landing gear up: a retractable gear part (IsRetractableGear) left out of the
+        ///     voxel model, folded away into the body as it flies, for the heatmaps' sweeps (HeatmapsGUI). Main thread.
+        /// </summary>
+        internal static bool GearUp;
+
+        /// <summary>Whether the voxel model the editor's aero data was last built from has the gear up.</summary>
+        internal bool VoxelGearUp { get; private set; }
+
+        // the gear of the voxelization running, recorded once it has started (TryVoxelUpdate)
+        private bool _voxelizingGearUp;
+
+        /// <summary>
+        ///     Counts the voxelizations started, and the one the editor's aero data was last built from: a request (as
+        ///     the heatmaps' gear switch) knows its own voxelization by the count when it is done
+        /// </summary>
+        internal int VoxelizationsStarted { get; private set; }
+
+        internal int VoxelizationCompleted { get; private set; }
+
+        /// <summary>A voxelization running (its result not yet in the aero data).</summary>
+        internal bool Voxelizing => _vehicleAero.Voxelizing;
+
+        private int _voxelizingNumber;
+
+        /// <summary>
+        ///     A landing gear that retracts: a wheel with stock's deployment module or a mod's deploying or retracting
+        ///     gear module (Kerbal Foundries' adjustable gear). Fixed gear stays down.
+        /// </summary>
+        internal static bool IsRetractableGear(Part p)
+        {
+            bool wheel = false, retracts = false;
+            foreach (PartModule m in p.Modules)
+            {
+                string n = m.moduleName;
+                if (n == "ModuleWheelBase" || n == "KSPWheelBase")
+                    wheel = true;
+                if (n == "ModuleWheelDeployment" || n == "KSPWheelAdjustableGear" || n == "KSPWheelDeployment" ||
+                    n.Contains("Retract"))
+                    retracts = true;
+            }
+
+            return wheel && retracts;
+        }
 
         public static Rect GUIRect
         {
@@ -186,6 +232,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             modeValues.Add(FAREditorMode.AREA_RULING);
             modeLabels.Add(Localizer.Format("FAREditorModeComponents"));
             modeValues.Add(FAREditorMode.COMPONENTS);
+            modeLabels.Add(Localizer.Format("FAREditorModeExport"));
+            modeValues.Add(FAREditorMode.EXPORT);
 
             modeDropdown = new GUIDropDown<FAREditorMode>(modeLabels.ToArray(), modeValues.ToArray());
 
@@ -197,6 +245,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             _components = new ComponentsGUI(_simManager, flapSettingDropDown, celestialBodyDropdown, ShowVoxels);
             _heatmaps = new HeatmapsGUI(_simManager, flapSettingDropDown, celestialBodyDropdown);
             _engineDeck = new EngineDeckGUI(celestialBodyDropdown);
+            _coefficientExport = new CoefficientExportGUI(_simManager, flapSettingDropDown, celestialBodyDropdown);
 
             Color crossSection = FARConfig.GUIColors.LdColor;
             crossSection.a = 0.8f;
@@ -281,6 +330,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             _heatmaps?.Cleanup();
             _heatmaps = null;
             _engineDeck = null;
+            _simManager?.CoefficientExport.Stop();
+            _coefficientExport = null;
             _instantSim = null;
             _areaRulingOverlay.Cleanup();
             _areaRulingOverlay = null;
@@ -450,6 +501,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         private void Update()
         {
             VoxelizationThreadpool.Instance.ExecuteMainThreadTasks();
+            // the heatmaps' gear (a Run waiting for it, back as built after a sweep) on any tab, or with the window shut
+            _heatmaps?.UpdateGear();
         }
 
         private void FixedUpdate()
@@ -470,6 +523,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                     voxelWatch.Reset();
 
                     _simManager.UpdateAeroData(_vehicleAero, _wingAerodynamicModel);
+                    VoxelGearUp = _voxelizingGearUp;
+                    VoxelizationCompleted = _voxelizingNumber;
                     _components.MarkDirty();
                     UpdateCrossSections();
                     
@@ -518,9 +573,12 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
 
             _currentGeometryModules.Clear();
 
+            bool gearUp = GearUp;
             foreach (Part p in partList)
             {
                 if (!(p.FindModuleImplementingFast<GeometryPartModule>() is GeometryPartModule g))
+                    continue;
+                if (gearUp && IsRetractableGear(p))
                     continue;
                 if (g.Ready)
                 {
@@ -545,7 +603,12 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                                             FARSettingsScenarioModule.VoxelSettings.numVoxelsControllableVessel,
                                             partList,
                                             _currentGeometryModules))
+            {
+                // started: what it is made with (one already running when it would not start completes as its own)
+                _voxelizingGearUp = gearUp;
+                _voxelizingNumber = ++VoxelizationsStarted;
                 return;
+            }
             voxelWatch.Stop();
             voxelWatch.Reset();
             _updateRateLimiter = FARSettingsScenarioModule.VoxelSettings.minPhysTicksPerUpdate - 2;
@@ -720,6 +783,10 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                     _components.Display();
                     if (_components.TakeResize())
                         fitWindow = true;
+                    break;
+                case FAREditorMode.EXPORT:
+                    _coefficientExport.Display();
+                    guiRect.height = useKSPSkin ? 450 : 350;
                     break;
             }
 
@@ -958,7 +1025,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             HEATMAPS,
             ENGINE_DECK,
             AREA_RULING,
-            COMPONENTS
+            COMPONENTS,
+            EXPORT
         }
     }
 }

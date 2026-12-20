@@ -52,6 +52,9 @@ namespace FerramAerospaceResearch.FARPartGeometry
 
         public Vector3d centroid;
 
+        //the body's centroid (the parts that are not wings, SectionShape): the centroid where the section has none
+        public Vector3d bodyCentroid;
+
         //second derivative of area, used in calculating slender body wave drag
         public double secondAreaDeriv;
 
@@ -62,6 +65,14 @@ namespace FerramAerospaceResearch.FARPartGeometry
         public Vector3d flatNormalVector;
 
         public Dictionary<Part, SideAreaValues> partSideAreaValues;
+
+        //the body's (the parts that are not wings) Newtonian widths (m) for a crossflow arriving on each face of the section:
+        //its -x, +x, -y and +y faces in the section's own frame (SectionShape); the body's area (m2); and the section's x and
+        //y axes in vessel coordinates
+        public double newtonWidthXLo, newtonWidthXHi, newtonWidthYLo, newtonWidthYHi, bodyArea;
+        //the body's breadth across the section's x (its y faces' projected width) and across y (m)
+        public double newtonBreadthX, newtonBreadthY;
+        public Vector3d sectionXAxis, sectionYAxis;
 
         //pressure coefficients calculated for this section near Mach 1 when sweeping forward and backward through the voxel
         public double cpSonicForward, cpSonicBackward;

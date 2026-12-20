@@ -56,11 +56,14 @@ namespace FerramAerospaceResearch.FARPartGeometry
 
         public readonly int Priority;
         public readonly int Order;
+        // a wing panel (a control surface too): its claim on a voxel another part owns is kept (PartSizePair.wing)
+        public readonly bool Wing;
 
-        public VoxelOwnerRank(int priority, int order)
+        public VoxelOwnerRank(int priority, int order, bool wing = false)
         {
             Priority = priority;
             Order = order;
+            Wing = wing;
         }
     }
 
@@ -238,10 +241,42 @@ namespace FerramAerospaceResearch.FARPartGeometry
                 return;
             }
 
-            if (owner is null || Outranks(Rank(p), location, Rank(owner), pair.ownerLocation))
+            VoxelOwnerRank rank = Rank(p), ownerRank = owner is null ? VoxelOwnerRank.None : Rank(owner);
+            if (owner is null || Outranks(rank, location, ownerRank, pair.ownerLocation))
             {
+                // a wing panel losing the voxel keeps its claim on it
+                if (!(owner is null) && ownerRank.Wing)
+                    ClaimForWing(pair, owner, ownerRank, pair.ownerLocation);
                 pair.part = p;
                 pair.ownerLocation = location;
+            }
+            else if (rank.Wing)
+            {
+                ClaimForWing(pair, p, rank, location);
+            }
+        }
+
+        /// <summary>
+        ///     A wing panel's claim on a voxel another part owns (a hinge or a pad on the panel, thicker in it): the deepest
+        ///     claim, then the one earlier in the part list, whatever order they come in. Counted for the panel's exposure
+        ///     with FARDebugValues.wingSharedVoxels (VehicleVoxel.DetermineIfPartGetsForcesAndAreas); the voxel's owner and
+        ///     the body's shape are as before
+        /// </summary>
+        private void ClaimForWing(PartSizePair pair, Part wing, VoxelOwnerRank rank, byte location)
+        {
+            Part held = pair.wing;
+            if (ReferenceEquals(held, wing))
+            {
+                if (location > pair.wingLocation)
+                    pair.wingLocation = location;
+                return;
+            }
+
+            if (held is null || location > pair.wingLocation ||
+                location == pair.wingLocation && rank.Order < Rank(held).Order)
+            {
+                pair.wing = wing;
+                pair.wingLocation = location;
             }
         }
 

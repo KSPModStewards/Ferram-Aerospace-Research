@@ -28,6 +28,8 @@ When a wing or fairing tears off, the parts lost with it now leave the staging l
 
 The editor's Components tab now labels each wing on the craft with its number and aspect ratio. [#204](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/204)  
 
+New editor Coefficient Export tab: the craft's force and moment coefficients over a grid of Mach, angle of attack, sideslip, altitude (with "More accurate aerodynamics") and pitch, yaw (with the brake rudders) and roll inputs, written to a CSV file in `Logs/FerramAerospaceResearch`  
+
 0.17.0.0V "Maxwell"------------------------------------  
 
 Wing aspect ratio is computed from the whole wing a panel belongs to, so a wing split into several panels flies like the same wing as one panel. Turn off "whole-wing aspect ratio" in the Model Options window (right-click FAR's toolbar button) for the old behavior [#174](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/174)  
