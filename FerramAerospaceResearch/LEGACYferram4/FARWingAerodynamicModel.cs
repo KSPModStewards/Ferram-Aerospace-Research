@@ -1441,14 +1441,12 @@ namespace ferram4
                                 worldSpaceDragForce = worldSpaceLiftForce = Vector3.zero;
                             }
 
-                            // the water's drag as a force along the flow, at most half of what stops the body's motion
-                            // through the water in a step (the body: WaterHost's, the panel's own without one). It was
-                            // five times this as the rigidbody's drag (hackWaterDragVal): Unity's linear drag damps the
-                            // panel's whole velocity, not its motion through the water, and a light panel's to a standstill
-                            // in a step, its joint snapping it back: a B9 wing dipped in a wave bounced off like rubber
-                            double dragMax = 0.5 * (rb.mass + waterHostMass) * v_scalar / TimeWarp.fixedDeltaTime;
-                            if (waterDragForce.magnitude > dragMax)
-                                waterDragForce *= (float)(dragMax / waterDragForce.magnitude);
+                            //extra water drag factor for wings
+                            // (the old water: Unity's linear drag damps the panel's whole velocity, a light panel's to
+                            // a standstill in a step, its joint snapping it back; hydrodynamics on takes the water's
+                            // drag as a force on the body the panel is on, WaterHost)
+                            aeroModule.hackWaterDragVal +=
+                                Math.Abs(waterDragForce.magnitude / (rb.mass * rb.velocity.magnitude)) * 5;
 
                             waterLiftForce *= (float)PhysicsGlobals.BuoyancyWaterLiftScalarEnd;
                             if (part.partBuoyancy.splashedCounter < PhysicsGlobals.BuoyancyWaterDragTimer)
@@ -1479,8 +1477,8 @@ namespace ferram4
                             waterLiftForce *= (float)waterLiftScalar;
                             worldSpaceLiftForce *= (float)waterLiftScalar;
 
-                            force = worldSpaceDragForce + worldSpaceLiftForce + waterLiftForce + waterDragForce;
-                            worldSpaceForce = force;
+                            force = worldSpaceDragForce + worldSpaceLiftForce + waterLiftForce;
+                            worldSpaceForce = force + waterDragForce;
                         }
 
                         Vector3d scaledForce = worldSpaceForce;
@@ -1890,8 +1888,8 @@ namespace ferram4
         /// </summary>
         private Part WaterHost()
         {
-            // (with FAR's hydrodynamics or without: its water as thick air on a wing panel the same light part)
-            if (part.submergedPortion <= 0)
+            // (hydrodynamics off: none, the old water's force on the panel itself)
+            if (!FARDebugValues.hydrodynamics || part.submergedPortion <= 0)
                 return null;
             Part p = part.parent;
             for (int hop = 0; hop < 32 && p != null && p.Modules.Contains<FARWingAerodynamicModel>(); hop++)
