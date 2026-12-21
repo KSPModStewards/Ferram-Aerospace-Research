@@ -186,113 +186,6 @@ namespace FerramAerospaceResearch.KspTests
             }
         }
 
-        /// <summary>
-        /// The lift fan (two counter-rotating EM-16 rotors, 16 medium propeller blades each, in an open tube through the
-        /// hull, doors over and louvres under it on servos) lifts once its doors open. Breaking Ground blades keep stock
-        /// aero and have no voxels; with FARDebugValues.buriedStockSurfaces a blade inside the craft's filled voxels is
-        /// shielded and gives nothing. As built (the Halcyon's cruise pose, its VTOL Transition sequence at the end) the
-        /// doors are shut and the blades shielded, turning or not: issue 203's phantom drag. Its hover pose (the
-        /// sequence's start: doors -90 deg, louvres -137 and 177, rotors at 420 rpm) opens the tube: once the servos stop
-        /// the craft is voxelized again with the doors where they are, some blades are outside the craft and so, the
-        /// rotors turning, none is shielded (StockRotors); each rotor's blades push up, as much as with the option off.
-        /// Stopped, each blade is on its own again: those in the tube are shielded.
-        /// </summary>
-        [UITest(Kind = "Check", StartsAt = StartState.Flight, Craft = Twin, CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 900)]
-        public static IEnumerator WingHull_LiftFanLifts(TestContext ctx)
-        {
-            ModelOption buried = ModelOptions.All.First(o => o.Name == nameof(FARDebugValues.buriedStockSurfaces));
-            bool was = buried.Value, power = CheatOptions.InfiniteElectricity;
-            CheatOptions.InfiniteElectricity = true;
-            try
-            {
-                Vessel v = FlightGlobals.ActiveVessel;
-                if (!was)
-                    Far.SetModelOption(buried.Name, true);
-                yield return FlightVoxels(v, "buried surfaces shielded");
-
-                List<Expansions.Serenity.ModuleRoboticServoRotor> rotors = v.parts.Where(p => p.partInfo.name == "rotor.01")
-                    .Select(p => p.FindModuleImplementing<Expansions.Serenity.ModuleRoboticServoRotor>()).ToList();
-                Assert.Equal(2, rotors.Count, "the lift fan's rotors");
-                var blades = rotors.ToDictionary(r => r, r => r.part.children.Where(c => c.partInfo.name == "mediumPropeller")
-                                                              .Select(c => c.FindModuleImplementing<ModuleControlSurface>()).ToList());
-                List<ModuleControlSurface> all = blades.Values.SelectMany(b => b).ToList();
-                Assert.Equal(32, all.Count, "the lift fan's blades");
-                Dictionary<Expansions.Serenity.ModuleRoboticRotationServo, float> doors = FanDoors(v);
-                Assert.Equal(6, doors.Count, "the fan's door and louvre servos");
-                Func<int> shielded = () => all.Count(b => b.part.ShieldedFromAirstream);
-                double weight = v.totalMass * FlightGlobals.getGeeForceAtPosition(v.CoMD).magnitude;
-                ctx.Record("weight", $"{weight:F1} kN");
-
-                int shut = shielded();
-                ctx.Record("shieldedShut", shut);
-                Assert.Equal(all.Count, shut, "blades shielded with the doors shut");
-
-                ctx.Step("spun up, doors shut");
-                const float rpm = 420;
-                SpinRotors(v, rotors, rpm);
-                for (float t = 0; t < 60 && !rotors.All(r => Mathf.Abs(Rpm(r)) >= 0.9f * rpm); t += 0.5f)
-                    yield return Wait.Seconds(0.5);
-                ctx.Record("rpm", string.Join(", ", rotors.Select(r => Rpm(r).ToString("F0"))));
-                Assert.True(rotors.All(r => Mathf.Abs(Rpm(r)) >= 0.9f * rpm), $"the rotors at {rpm:F0} rpm");
-                yield return Wait.Seconds(2);
-                int spunShut = shielded();
-                ctx.Record("shieldedSpunShut", spunShut);
-                Assert.Equal(all.Count, spunShut, "blades shielded with the doors shut, the rotors turning");
-
-                ctx.Step("doors open");
-                MoveServos(doors);
-                yield return Wait.Until(() => doors.All(d => AtAngle(d.Key, d.Value)), 30, "the doors open", shot: false);
-                float opened = Time.time;
-                yield return Wait.Until(() => shielded() == 0, 30, "no blade shielded, the doors open", shot: false);
-                ctx.Record("unshieldedAfter", $"{Time.time - opened:F1} s");
-                yield return Wait.Seconds(1);
-                yield return Snap.Shot(ctx, "hover-pose");
-                double[] on = new double[2];
-                yield return Average(v, rotors, blades, on);
-                ctx.Record("thrustOn", $"{on[0]:F2} + {on[1]:F2} kN");
-                for (int i = 0; i < 2; i++)
-                    Assert.True(on[i] > 0, $"rotor {i}'s blades push up ({on[i]:F2} kN)");
-
-                ctx.Step("buried surfaces not shielded");
-                Far.SetModelOption(buried.Name, false);
-                yield return FlightVoxels(v, "buried surfaces not shielded");
-                double[] off = new double[2];
-                yield return Average(v, rotors, blades, off);
-                ctx.Record("thrustOff", $"{off[0]:F2} + {off[1]:F2} kN");
-                Assert.Near(off[0] + off[1], on[0] + on[1], 0.05 * (off[0] + off[1]),
-                            "the fan's thrust with buried surfaces shielded, as without (the doors open)");
-
-                ctx.Step("rotors stopped, doors open");
-                ctx.Record("groundSpeed", $"{v.srfSpeed:F2} m/s");
-                Assert.True(v.srfSpeed < 1, $"the craft held by its wheel brakes while the fan ran ({v.srfSpeed:F2} m/s)");
-                Far.SetModelOption(buried.Name, true);
-                yield return FlightVoxels(v, "buried surfaces shielded again");
-                // the rotors' own brakes (the wheels' are on throughout: SpinRotors)
-                SpinRotors(v, rotors, 0);
-                foreach (Expansions.Serenity.ModuleRoboticServoRotor r in rotors)
-                    r.BrakeAction(new KSPActionParam(KSPActionGroup.Brakes, KSPActionType.Activate));
-                yield return Wait.Until(() => rotors.All(r => Mathf.Abs(Rpm(r)) < 1), 60, "the rotors stopped", shot: false);
-                // the stopped rotors' blades moved: the craft voxelized again once they are still
-                yield return Wait.Seconds(3);
-                yield return FlightVoxels(v, "the rotors stopped");
-                int stopped = shielded();
-                ctx.Record("shieldedStopped", stopped);
-                Assert.True(stopped > 0 && stopped < all.Count,
-                            $"stopped, each blade on its own: those in the tube shielded ({stopped} of {all.Count})");
-            }
-            finally
-            {
-                Far.SetModelOption(buried.Name, was);
-                CheatOptions.InfiniteElectricity = power;
-                // the KAL Thrust Controller back on (SpinRotors switched it off), should the craft stay for another test
-                if (FlightGlobals.ActiveVessel is Vessel av)
-                    foreach (Expansions.Serenity.ModuleRoboticController c in av.parts.SelectMany(
-                                 p => p.Modules.OfType<Expansions.Serenity.ModuleRoboticController>()))
-                        if (c.Fields.GetValue("displayName") as string == "Thrust Controller")
-                            c.controllerEnabled = true;
-            }
-        }
-
         // a servo's angle and a rotor's rpm now (currentAngle and currentRPM are set only for the part's window)
         private static float ServoAngle(Expansions.Serenity.ModuleRoboticRotationServo s) =>
             (float)typeof(Expansions.Serenity.BaseServo).GetMethod("currentTransformAngle", BindingFlags.Instance | BindingFlags.NonPublic)
@@ -303,32 +196,46 @@ namespace FerramAerospaceResearch.KspTests
             Mathf.Abs(Mathf.DeltaAngle(s.mirrorRotation ? -ServoAngle(s) : ServoAngle(s), angle)) < 2;
 
         /// <summary>
-        /// The craft hovers, flown the Halcyon's way: in its hover pose (its VTOL Transition sequence's start) the fan's
-        /// doors open, the nacelles' rotation servos turn the jets 75 deg down and the rotors are capped at 420 rpm; its
-        /// KAL "Thrust Controller" turns the throttle into the rotors' torque (none at idle, all from half throttle). With
-        /// the jets dry and the throttle stepped to 80 %, where the jets' pitching moment about the CoM matches the fan's
-        /// (at less the fan, ahead of the CoM, stands the craft on its tail; at full throttle the jets, aft, tip it onto
-        /// its nose), the craft lifts off the runway near level, with the default model options (the fan's blades not
-        /// shielded, the doors open). Params fuel (each tank's fill, default half: full tanks are too heavy), rpm,
-        /// afterburner, ramp (throttle per second), throttle (where it stops). Records the fan's and the jets' lift and
-        /// pitching moments.
+        /// The craft hovers, flown the Halcyon's way, and its lift fan lifts once its doors open. The fan: two
+        /// counter-rotating EM-16 rotors, 16 medium propeller blades each, in an open tube through the hull, doors over and
+        /// louvres under it on servos. Breaking Ground blades keep stock aero and have no voxels; with
+        /// FARDebugValues.buriedStockSurfaces a blade inside the craft's filled voxels is shielded and gives nothing. As
+        /// built (the Halcyon's cruise pose, its VTOL Transition sequence at the end) the doors are shut and the blades
+        /// shielded, turning or not: issue 203's phantom drag. Stopped in the hover pose (the sequence's start: doors -90
+        /// deg, louvres -137 and 177, the nacelles' rotation servos turning the jets 75 deg down), each blade is on its
+        /// own: those in the tube are shielded. Turning there (capped at 420 rpm, the KAL "Thrust Controller" turning the
+        /// throttle into the rotors' torque: none at idle, all from half throttle), some blades are outside the craft and
+        /// so none is shielded (StockRotors); each rotor's blades push up, as much as with the option off. That is
+        /// measured on the runway, the tanks full (fan and jets lift less than the craft's weight) and the wheels braked,
+        /// with the jets dry at 80 % throttle, where their pitching moment about the CoM matches the fan's (at less the
+        /// fan, ahead of the CoM, stands the craft on its tail, and the tail strike bounces it about; at full throttle the
+        /// jets, aft, tip it onto its nose). Then, the rotors stopped and the throttle closed again, the tanks drained to
+        /// half and the brakes let go, the throttle is stepped up to 80 %: the craft lifts off the runway near level.
+        /// Params fuel (each tank's fill at lift-off, default half), rpm, afterburner, ramp (throttle per second),
+        /// throttle (where it stops).
+        /// Records the fan's and the jets' lift and pitching moments.
         /// </summary>
         [UITest(Kind = "Check", StartsAt = StartState.Flight, Craft = Twin, CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 900)]
         public static IEnumerator WingHull_Hovers(TestContext ctx)
         {
-            bool power = CheatOptions.InfiniteElectricity, fuel = CheatOptions.InfinitePropellant;
+            ModelOption buried = ModelOptions.All.First(o => o.Name == nameof(FARDebugValues.buriedStockSurfaces));
+            bool was = buried.Value, power = CheatOptions.InfiniteElectricity, fuel = CheatOptions.InfinitePropellant;
             CheatOptions.InfiniteElectricity = true;
             CheatOptions.InfinitePropellant = true;
             try
             {
                 Vessel v = FlightGlobals.ActiveVessel;
-                yield return FlightVoxels(v, "as built");
+                if (!was)
+                    Far.SetModelOption(buried.Name, true);
+                yield return FlightVoxels(v, "as built, buried surfaces shielded");
                 List<Expansions.Serenity.ModuleRoboticServoRotor> rotors = v.parts.Where(p => p.partInfo.name == "rotor.01")
                     .Select(p => p.FindModuleImplementing<Expansions.Serenity.ModuleRoboticServoRotor>()).ToList();
                 Assert.Equal(2, rotors.Count, "the lift fan's rotors");
                 var blades = rotors.ToDictionary(r => r, r => r.part.children.Where(c => c.partInfo.name == "mediumPropeller")
                                                               .Select(c => c.FindModuleImplementing<ModuleControlSurface>()).ToList());
                 List<ModuleControlSurface> allBlades = blades.Values.SelectMany(b => b).ToList();
+                Assert.Equal(32, allBlades.Count, "the lift fan's blades");
+                Func<int> shielded = () => allBlades.Count(b => b.part.ShieldedFromAirstream);
                 Assert.True(ThrustController(v).controllerEnabled, "the KAL Thrust Controller enabled");
                 Dictionary<Expansions.Serenity.ModuleRoboticRotationServo, float> pose = FanDoors(v);
                 Assert.Equal(6, pose.Count, "the fan's door and louvre servos");
@@ -345,21 +252,40 @@ namespace FerramAerospaceResearch.KspTests
                 bool wet = ctx.ParamBool("afterburner", false);
                 float rpm = ctx.ParamFloat("rpm", 420);
                 float ramp = ctx.ParamFloat("ramp", 1), cap = ctx.ParamFloat("throttle", 0.8f);
-                ctx.Record("setting", $"jets {(wet ? "with afterburners" : "dry")}, rotors capped at {rpm:F0} rpm, throttle up {ramp:P1}/s to {cap:P0}");
+                double fill = ctx.ParamDouble("fuel", 0.5);
+                ctx.Record("setting", $"jets {(wet ? "with afterburners" : "dry")}, rotors capped at {rpm:F0} rpm, throttle up {ramp:P1}/s to {cap:P0}, " +
+                                      $"tanks {fill:P0} full at lift-off");
                 string mode = wet ? "Wet" : "Dry";
                 ModuleEngines[] jets = jetParts.Select(p => p.FindModulesImplementing<ModuleEngines>().First(e => e.engineID == mode))
                                                .ToArray();
-                // the tanks' fill (param fuel: a fraction of each tank's capacity; the craft as saved is full)
-                double fill = ctx.ParamDouble("fuel", 0.5);
-                foreach (PartResource r in v.parts.SelectMany(p => p.Resources))
-                    if (r.resourceName != "ElectricCharge" && r.resourceName != "IntakeAir")
-                        r.amount = fill * r.maxAmount;
-                yield return new WaitForFixedUpdate();
-                yield return new WaitForFixedUpdate();
-                double weight = v.totalMass * FlightGlobals.getGeeForceAtPosition(v.CoMD).magnitude;
-                ctx.Record("weight", $"{weight:F1} kN ({v.totalMass:F2} t, tanks {fill:P0} full)");
+                double Weight() => v.totalMass * FlightGlobals.getGeeForceAtPosition(v.CoMD).magnitude;
+                ctx.Record("weightFull", $"{Weight():F1} kN ({v.totalMass:F2} t)");
 
-                ctx.Step("hover pose");
+                int shut = shielded();
+                ctx.Record("shieldedShut", shut);
+                Assert.Equal(allBlades.Count, shut, "blades shielded with the doors shut");
+
+                ctx.Step("rotors spun up, doors shut");
+                SpinRotors(v, rotors, rpm);
+                yield return Wait.Until(() => rotors.All(r => Mathf.Abs(Rpm(r)) >= 0.9f * rpm), 60, $"the rotors at {rpm:F0} rpm", shot: false);
+                ctx.Record("rpmShut", string.Join(", ", rotors.Select(r => Rpm(r).ToString("F0"))));
+                yield return Wait.Seconds(2);
+                int spunShut = shielded();
+                ctx.Record("shieldedSpunShut", spunShut);
+                Assert.Equal(allBlades.Count, spunShut, "blades shielded with the doors shut, the rotors turning");
+                // the rotors' own brakes (the wheels' are on from here to lift-off: SpinRotors)
+                SpinRotors(v, rotors, 0);
+                foreach (Expansions.Serenity.ModuleRoboticServoRotor r in rotors)
+                    r.BrakeAction(new KSPActionParam(KSPActionGroup.Brakes, KSPActionType.Activate));
+                yield return Wait.Until(() => rotors.All(r => Mathf.Abs(Rpm(r)) < 1), 60, "the rotors stopped", shot: false,
+                                        detail: () => string.Join("\n", rotors.Select(RotorState)) + $"\ncraft {v.srfSpeed:F2} m/s, {v.situation}");
+
+                ctx.Step("hover pose, rotors stopped");
+                // the nacelles' servos faster than saved (the jets' mounts 4 deg/s, the intakes' hinges 1: the Halcyon's
+                // in-flight transition), the hover pose in seconds rather than 20
+                foreach (Part p in v.parts.Where(p => p.parent?.partInfo.name == "nacelleBody" &&
+                                                      (p.partInfo.name == "rotoServo.02" || p.partInfo.name == "hinge.01.s")))
+                    SetTraverseVelocity(p.FindModuleImplementing<Expansions.Serenity.BaseServo>(), NacelleServoSpeed);
                 MoveServos(pose);
                 foreach (Expansions.Serenity.ModuleRoboticServoHinge h in intakes)
                 {
@@ -367,22 +293,29 @@ namespace FerramAerospaceResearch.KspTests
                     h.servoMotorIsEngaged = true;
                     h.targetAngle = 0;
                 }
-                // the rotors' speed cap; their torque is the Thrust Controller's (none at idle throttle)
+                yield return Wait.Until(() => pose.All(d => AtAngle(d.Key, d.Value)), 60, "the hover pose", shot: false);
+                // the doors and the stopped blades moved: the craft voxelized again once they are still
+                yield return Wait.Seconds(3);
+                yield return FlightVoxels(v, "the hover pose");
+                yield return Snap.Shot(ctx, "hover-pose");
+                int stopped = shielded();
+                ctx.Record("shieldedStopped", stopped);
+                Assert.True(stopped > 0 && stopped < allBlades.Count,
+                            $"stopped, each blade on its own: those in the tube shielded ({stopped} of {allBlades.Count})");
+
+                ctx.Step("fan and jets on the runway");
+                double lat0 = v.latitude, lon0 = v.longitude;
+                float pitchGround = Pitch(v);
+                // the rotors' torque the Thrust Controller's again, their brakes off
+                ThrustController(v).controllerEnabled = true;
                 foreach (Expansions.Serenity.ModuleRoboticServoRotor r in rotors)
                 {
+                    r.BrakeAction(new KSPActionParam(KSPActionGroup.Brakes, KSPActionType.Deactivate));
                     r.servoIsLocked = false;
                     r.servoMotorIsEngaged = true;
                     r.rpmLimit = rpm;
                     r.OnModifyServo();
                 }
-                v.ActionGroups.SetGroup(KSPActionGroup.Brakes, false);
-                Ctrl.SetThrottle(0f);
-                yield return Wait.Until(() => pose.All(d => AtAngle(d.Key, d.Value)), 60, "the hover pose", shot: false);
-                yield return Snap.Shot(ctx, "hover-pose");
-
-                ctx.Step("throttle up");
-                double alt0 = v.radarAltitude;
-                float pitch0 = Pitch(v);
                 v.ActionGroups.SetGroup(KSPActionGroup.SAS, true);
                 foreach (ModuleEngines e in jets)
                 {
@@ -391,11 +324,70 @@ namespace FerramAerospaceResearch.KspTests
                     if (mm != null && mm.runningPrimary == wet)
                         mm.ToggleMode();
                 }
+                Ctrl.SetThrottle(cap);
+                yield return Wait.Until(() => rotors.All(r => Mathf.Abs(Rpm(r)) >= 0.9f * rpm), 60,
+                                        $"the rotors at {rpm:F0} rpm, the doors open", shot: false);
+                yield return Wait.Until(() => jets.All(e => Mathf.Abs(e.currentThrottle - e.requestedThrottle) < 0.02f), 30,
+                                        "the jets spooled up", shot: false);
+                yield return Wait.Seconds(1);
+                ctx.Record("rpmOpen", string.Join(", ", rotors.Select(r => Rpm(r).ToString("F0"))));
+                int spunOpen = shielded();
+                ctx.Record("shieldedSpunOpen", spunOpen);
+                Assert.Equal(0, spunOpen, "blades shielded with the doors open, the rotors turning");
+                double[] on = new double[2];
+                yield return Average(v, rotors, blades, on);
+                ctx.Record("thrustOn", $"{on[0]:F2} + {on[1]:F2} kN");
+                for (int i = 0; i < 2; i++)
+                    Assert.True(on[i] > 0, $"rotor {i}'s blades push up ({on[i]:F2} kN)");
+                Far.SetModelOption(buried.Name, false);
+                yield return FlightVoxels(v, "buried surfaces not shielded");
+                double[] off = new double[2];
+                yield return Average(v, rotors, blades, off);
+                ctx.Record("thrustOff", $"{off[0]:F2} + {off[1]:F2} kN");
+                Assert.Near(off[0] + off[1], on[0] + on[1], 0.05 * (off[0] + off[1]),
+                            "the fan's thrust with buried surfaces shielded, as without (the doors open)");
+                Far.SetModelOption(buried.Name, true);
+                yield return FlightVoxels(v, "buried surfaces shielded again");
+                float pitchHeld = Mathf.DeltaAngle(pitchGround, Pitch(v));
+                ctx.Record("onTheRunway", $"moved {Drift(v, lat0, lon0):F2} m, pitch {pitchHeld:+0.0;-0.0} deg, {v.srfSpeed:F2} m/s");
+                Assert.True(Mathf.Abs(pitchHeld) < 5, $"the craft level on its wheels, fan and jets running (pitch {pitchHeld:F1} deg)");
+
+                ctx.Step("throttle up");
+                // as from the hover pose: the rotors braked to a stop, the jets still holding the nose down, then the
+                // throttle closed and the Thrust Controller given the rotors back
+                SpinRotors(v, rotors, 0);
+                foreach (Expansions.Serenity.ModuleRoboticServoRotor r in rotors)
+                    r.BrakeAction(new KSPActionParam(KSPActionGroup.Brakes, KSPActionType.Activate));
+                yield return Wait.Until(() => rotors.All(r => Mathf.Abs(Rpm(r)) < 1), 60, "the rotors stopped again", shot: false,
+                                        detail: () => string.Join("\n", rotors.Select(RotorState)) + $"\ncraft {v.srfSpeed:F2} m/s, {v.situation}");
+                Ctrl.SetThrottle(0f);
+                yield return Wait.Until(() => jets.All(e => e.finalThrust < 1), 30, "the jets spooled down", shot: false);
+                ThrustController(v).controllerEnabled = true;
+                foreach (Expansions.Serenity.ModuleRoboticServoRotor r in rotors)
+                {
+                    r.BrakeAction(new KSPActionParam(KSPActionGroup.Brakes, KSPActionType.Deactivate));
+                    r.servoIsLocked = false;
+                    r.servoMotorIsEngaged = true;
+                    r.rpmLimit = rpm;
+                    r.OnModifyServo();
+                }
+                // the tanks' fill (the craft as saved is full: too heavy to lift), the wheels' brakes let go
+                foreach (PartResource r in v.parts.SelectMany(p => p.Resources))
+                    if (r.resourceName != "ElectricCharge" && r.resourceName != "IntakeAir")
+                        r.amount = fill * r.maxAmount;
+                yield return new WaitForFixedUpdate();
+                yield return new WaitForFixedUpdate();
+                double weight = Weight();
+                ctx.Record("weight", $"{weight:F1} kN ({v.totalMass:F2} t, tanks {fill:P0} full)");
+                double alt0 = v.radarAltitude;
+                float pitch0 = Pitch(v);
+                foreach (ModuleWheels.ModuleWheelBrakes b in v.parts.SelectMany(p => p.Modules.OfType<ModuleWheels.ModuleWheelBrakes>()))
+                    b.BrakeAction(new KSPActionParam(KSPActionGroup.Brakes, KSPActionType.Deactivate));
                 var csv = new StringBuilder("t,throttle,torquePct,rpm,shielded,heightM,landed,pitchDeg,vsMs,fanKN,jetsKN,weightKN,fanPitchKNm,jetsPitchKNm\n");
                 double maxGain = 0, fan = 0, jet = 0, fanM = 0, jetM = 0;
                 string end = "full throttle, still down";
                 float t0 = Time.time, nextRow = 0, throttle = 0, maxTorque = 0;
-                int shielded = 0;
+                int shieldedNow = 0;
                 while (Time.time - t0 < cap / ramp + 15)
                 {
                     throttle = Mathf.Min(cap, ramp * (Time.time - t0));
@@ -431,13 +423,13 @@ namespace FerramAerospaceResearch.KspTests
                     float pitch = Pitch(v);
                     float torque = rotors.Average(r => r.servoMotorLimit);
                     maxTorque = Mathf.Max(maxTorque, torque);
-                    shielded = allBlades.Count(b => b.part.ShieldedFromAirstream);
+                    shieldedNow = shielded();
                     if (Time.time - t0 >= nextRow)
                     {
                         nextRow += 0.25f;
                         csv.AppendLine(string.Join(",", new object[]
                         {
-                            F(Time.time - t0), F(throttle), F(torque), F(rotors.Average(r => Mathf.Abs(Rpm(r)))), shielded, F(gain), v.Landed,
+                            F(Time.time - t0), F(throttle), F(torque), F(rotors.Average(r => Mathf.Abs(Rpm(r)))), shieldedNow, F(gain), v.Landed,
                             F(pitch), F(v.verticalSpeed), F(fan), F(jet), F(weight), F(fanM), F(jetM),
                         }));
                     }
@@ -460,19 +452,25 @@ namespace FerramAerospaceResearch.KspTests
                 ctx.Record("lift", $"fan {fan:F1} kN + jets {jet:F1} kN up = {fan + jet:F1} kN, weight {weight:F1}");
                 ctx.Record("pitchMoment", $"fan {fanM:F0} kNm, jets {jetM:F0} kNm (nose up +)");
                 ctx.Record("rotors", $"torque limit {rotors.Average(r => r.servoMotorLimit):F0} % (max {maxTorque:F0}), " +
-                                     $"{rotors.Average(r => Mathf.Abs(Rpm(r))):F0} rpm, {shielded} of {allBlades.Count} blades shielded");
+                                     $"{rotors.Average(r => Mathf.Abs(Rpm(r))):F0} rpm, {shieldedNow} of {allBlades.Count} blades shielded");
                 ctx.Record("jets", string.Join(", ", jets.Where(e => e != null).Select(e => $"{e.finalThrust:F1} kN of {e.maxThrust:F0}")));
                 yield return Snap.Shot(ctx, "end");
                 Assert.True(maxTorque > 0, "the Thrust Controller gives the rotors torque with the throttle");
                 Assert.True(end == "lifted off", $"the craft lifts off ({end}): fan {fan:F1} + jets {jet:F1} kN against {weight:F1} kN");
-                Assert.Equal(0, shielded, "the fan's blades shielded at lift-off");
+                Assert.Equal(0, shieldedNow, "the fan's blades shielded at lift-off");
                 Assert.True(Mathf.Abs(pitchOff) < 10, $"the craft lifts off near level (pitch {pitchOff:F1} deg from on the runway)");
             }
             finally
             {
+                Far.SetModelOption(buried.Name, was);
                 Ctrl.SetThrottle(0f);
                 CheatOptions.InfiniteElectricity = power;
                 CheatOptions.InfinitePropellant = fuel;
+                if (FlightGlobals.ActiveVessel is Vessel av)
+                    foreach (Expansions.Serenity.ModuleRoboticController c in av.parts.SelectMany(
+                                 p => p.Modules.OfType<Expansions.Serenity.ModuleRoboticController>()))
+                        if (c.Fields.GetValue("displayName") as string == "Thrust Controller")
+                            c.controllerEnabled = true;
             }
         }
 
@@ -507,6 +505,17 @@ namespace FerramAerospaceResearch.KspTests
         }
 
         // servos sent to their angles
+        // the nacelles' servos' speed in the hover pose test (deg/s; the parts allow 1 to 180)
+        private const float NacelleServoSpeed = 30;
+
+        // a servo's speed (deg/s), as set from its part's window
+        private static void SetTraverseVelocity(Expansions.Serenity.BaseServo s, float degPerSec)
+        {
+            s.Fields["traverseVelocity"].SetValue(degPerSec, s);
+            s.GetType().GetMethod("ModifyTraverseLimits", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+             ?.Invoke(s, new object[] { null });
+        }
+
         private static void MoveServos(Dictionary<Expansions.Serenity.ModuleRoboticRotationServo, float> angles)
         {
             foreach (KeyValuePair<Expansions.Serenity.ModuleRoboticRotationServo, float> d in angles)
@@ -545,6 +554,25 @@ namespace FerramAerospaceResearch.KspTests
              .Single(m => m.Fields.GetValue("displayName") as string == "Thrust Controller");
 
         private static float Rpm(Expansions.Serenity.ModuleRoboticServoRotor r) => (float)Get(r, "transformRateOfMotion");
+
+
+
+
+        // the craft's distance along the ground (m) from where it stood at lat0, lon0
+        private static double Drift(Vessel v, double lat0, double lon0)
+        {
+            double r = v.mainBody.Radius + v.altitude;
+            double north = (v.latitude - lat0) * Mathf.Deg2Rad * r;
+            double dLon = (v.longitude - lon0 + 540) % 360 - 180; // in doubles: a float longitude is a metre coarse
+            double east = dLon * Mathf.Deg2Rad * r * Math.Cos(lat0 * Mathf.Deg2Rad);
+            return Math.Sqrt(north * north + east * east);
+        }
+
+        // a rotor's drive and brake, for a rotor that does not stop
+        private static string RotorState(Expansions.Serenity.ModuleRoboticServoRotor r) =>
+            $"rotor {r.part.persistentId}: {Rpm(r):F1} rpm (currentRPM {r.currentRPM:F1}), braking {Get(r, "brakingMode")} " +
+            $"(servoIsBraking {Get(r, "servoIsBraking")}, {r.brakePercentage:F0} % of {r.brakeTorque:F1}, torque {Get(r, "brakingTorque")}), " +
+            $"motor engaged {r.servoMotorIsEngaged} at {r.servoMotorLimit:F0} %, rpmLimit {r.rpmLimit:F0}, locked {r.servoIsLocked}";
 
         // the fan's thrust up (kN) by rotor: its blades' stock lift and drag along the local vertical
         private static double[] FanThrust(Vessel v, List<Expansions.Serenity.ModuleRoboticServoRotor> rotors,
