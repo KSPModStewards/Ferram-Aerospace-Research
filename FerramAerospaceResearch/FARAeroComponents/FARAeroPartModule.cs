@@ -856,8 +856,9 @@ namespace FerramAerospaceResearch.FARAeroComponents
             // water: a light panel (a B9 panel at 7 kg/m2 against FAR's stock wings' 40) lost most of its speed in a
             // step just touching a wave, its joint snapping it and the plane back (a 23 - 50 g jolt, the wing off the
             // water the next step)
-            // (a hull plate is a hull's: its water damped as theirs, below)
-            if (part.submergedPortion > 0 && LegacyWingModel != null && !LegacyWingModel.IsHullPlate && part.rb != null)
+            // (a hull plate is a hull's: its water damped as theirs, below. Hydrodynamics off: the old rigidbody drag)
+            if (FARDebugValues.hydrodynamics && part.submergedPortion > 0 && LegacyWingModel != null &&
+                !LegacyWingModel.IsHullPlate && part.rb != null)
             {
                 hackWaterDragVal = 0;
                 part.rb.drag = 0;
