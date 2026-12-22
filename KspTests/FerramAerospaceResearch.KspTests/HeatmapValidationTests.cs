@@ -37,13 +37,22 @@ namespace FerramAerospaceResearch.KspTests
         public static IEnumerator Validate_F104(TestContext ctx) =>
             Validate(ctx, new[] { "0.4", "2.0", "0", "16", "7", "5" });
 
+        /// <summary>
+        /// The stock Aeris 4A on a 2 x 2 map (Mach 0.5-0.9 x 1-5 km, gear up): the button launches it, every point is
+        /// flown to the end (none stopped), the results file is written, and the craft comes back to the editor whole.
+        /// </summary>
+        [UITest(Kind = "Check", Requires = "AJE", Mods = "AdvancedJetEngine", StartsAt = StartState.Sph, Craft = Far.Plane,
+                TimeoutSec = 900)]
+        public static IEnumerator Validate_Aeris4AFliesTheMapsPoints(TestContext ctx) =>
+            Validate(ctx, new[] { "0.5", "0.9", "1", "5", "2", "2" }, check: true);
+
         /// <summary>Issue 203's craft (param craft dir: Making History and Breaking Ground parts, AJE engines).</summary>
         [UITest(Kind = "Measure", Explicit = true, Requires = "AJE", Mods = "AdvancedJetEngine", StartsAt = StartState.Sph,
                 Craft = "YMRV-19A Halcyon", CraftDir = "SPH", TimeoutSec = 1800)]
         public static IEnumerator Validate_WingHullOriginal(TestContext ctx) =>
             Validate(ctx, new[] { "0.4", "2.0", "0", "20", "7", "5" });
 
-        private static IEnumerator Validate(TestContext ctx, string[] grid)
+        private static IEnumerator Validate(TestContext ctx, string[] grid, bool check = false)
         {
             string cache = null, results = null;
             // param options: model options set for the run ("rigidVoxelPose=1,wingWaveDrag=0"), put back after
@@ -121,6 +130,11 @@ namespace FerramAerospaceResearch.KspTests
                 File.Copy(results, Path.Combine(ctx.ResultsDir, Path.GetFileName(results)), true);
                 ctx.Record("validation", text);
                 ctx.Record("status", Get<string>(runner, "status"));
+                if (check)
+                {
+                    Assert.False(text.Contains("stopped"), "every point flown to the end");
+                    Assert.True(bestN > 0 && !text.Contains("skipped"), $"the {bestN} points flown");
+                }
 
                 ctx.Step("Back to the editor");
                 yield return Imgui.Click("Back to the editor", "FAR heatmap validation");

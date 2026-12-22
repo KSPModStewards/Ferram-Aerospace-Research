@@ -55,6 +55,45 @@ namespace FerramAerospaceResearch.KspTests
                 ["assertWingTorn"] = "true",
             });
 
+        /// <summary>
+        /// The water model's two switches that are off by default, on: the crush cap (PartHydrodynamics.CrushG 4 g: the
+        /// airliner's 8-10 g peaks capped, its airframe flooding with the load taken off) and the stock water drag applied
+        /// as forces from the motion (WaterDamping Explicit). The airliner ditches as in Ditch_GearAndEnginesDrag for 6 s:
+        /// the cap holds it at least once, and it stays on the water whole enough to float.
+        /// </summary>
+        [UITest(Kind = "Check", StartsAt = StartState.Flight, Craft = "Stearwing A300", CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 900)]
+        public static IEnumerator Ditch_CrushCapAndExplicitDamping(TestContext ctx)
+        {
+            double crushWas = PartHydrodynamics.CrushG;
+            PartHydrodynamics.WaterDampingMode dampingWas = PartHydrodynamics.WaterDamping;
+            double least = 1;
+            try
+            {
+                PartHydrodynamics.CrushG = 4;
+                PartHydrodynamics.WaterDamping = PartHydrodynamics.WaterDampingMode.Explicit;
+                IEnumerator run = Ditch(ctx, new Dictionary<string, string>
+                {
+                    ["gear"] = "down", ["joints"] = "hard", ["entryPitch"] = "10", ["pilot"] = "on", ["flaps"] = "3", ["massScale"] = "0.6",
+                    ["seconds"] = "6",
+                });
+                while (run.MoveNext())
+                {
+                    foreach (Vessel v in FlightGlobals.VesselsLoaded)
+                        if (v.GetComponent<FARVesselAero>()?.Hydrodynamics is VesselHydrodynamics vh)
+                            least = Math.Min(least, vh.CrushLeast);
+                    yield return run.Current;
+                }
+            }
+            finally
+            {
+                PartHydrodynamics.CrushG = crushWas;
+                PartHydrodynamics.WaterDamping = dampingWas;
+            }
+
+            ctx.Record("crushLeast", least.ToString("F2"));
+            Assert.True(least < 1, $"the crush cap held the ditch at least once (least scale {least:F2})");
+        }
+
         private static IEnumerator Ditch(TestContext ctx, Dictionary<string, string> defaults)
         {
             string Par(string key) => ctx.Param(key) ?? (defaults.TryGetValue(key, out string d) ? d : null);
