@@ -1064,9 +1064,10 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             }
 
             // Fire once the debounce has elapsed with no newer change, the stale sweep has torn down, and
-            // fresh aero data is ready.
+            // fresh aero data is ready (no voxelization in flight: one armed before it started waits for its shape)
             if (_recalcPending &&
                 Time.realtimeSinceStartup >= _recalcDueTime &&
+                !queued && !(EditorGUI.Instance != null && EditorGUI.Instance.VoxelizationInFlight) &&
                 !IsSweepRunning &&
                 _simManager.SweepSim.IsReady())
             {

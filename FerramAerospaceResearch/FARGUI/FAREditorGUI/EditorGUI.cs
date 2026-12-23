@@ -138,6 +138,9 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
 
         internal int VoxelizationCompleted { get; private set; }
 
+        // a voxelization running, or done and its aero data not yet built
+        internal bool VoxelizationInFlight => _vehicleAero != null && (_vehicleAero.Voxelizing || _vehicleAero.CalculationCompleted);
+
         /// <summary>A voxelization running (its result not yet in the aero data).</summary>
         internal bool Voxelizing => _vehicleAero.Voxelizing;
 
