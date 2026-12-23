@@ -111,7 +111,8 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
         private bool _spoilers;
         private bool _includeStability = true;
         private bool _autoRecalc;
-        private bool _lastVoxQueued;
+        // the editor's voxelizations completed when last looked (EditorGUI.VoxelizationCompleted; null: not yet looked)
+        private int? _lastVoxCompleted;
 
         // Auto-recalc debounce: each settled shape change (a finished voxel rebuild) resets a short
         // timer, and the regen only fires once no further change has arrived for this long — so a burst
@@ -352,7 +353,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
                                            Localizer.Format("FARHeatmapsAutoRecalc"),
                                            GUILayout.Width(220));
             if (_autoRecalc && !prevAuto)
-                _lastVoxQueued = true; // arm: recalc once the current/next voxelization completes
+                _lastVoxCompleted = -1; // arm: recalc once the current/next voxelization completes
             GUILayout.Space(14);
             _multithread = GUILayout.Toggle(_multithread, "Multithread", GUILayout.Width(125));
             GUILayout.Space(14);
@@ -1031,11 +1032,19 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
             if (queued && IsSweepRunning)
                 CancelAndJoin();
 
-            // the gear switched for a sweep: its voxelization done (the aero data built from one started since the
-            // switch) is no shape change, unless the craft was edited since
+            // a voxelization completed since the last look (its aero data built), none queued: the shape settled. The
+            // queued flag clears when one starts, not when it is done: taken as the edge, the gear's own voxelization
+            // armed a recalc before it completed (the check below could not see it done yet), which fired when the
+            // tab was next drawn
+            int completed = EditorGUI.Instance != null ? EditorGUI.Instance.VoxelizationCompleted : 0;
+            bool settled = _lastVoxCompleted.HasValue && completed != _lastVoxCompleted.Value && !queued;
+            if (!queued)
+                _lastVoxCompleted = completed;
+
+            // the gear switched for a sweep: its voxelization done (one started since the switch) is no shape change,
+            // unless the craft was edited since
             bool gearOnly = false;
-            if (_lastVoxQueued && !queued && _gearSwitchFrom >= 0 && EditorGUI.Instance != null &&
-                EditorGUI.Instance.VoxelizationCompleted > _gearSwitchFrom)
+            if (settled && _gearSwitchFrom >= 0 && completed > _gearSwitchFrom)
             {
                 gearOnly = !_editedSinceGearSwitch;
                 _gearSwitchFrom = -1;
@@ -1043,25 +1052,22 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI
 
             if (!_autoRecalc)
             {
-                _lastVoxQueued = queued;
                 _recalcPending = false;
                 return;
             }
 
-            // On the queued -> done edge the shape has settled to a new state; arm (or re-arm) the
-            // debounce so the regen waits until edits stop before firing.
-            if (!gearOnly && _lastVoxQueued && !queued)
+            // a new shape settled: arm (or re-arm) the debounce so the regen waits until edits stop before firing
+            if (settled && !gearOnly)
             {
                 _recalcPending = true;
                 _recalcDueTime = Time.realtimeSinceStartup + RecalcDebounceSeconds;
             }
 
-            _lastVoxQueued = queued;
-
             // Fire once the debounce has elapsed with no newer change, the stale sweep has torn down, and
-            // fresh aero data is ready.
+            // fresh aero data is ready (no voxelization in flight: one armed before it started waits for its shape)
             if (_recalcPending &&
                 Time.realtimeSinceStartup >= _recalcDueTime &&
+                !queued && !(EditorGUI.Instance != null && EditorGUI.Instance.VoxelizationInFlight) &&
                 !IsSweepRunning &&
                 _simManager.SweepSim.IsReady())
             {

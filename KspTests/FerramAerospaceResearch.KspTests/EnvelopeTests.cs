@@ -1042,7 +1042,15 @@ namespace FerramAerospaceResearch.KspTests
                 Set(hm, "_gearUp", true);
                 Set(hm, "_autoRecalc", true);
                 object before = Get(hm, "_results");
+                // the editor's rate limiter at its threshold: the gear's voxelization starts in the next physics step,
+                // while the tab is still drawn (its start once armed a recalc, the gear seen as a shape change: CI
+                // swept twice more when the tab was shown again)
+                int started = Far.Editor.VoxelizationsStarted;
+                Set(Far.Editor, "_updateRateLimiter", FARSettingsScenarioModule.VoxelSettings.minPhysTicksPerUpdate);
                 yield return Imgui.Click(L("FARStabHeatmapRun"), Window);
+                yield return Wait.Until(() => Far.Editor.VoxelizationsStarted > started && !Far.Editor.VoxelizationUpdateQueued, 10,
+                                        "the gear's voxelization started, the tab drawn", shot: false);
+                yield return Wait.Frames(3);
                 // off the tab while the gear goes up, the run sweeps and the gear comes down
                 SelectTab("FAREditorModeStatic");
                 yield return Wait.Until(() => !Get<bool>(hm, "_runAfterGear") && !hm.IsSweepRunning && !ReferenceEquals(before, Get(hm, "_results")),

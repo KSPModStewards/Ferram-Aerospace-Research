@@ -250,9 +250,20 @@ namespace FerramAerospaceResearch.KspTests
                 ctx.Step("Auto-recalc on: a voxelization sweeps again");
                 yield return Imgui.Toggle(L("FARHeatmapsAutoRecalc"), true, Window);
                 Assert.True(Get<bool>(hm, "_autoRecalc"), "auto-recalc on");
-                yield return Far.Revoxelize("auto-recalc on");
+                // the recalc turning it on armed comes due while the voxelization is in flight: it waits for the new
+                // shape (fired then, it swept the old one and the new shape swept again: two filed)
+                int started = Far.Editor.VoxelizationsStarted;
+                EditorGUI.RequestUpdateVoxel();
+                yield return Wait.Until(() => Far.Editor.VoxelizationsStarted > started, 60, "the voxelization started", shot: false);
+                Set(hm, "_recalcPending", true);
+                Set(hm, "_recalcDueTime", 0f);
+                yield return Wait.Until(() => !Far.EditorVehicle.Voxelizing, 120, "the voxelization to finish", shot: false);
+                yield return Far.WaitForEditorVoxels();
                 yield return Wait.Until(() => !ReferenceEquals(sw.Results, Get(hm, "_results")) && !hm.IsSweepRunning, 300, "the sweep auto-recalc starts",
                                         shot: false);
+                // (a sweep fired mid-voxelization is followed by the new shape's: give it its debounce)
+                yield return Wait.Seconds(2);
+                yield return Wait.Until(() => !hm.IsSweepRunning, 300, "no sweep running", shot: false);
                 var again = Get<List<HeatmapResult>>(hm, "_results");
                 List<HeatmapPersistence.CacheEntry> list = HeatmapPersistence.ListForVessel(craft);
                 caches.AddRange(list.Select(e => e.Path));

@@ -215,6 +215,52 @@ namespace FerramAerospaceResearch.KspTests
         /// throttle (where it stops).
         /// Records the fan's and the jets' lift and pitching moments.
         /// </summary>
+        /// <summary>
+        /// The craft on the sea with the water model on, floating on its hull plates (its always-shielded surfaces marked
+        /// so, as a player does with their toggle): the plates' wet faces worked out
+        /// against the whole vessel's meshes (PartHydrodynamics.VesselMeshes, one BVH per vessel), and the craft splashed,
+        /// whole and at rest after 8 s.
+        /// </summary>
+        [UITest(Kind = "Check", StartsAt = StartState.Flight, Craft = Twin, CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 900)]
+        public static IEnumerator WingHull_FloatsOnItsHullPlates(TestContext ctx)
+        {
+            ModelOption fixes = ModelOptions.All.First(o => o.Name == nameof(FARDebugValues.modelFixes));
+            bool fixesWas = fixes.Value;
+            try
+            {
+                WaterParams.Apply(ctx);
+                if (!fixesWas)
+                    Far.SetModelOption(fixes.Name, true);
+                using IDisposable cheats = FarWaterTools.TestCheats(ctx);
+                Vessel v = FlightGlobals.ActiveVessel;
+                int parts = v.parts.Count;
+                List<FARControllableSurface> shielded = v.parts.Select(p => p.FindModuleImplementing<FARControllableSurface>())
+                                                         .Where(c => c != null && c.AlwaysShielded).ToList();
+                foreach (FARControllableSurface c in shielded)
+                    c.hullPlate = true;
+                string said = null;
+                yield return FarWaterTools.PutOnWater(s => said = s);
+                yield return Wait.GameSeconds(8);
+                v = FlightGlobals.ActiveVessel;
+                List<FARWingAerodynamicModel> plates = v.parts.SelectMany(p => p.Modules.OfType<FARWingAerodynamicModel>())
+                                                       .Where(w => w.IsHullPlate).ToList();
+                int wet = plates.Count(w => w.part.submergedPortion > 0);
+                ctx.Record("on the water", $"{said}; {v.situation}, {v.srfSpeed:F2} m/s, {v.parts.Count} of {parts} parts; " +
+                                           $"{wet} of {plates.Count} hull plates wet");
+                Assert.True(plates.Count >= 20, $"its hull plates with the water model on ({plates.Count})");
+                Assert.True(v.situation == Vessel.Situations.SPLASHED, $"splashed ({v.situation})");
+                Assert.Equal(parts, v.parts.Count, "whole");
+                Assert.True(wet > 0, "floating on its hull plates");
+                Assert.True(v.srfSpeed < 1, $"at rest ({v.srfSpeed:F2} m/s)");
+            }
+            finally
+            {
+                WaterParams.Restore();
+                if (!fixesWas)
+                    Far.SetModelOption(nameof(FARDebugValues.modelFixes), false);
+            }
+        }
+
         [UITest(Kind = "Check", StartsAt = StartState.Flight, Craft = Twin, CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 900)]
         public static IEnumerator WingHull_Hovers(TestContext ctx)
         {

@@ -1176,6 +1176,81 @@ namespace FerramAerospaceResearch.KspTests
         }
 
         /// <summary>A tab picked through the window's tab grid.</summary>
+        /// <summary>
+        /// The changelog from the debug window: "Show Changes After FAR Updates" toggled off and on, kept in
+        /// PluginData/Changelog.cfg and read back from it; "What's New" closes the window and pops up the running
+        /// version's changes, locking the main menu's buttons until it is closed. The update popup's "Don't show this
+        /// again" turns the toggle off. The file is put back as it was.
+        /// </summary>
+        [UITest(Kind = "Check", StartsAt = StartState.SpaceCenter, TimeoutSec = 300)]
+        public static IEnumerator Settings_WhatsNewShowsTheChangelog(TestContext ctx)
+        {
+            const string toggle = "Show Changes After FAR Updates";
+            string path = PathUtil.Combine(PathUtil.RootDir, "PluginData", "Changelog.cfg");
+            string fileWas = File.Exists(path) ? File.ReadAllText(path) : null;
+            bool showWas = Changelog.ChangelogState.ShowOnUpdate;
+            try
+            {
+                ctx.Step("The toggle off, kept in the file");
+                yield return OpenDebugWindow();
+                yield return SelectTab(TabDifficulty, 0);
+                yield return Imgui.Toggle(toggle, !showWas, DebugWindow);
+                Assert.Equal(!showWas, Changelog.ChangelogState.ShowOnUpdate, "the toggle sets the state");
+                Assert.True(File.Exists(path) && File.ReadAllText(path).Contains("showOnUpdate = " + !showWas),
+                            "Changelog.cfg keeps it");
+                Changelog.ChangelogState.MarkSeen(new System.Version(0, 1, 2, 3));
+                // read back as at the next start
+                SetStatic(typeof(Changelog.ChangelogState), "loaded", false);
+                SetStatic(typeof(Changelog.ChangelogState), "showOnUpdate", showWas);
+                SetStatic(typeof(Changelog.ChangelogState), "lastSeen", null);
+                Assert.Equal(!showWas, Changelog.ChangelogState.ShowOnUpdate, "read back from Changelog.cfg");
+                Assert.Equal(new System.Version(0, 1, 2, 3), Changelog.ChangelogState.LastSeen, "the last version seen, read back");
+                yield return Imgui.Toggle(toggle, showWas, DebugWindow);
+
+                ctx.Step("What's New");
+                yield return Imgui.Click("What's New in " + FerramAerospaceResearch.Version.ShortString, DebugWindow);
+                yield return Wait.Frames(5);
+                Assert.False(DebugMenuOpen, "the debug window closed for the popup");
+                PopupDialog popup = Ugui.FindPopup("FARChangelog");
+                Assert.NotNull(popup, "the changelog popup");
+                Assert.True(InputLockManager.IsLocked(ControlTypes.MAIN_MENU), "the main menu's buttons locked under it");
+                Assert.True(popup.GetComponentsInChildren<UnityEngine.UI.Toggle>().Length == 0, "no opt-out on demand");
+                yield return Ugui.ClickPopup("Close", "FARChangelog");
+                yield return Wait.Frames(3);
+                Assert.True(Ugui.FindPopup("FARChangelog") == null, "the popup closed");
+                Assert.False(InputLockManager.IsLocked(ControlTypes.MAIN_MENU), "the main menu's buttons free again");
+
+                ctx.Step("The update popup's opt-out");
+                List<Changelog.ChangelogSection> sections = Changelog.ChangelogPopup.ReadSections();
+                Assert.True(sections.Count > 0, "CHANGELOG.md read");
+                typeof(Changelog.ChangelogPopup).GetMethod("Show", BindingFlags.NonPublic | BindingFlags.Static)!
+                                                .Invoke(null, new object[] { "FAR test: changes since v0.1", sections, true });
+                yield return Wait.Frames(5);
+                popup = Ugui.FindPopup("FARChangelog");
+                Assert.NotNull(popup, "the update popup");
+                UnityEngine.UI.Toggle optOut = popup.GetComponentsInChildren<UnityEngine.UI.Toggle>().FirstOrDefault();
+                Assert.NotNull(optOut, "its \"Don't show this again\"");
+                optOut.isOn = true;
+                Assert.False(Changelog.ChangelogState.ShowOnUpdate, "\"Don't show this again\" turns the updates' popup off");
+                optOut.isOn = false;
+                Assert.True(Changelog.ChangelogState.ShowOnUpdate, "and back on");
+                popup.Dismiss();
+            }
+            finally
+            {
+                Ugui.FindPopup("FARChangelog")?.Dismiss();
+                if (DebugMenuOpen)
+                    CloseDebugWindow();
+                if (fileWas != null)
+                    File.WriteAllText(path, fileWas);
+                else if (File.Exists(path))
+                    File.Delete(path);
+                SetStatic(typeof(Changelog.ChangelogState), "loaded", false);
+                SetStatic(typeof(Changelog.ChangelogState), "showOnUpdate", true);
+                SetStatic(typeof(Changelog.ChangelogState), "lastSeen", null);
+            }
+        }
+
         private static IEnumerator SelectTab(string label, int index)
         {
             if (Convert.ToInt32(Get(DebugInstance, "activeTab")) != index)
