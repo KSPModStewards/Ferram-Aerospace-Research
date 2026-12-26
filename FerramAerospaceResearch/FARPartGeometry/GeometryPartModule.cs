@@ -110,6 +110,9 @@ namespace FerramAerospaceResearch.FARPartGeometry
         private bool _sceneSetup;
 
         private int _sendUpdateTick;
+
+        // an animation moved since the last look: one more update once it has stopped, at its end pose
+        private bool _animSettlePending;
         private int _meshesToUpdate = -1;
 
         private GeometryPartModuleConfig config = new();
@@ -654,6 +657,16 @@ namespace FerramAerospaceResearch.FARPartGeometry
                     animStateTime[i] = state.time;
                     updateShape = true;
                 }
+
+                // (FARDebugValues.modelFixes) the last look can be part way through the animation: a skinned mesh is baked
+                // at the pose it was read in, and kept it
+                if (updateShape)
+                    _animSettlePending = true;
+                else if (_animSettlePending && FARDebugValues.modelFixes)
+                {
+                    _animSettlePending = false;
+                    updateShape = true;
+                }
             }
             else
             {
@@ -662,12 +675,25 @@ namespace FerramAerospaceResearch.FARPartGeometry
 
             if (!updateShape)
                 return;
-            if (config.rebuildOnAnimation)
+            // a skinned mesh (ReStock's radial dish) is baked once: moved as a whole it keeps the pose it was read in (a
+            // retracted antenna stayed extended in the voxels), read again it takes the new one
+            if (config.rebuildOnAnimation || FARDebugValues.modelFixes && HasSkinnedMesh())
                 RebuildAllMeshData();
             else
                 //event to update voxel, with rate limiter for computer's sanity and error reduction
                 UpdateShapeWithAnims();
             UpdateVoxelShape();
+        }
+
+        private bool HasSkinnedMesh()
+        {
+            List<GeometryMesh> meshes = meshDataList;
+            if (meshes == null)
+                return false;
+            foreach (GeometryMesh m in meshes)
+                if (m != null && m.isSkinned)
+                    return true;
+            return false;
         }
 
         private void UpdateShapeWithAnims()
