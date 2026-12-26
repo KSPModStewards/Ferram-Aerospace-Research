@@ -20,7 +20,7 @@ namespace FerramAerospaceResearch.KspTests
         private const string Mainsail = "liquidEngineMainsail.v2";   // variants Full (cowls), Mid, Bare (truss and engine)
 
         // crafts/: the stock Kerbal X, its launch clamps taken off and its Mainsail the current part (liquidEngine1-2 has
-        // no variants); Kerbal X HGA, its dish antenna the 1.25 m one
+        // no variants); Kerbal X HGA and 88-88, its dish antenna the 1.25 m one and the Communotron 88-88
 
         /// <summary>
         /// The Kerbal X's Mainsail switched Bare, Full and Bare again as its part menu does (RefreshVariant, then the
@@ -98,12 +98,22 @@ namespace FerramAerospaceResearch.KspTests
         /// antenna is no longer where it was extended.
         /// </summary>
         [UITest(Kind = "Check", StartsAt = StartState.Flight, Craft = "Kerbal X Unclamped", CraftDir = "VAB", TimeoutSec = 900)]
-        public static IEnumerator Flight_RetractedDishIsTheVoxelModel(TestContext ctx)
+        public static IEnumerator Flight_RetractedDishIsTheVoxelModel(TestContext ctx) => RetractedDish(ctx, "mediumDishAntenna");
+
+        /// <summary>
+        /// As Flight_RetractedDishIsTheVoxelModel, the dish the Communotron 88-88, its dish a skinned mesh (as ReStock's
+        /// radial 1.25 m antenna's): baked once and then only moved, it kept the pose it was read in, extended or retracted
+        /// (FARDebugValues.modelFixes: read again).
+        /// </summary>
+        [UITest(Kind = "Check", StartsAt = StartState.Flight, Craft = "Kerbal X 88-88", CraftDir = "VAB", TimeoutSec = 900)]
+        public static IEnumerator Flight_RetractedSkinnedDishIsTheVoxelModel(TestContext ctx) => RetractedDish(ctx, "commDish");
+
+        private static IEnumerator RetractedDish(TestContext ctx, string partName)
         {
             Vessel v = FlightGlobals.ActiveVessel;
             FARVesselAero aero = v.GetComponent<FARVesselAero>();
-            Part dish = v.parts.FirstOrDefault(p => p.partInfo.name == "mediumDishAntenna");
-            Assert.NotNull(dish, "the Kerbal X's dish antenna");
+            Part dish = v.parts.FirstOrDefault(p => p.partInfo.name == partName);
+            Assert.NotNull(dish, $"the Kerbal X's dish antenna ({partName})");
             var deploy = dish.FindModuleImplementing<ModuleDeployableAntenna>();
             yield return Voxelized(aero, "the Kerbal X on the pad");
             var failures = new List<string>();
@@ -118,7 +128,8 @@ namespace FerramAerospaceResearch.KspTests
                     deploy.Retract();
                 ModuleDeployablePart.DeployState want = extend ? ModuleDeployablePart.DeployState.EXTENDED : ModuleDeployablePart.DeployState.RETRACTED;
                 yield return Wait.Until(() => deploy.deployState == want, 60, $"the dish {name}", shot: false);
-                yield return Wait.Seconds(1);
+                // FAR looks at the animations every 30 physics steps, and once more after one stops; then its voxelization
+                yield return Wait.Seconds(3);
                 yield return Voxelized(aero, $"the Kerbal X, its dish {name}");
                 double now = Far.Volume(aero.VehicleAero), rebuilt = 0;
                 yield return ReadAgain(aero, dish, $"the {name} dish", x => rebuilt = x);
@@ -138,7 +149,8 @@ namespace FerramAerospaceResearch.KspTests
         /// Kerbal X in place of its dish. Each variant set in the VAB and launched: in the VAB, as loaded on the pad, and
         /// extended and retracted there, the voxel model is the one FAR builds with the antenna's meshes read again.
         /// </summary>
-        [UITest(Kind = "Check", Mods = "ReStock", StartsAt = StartState.Vab, Craft = "Kerbal X HGA", TimeoutSec = 1800)]
+        // (explicit: ReStock is a large download for a CI instance; Flight_RetractedSkinnedDishIsTheVoxelModel is the stock case)
+        [UITest(Kind = "Check", Explicit = true, Mods = "ReStock", StartsAt = StartState.Vab, Craft = "Kerbal X HGA", TimeoutSec = 1800)]
         public static IEnumerator ReStock_AntennaVariantsAreTheVoxelModel(TestContext ctx)
         {
             var failures = new List<string>();
@@ -191,7 +203,7 @@ namespace FerramAerospaceResearch.KspTests
                         deploy.Retract();
                     ModuleDeployablePart.DeployState want = extend ? ModuleDeployablePart.DeployState.EXTENDED : ModuleDeployablePart.DeployState.RETRACTED;
                     yield return Wait.Until(() => deploy.deployState == want, 60, $"the antenna {name}", shot: false);
-                    yield return Wait.Seconds(1);
+                    yield return Wait.Seconds(3);
                     yield return Voxelized(aero, $"the Kerbal X, its antenna {name}");
                     now = Far.Volume(aero.VehicleAero);
                     yield return ReadAgain(aero, antenna, $"the {name} antenna", x => rebuilt = x);

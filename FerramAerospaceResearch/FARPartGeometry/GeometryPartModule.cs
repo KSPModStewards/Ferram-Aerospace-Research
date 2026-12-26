@@ -675,8 +675,9 @@ namespace FerramAerospaceResearch.FARPartGeometry
 
             if (!updateShape)
                 return;
-            // a skinned mesh (ReStock's radial dish) is baked once: moved as a whole it keeps the pose it was read in (a
-            // retracted antenna stayed extended in the voxels), read again it takes the new one
+            // a skinned mesh (the Communotron 88-88's dish, ReStock's radial one) is baked once: moved as a whole it keeps
+            // the pose it was read in (a retracted antenna stayed extended in the voxels, an extended one retracted), read
+            // again it takes the new one
             if (config.rebuildOnAnimation || FARDebugValues.modelFixes && HasSkinnedMesh())
                 RebuildAllMeshData();
             else
@@ -685,15 +686,14 @@ namespace FerramAerospaceResearch.FARPartGeometry
             UpdateVoxelShape();
         }
 
+        // (a skinned renderer anywhere in the part's model: the mesh list can hold its colliders instead, when the
+        // renderers' bounds match them in the pose it was read in, as the Communotron 88-88's retracted)
+        private bool? _hasSkinnedRenderer;
+
         private bool HasSkinnedMesh()
         {
-            List<GeometryMesh> meshes = meshDataList;
-            if (meshes == null)
-                return false;
-            foreach (GeometryMesh m in meshes)
-                if (m != null && m.isSkinned)
-                    return true;
-            return false;
+            _hasSkinnedRenderer ??= part.FindModelComponents<SkinnedMeshRenderer>().Count > 0;
+            return _hasSkinnedRenderer.Value;
         }
 
         private void UpdateShapeWithAnims()
