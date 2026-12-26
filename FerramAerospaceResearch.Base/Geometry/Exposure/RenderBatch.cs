@@ -57,6 +57,10 @@ public class RenderBatch : IDisposable
 
     private bool isDirty = true;
 
+    // which of the renderers were shown when the command buffer was built (a variant switched or a mesh switch's
+    // subtype changed since: built again)
+    private int shownHash;
+
     // command buffer used to render all requested directions in current/last job
     private readonly CommandBuffer commandBuffer;
 
@@ -215,6 +219,9 @@ public class RenderBatch : IDisposable
         FARLogger.Assert(IsDone, "Cannot request a new job while the old is not done yet!");
 
         isDirty |= requests.Count != JobsCount;
+        int shown = ShownHash(renderers);
+        isDirty |= shown != shownHash;
+        shownHash = shown;
         if (isDirty)
             commandBuffer.Clear();
 
@@ -263,6 +270,21 @@ public class RenderBatch : IDisposable
         Profiler.EndSample();
 
         return success;
+    }
+
+    private static bool Shown(UnityEngine.Renderer renderer) =>
+        renderer != null && renderer.enabled && renderer.gameObject.activeInHierarchy;
+
+    private static int ShownHash(List<HashSet<UnityEngine.Renderer>> renderers)
+    {
+        unchecked
+        {
+            int hash = 17;
+            foreach (HashSet<UnityEngine.Renderer> objectRenderers in renderers)
+                foreach (UnityEngine.Renderer renderer in objectRenderers)
+                    hash = hash * 31 + (Shown(renderer) ? renderer.GetInstanceID() : 0x5bd1e995);
+            return hash;
+        }
     }
 
     private bool CreateJob(
@@ -325,6 +347,10 @@ public class RenderBatch : IDisposable
                     success = false;
                     continue;
                 }
+
+                // hidden (another variant's or mesh switch subtype's, or turned off): DrawRenderer draws it all the same
+                if (!Shown(renderer))
+                    continue;
 
                 commandBuffer.DrawRenderer(renderer, data.material);
             }
