@@ -115,6 +115,44 @@ namespace FerramAerospaceResearch.KspTests
         [UITest(Kind = "Check", StartsAt = StartState.Flight, Craft = "Kerbal X Magnetometer", CraftDir = "VAB", TimeoutSec = 900)]
         public static IEnumerator Flight_RetractedBoomIsTheVoxelModel(TestContext ctx) => Retracted(ctx, "Magnetometer", "boom");
 
+        /// <summary>
+        /// As Flight_RetractedBoomIsTheVoxelModel, the boom deployed as Kerbalism's experiments deploy theirs (RP-1's MG02
+        /// and MG03 among them): the one module naming its animation names it in anim_deploy, and plays it once forward or
+        /// back. FAR didn't look at anim_deploy, and the boom never moved in the voxels (FARDebugValues.modelFixes: it does).
+        /// </summary>
+        [UITest(Kind = "Check", StartsAt = StartState.Flight, Craft = "Kerbal X Magnetometer", CraftDir = "VAB", TimeoutSec = 900)]
+        public static IEnumerator Flight_KerbalismBoomIsTheVoxelModel(TestContext ctx)
+        {
+            const string animation = "Deploy";
+            Part part = FlightGlobals.ActiveVessel.parts.FirstOrDefault(p => p.partInfo.name == "Magnetometer");
+            Assert.NotNull(part, "the Kerbal X's Magnetometer Boom");
+            part.RemoveModule(part.FindModuleImplementing<ModuleDeployablePart>());
+            var experiment = (AnimDeployExperiment)part.AddModule(nameof(AnimDeployExperiment), true);
+            experiment.anim_deploy = animation;
+            // FAR finds a part's animations as it starts: again, the stock module gone
+            Reflect.Call(part.FindModuleImplementing<GeometryPartModule>(), "GetAnimations");
+            UnityEngine.Animation anim = part.FindModelAnimators(animation)[0];
+            bool deployed = false;
+            return Retracted(ctx, part, "boom", extend =>
+            {
+                if (extend == deployed)
+                    return Wait.Frames(1);
+                deployed = extend;
+                return KerbalismPlay(anim, animation, extend);
+            });
+        }
+
+        // as Kerbalism's Animator.Play: from the start (or the end), once
+        private static IEnumerator KerbalismPlay(UnityEngine.Animation anim, string name, bool forward)
+        {
+            UnityEngine.AnimationState state = anim[name];
+            state.normalizedTime = forward ? 0f : 1f;
+            state.speed = forward ? 1f : -1f;
+            state.wrapMode = UnityEngine.WrapMode.Once;
+            anim.Play(name);
+            yield return Wait.Until(() => !anim.IsPlaying(name), 60, $"the boom's {name} played", shot: false);
+        }
+
         private static IEnumerator Retracted(TestContext ctx, string partName, string what = "dish")
         {
             Part part = FlightGlobals.ActiveVessel.parts.FirstOrDefault(p => p.partInfo.name == partName);
@@ -258,5 +296,12 @@ namespace FerramAerospaceResearch.KspTests
                                           aero.VehicleAero.GetCrossSectionAreas()?.Length > 0, 120, what, shot: false);
             yield return Wait.Frames(5);
         }
+    }
+
+    /// <summary>A Kerbalism experiment's deploy animation, for VariantGeometryTests.Flight_KerbalismBoomIsTheVoxelModel</summary>
+    public class AnimDeployExperiment : PartModule
+    {
+        [KSPField]
+        public string anim_deploy = string.Empty;
     }
 }

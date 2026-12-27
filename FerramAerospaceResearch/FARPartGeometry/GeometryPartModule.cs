@@ -479,6 +479,10 @@ namespace FerramAerospaceResearch.FARPartGeometry
                 FindAnimStatesInModule(animations, m, "animationStateName");
                 FindAnimStatesInModule(animations, m, "animName");
                 FindAnimStatesInModule(animations, m, "deployAnimationName");
+                // Kerbalism's experiments (RP-1's magnetometer booms and other deploying science parts): unseen, a deployed
+                // boom was left out of the voxels, and a retracted one left in (not its anim_loop, which plays on)
+                if (FARDebugValues.modelFixes)
+                    FindAnimStatesInModule(animations, m, "anim_deploy");
             }
         }
 
