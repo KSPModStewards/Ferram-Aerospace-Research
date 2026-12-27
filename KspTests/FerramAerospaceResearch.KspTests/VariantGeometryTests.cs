@@ -98,7 +98,7 @@ namespace FerramAerospaceResearch.KspTests
         /// antenna is no longer where it was extended.
         /// </summary>
         [UITest(Kind = "Check", StartsAt = StartState.Flight, Craft = "Kerbal X Unclamped", CraftDir = "VAB", TimeoutSec = 900)]
-        public static IEnumerator Flight_RetractedDishIsTheVoxelModel(TestContext ctx) => RetractedDish(ctx, "mediumDishAntenna");
+        public static IEnumerator Flight_RetractedDishIsTheVoxelModel(TestContext ctx) => Retracted(ctx, "mediumDishAntenna");
 
         /// <summary>
         /// As Flight_RetractedDishIsTheVoxelModel, the dish the Communotron 88-88, its dish a skinned mesh (as ReStock's
@@ -106,41 +106,67 @@ namespace FerramAerospaceResearch.KspTests
         /// (FARDebugValues.modelFixes: read again).
         /// </summary>
         [UITest(Kind = "Check", StartsAt = StartState.Flight, Craft = "Kerbal X 88-88", CraftDir = "VAB", TimeoutSec = 900)]
-        public static IEnumerator Flight_RetractedSkinnedDishIsTheVoxelModel(TestContext ctx) => RetractedDish(ctx, "commDish");
+        public static IEnumerator Flight_RetractedSkinnedDishIsTheVoxelModel(TestContext ctx) => Retracted(ctx, "commDish");
 
-        private static IEnumerator RetractedDish(TestContext ctx, string partName)
+        /// <summary>
+        /// As Flight_RetractedDishIsTheVoxelModel, the part the Magnetometer Boom (a folding boom, as RP-1's MG02 Helium
+        /// Magnetometer's): retracted, no boom is left where it was extended.
+        /// </summary>
+        [UITest(Kind = "Check", StartsAt = StartState.Flight, Craft = "Kerbal X Magnetometer", CraftDir = "VAB", TimeoutSec = 900)]
+        public static IEnumerator Flight_RetractedBoomIsTheVoxelModel(TestContext ctx) => Retracted(ctx, "Magnetometer", "boom");
+
+        private static IEnumerator Retracted(TestContext ctx, string partName, string what = "dish")
         {
-            Vessel v = FlightGlobals.ActiveVessel;
-            FARVesselAero aero = v.GetComponent<FARVesselAero>();
-            Part dish = v.parts.FirstOrDefault(p => p.partInfo.name == partName);
-            Assert.NotNull(dish, $"the Kerbal X's dish antenna ({partName})");
-            var deploy = dish.FindModuleImplementing<ModuleDeployableAntenna>();
-            yield return Voxelized(aero, "the Kerbal X on the pad");
-            var failures = new List<string>();
-            var volume = new Dictionary<string, double>();
-            foreach (bool extend in new[] { false, true, false })
+            Part part = FlightGlobals.ActiveVessel.parts.FirstOrDefault(p => p.partInfo.name == partName);
+            Assert.NotNull(part, $"the Kerbal X's {what} ({partName})");
+            var deploy = part.FindModuleImplementing<ModuleDeployablePart>();
+            return Retracted(ctx, part, what, extend =>
             {
-                string name = extend ? "extended" : "retracted";
-                ctx.Step($"The dish {name}");
                 if (extend)
                     deploy.Extend();
                 else if (deploy.deployState != ModuleDeployablePart.DeployState.RETRACTED)
                     deploy.Retract();
                 ModuleDeployablePart.DeployState want = extend ? ModuleDeployablePart.DeployState.EXTENDED : ModuleDeployablePart.DeployState.RETRACTED;
-                yield return Wait.Until(() => deploy.deployState == want, 60, $"the dish {name}", shot: false);
+                return Wait.Until(() => deploy.deployState == want, 60, $"the {what} {(extend ? "extended" : "retracted")}", shot: false);
+            });
+        }
+
+        /// <summary>
+        /// The part retracted, extended and retracted again (move): each time the voxel model (the vessel's volume, the
+        /// part's projected area, which its drag and its heating's exposed area come from) is the one FAR builds with the
+        /// part's meshes read again, and extended the part is more area.
+        /// </summary>
+        private static IEnumerator Retracted(TestContext ctx, Part part, string what, Func<bool, IEnumerator> move)
+        {
+            FARVesselAero aero = part.vessel.GetComponent<FARVesselAero>();
+            FARAeroPartModule partAero = part.FindModuleImplementing<FARAeroPartModule>();
+            yield return Voxelized(aero, "the Kerbal X on the pad");
+            var failures = new List<string>();
+            var areas = new Dictionary<string, double>();
+            int step = 0;
+            foreach (bool extend in new[] { false, true, false })
+            {
+                string name = extend ? "extended" : "retracted";
+                ctx.Step($"The {what} {name}");
+                yield return move(extend);
                 // FAR looks at the animations every 30 physics steps, and once more after one stops; then its voxelization
                 yield return Wait.Seconds(3);
-                yield return Voxelized(aero, $"the Kerbal X, its dish {name}");
-                double now = Far.Volume(aero.VehicleAero), rebuilt = 0;
-                yield return ReadAgain(aero, dish, $"the {name} dish", x => rebuilt = x);
-                ctx.Record($"{name}{volume.Count}", $"{now:F3} m3, the dish's meshes read again {rebuilt:F3} m3");
+                yield return Voxelized(aero, $"the Kerbal X, its {what} {name}");
+                double now = Far.Volume(aero.VehicleAero), area = partAero.ProjectedAreas.totalArea, rebuilt = 0;
+                yield return ReadAgain(aero, part, $"the {name} {what}", x => rebuilt = x);
+                double areaRebuilt = partAero.ProjectedAreas.totalArea;
+                ctx.Record($"{name}{step++}", $"{now:F3} m3, {what} {area:F4} m2; the {what}'s meshes read again {rebuilt:F3} m3, {areaRebuilt:F4} m2");
                 if (Math.Abs(now - rebuilt) > 0.001 * rebuilt)
-                    failures.Add($"{name}: voxel volume {now:F3} m3, {rebuilt:F3} with the dish's meshes read again");
-                if (!volume.ContainsKey(name))
-                    volume[name] = now;
+                    failures.Add($"{name}: voxel volume {now:F3} m3, {rebuilt:F3} with the {what}'s meshes read again");
+                // (the area after a move: as loaded, before any, a part's area is off its meshes read again by up to a tenth,
+                // the Magnetometer Boom's, the volume not)
+                if (step > 1 && Math.Abs(area - areaRebuilt) > 0.02 * areaRebuilt + 0.002)
+                    failures.Add($"{name}: the {what}'s projected area {area:F4} m2, {areaRebuilt:F4} with its meshes read again");
+                if (!areas.ContainsKey(name))
+                    areas[name] = areaRebuilt;
             }
 
-            Assert.True(volume["extended"] > volume["retracted"] + 0.01, $"the extended dish is more volume ({volume["extended"]:F3} against {volume["retracted"]:F3} m3)");
+            Assert.True(areas["extended"] > 1.05 * areas["retracted"], $"the extended {what} is more area ({areas["extended"]:F4} against {areas["retracted"]:F4} m2)");
             Assert.True(failures.Count == 0, string.Join("; ", failures));
         }
 
