@@ -617,7 +617,7 @@ namespace FerramAerospaceResearch.KspTests
             double offShown = Seen(views, finOff), finShown = Seen(views, fin);
             Assert.True(offShown > 50 && finShown > 50, $"the two fins are seen ({offShown:F0} and {finShown:F0} px over 4 views)");
 
-            ctx.Step("Antenna's mesh objects off, fin's renderers off");
+            ctx.Step("One fin's mesh objects off, the other's renderers off");
             try
             {
                 foreach (GameObject o in hiddenObjects)

@@ -491,10 +491,13 @@ namespace FerramAerospaceResearch.FARPartGeometry
             if (FARAnimOverrides.FieldNameForModule(m.moduleName) == fieldName)
                 return;
             FieldInfo field = m.GetType().GetField(fieldName);
-            if (field == null)
+            // (another mod's field of the name can be no animation's: the part's other animations kept)
+            if (field == null || field.FieldType != typeof(string))
                 return;
             //This handles stock and Firespitter deployment animations
             string animationName = (string)field.GetValue(m);
+            if (string.IsNullOrEmpty(animationName))
+                return;
             foreach (Animation anim in animations)
             {
                 if (anim == null)
@@ -638,7 +641,7 @@ namespace FerramAerospaceResearch.FARPartGeometry
 
         private void CheckAnimations()
         {
-            bool updateShape = false;
+            bool updateShape = false, settled = false;
             if (_sendUpdateTick > 30)
             {
                 _sendUpdateTick = 0;
@@ -662,15 +665,12 @@ namespace FerramAerospaceResearch.FARPartGeometry
                     updateShape = true;
                 }
 
-                // (FARDebugValues.modelFixes) the last look can be part way through the animation: a skinned mesh is baked
-                // at the pose it was read in, and kept it
+                // (FARDebugValues.modelFixes) a shown skinned mesh is read again once its part's animations stop: moved as a
+                // whole meanwhile
                 if (updateShape)
-                    _animSettlePending = true;
-                else if (_animSettlePending && FARDebugValues.modelFixes)
-                {
-                    _animSettlePending = false;
-                    updateShape = true;
-                }
+                    _animSettlePending = FARDebugValues.modelFixes && HasShownSkinnedMesh();
+                else if (_animSettlePending)
+                    settled = updateShape = true;
             }
             else
             {
@@ -679,10 +679,18 @@ namespace FerramAerospaceResearch.FARPartGeometry
 
             if (!updateShape)
                 return;
-            // a skinned mesh (the Communotron 88-88's dish, ReStock's radial one) is baked once: moved as a whole it keeps
-            // the pose it was read in (a retracted antenna stayed extended in the voxels, an extended one retracted), read
-            // again it takes the new one
-            if (config.rebuildOnAnimation || FARDebugValues.modelFixes && HasSkinnedMesh())
+            // a skinned mesh (the Communotron 88-88's dish, ReStock's radial one, RP-1's MG02's wires) is baked once: moved
+            // as a whole it keeps the pose it was read in (a retracted antenna stayed extended in the voxels, an extended
+            // one retracted), read again it takes the new one
+            if (settled)
+            {
+                // picked up in the editor: on the ignored layer it would read no meshes; again at the next look
+                if (part.gameObject.layer == ignoreLayer0)
+                    return;
+                _animSettlePending = false;
+                RebuildAllMeshData();
+            }
+            else if (config.rebuildOnAnimation)
                 RebuildAllMeshData();
             else
                 //event to update voxel, with rate limiter for computer's sanity and error reduction
@@ -690,14 +698,18 @@ namespace FerramAerospaceResearch.FARPartGeometry
             UpdateVoxelShape();
         }
 
-        // (a skinned renderer anywhere in the part's model: the mesh list can hold its colliders instead, when the
-        // renderers' bounds match them in the pose it was read in, as the Communotron 88-88's retracted)
-        private bool? _hasSkinnedRenderer;
+        // (a skinned renderer shown in the part's model, not the mesh list: it can hold the colliders instead, when the
+        // renderers' bounds match them in the pose it was read in, as the Communotron 88-88's retracted; not another
+        // variant's, as ReStock's axial antenna's radial dish)
+        private List<SkinnedMeshRenderer> _skinnedRenderers;
 
-        private bool HasSkinnedMesh()
+        private bool HasShownSkinnedMesh()
         {
-            _hasSkinnedRenderer ??= part.FindModelComponents<SkinnedMeshRenderer>().Count > 0;
-            return _hasSkinnedRenderer.Value;
+            _skinnedRenderers ??= part.FindModelComponents<SkinnedMeshRenderer>();
+            foreach (SkinnedMeshRenderer renderer in _skinnedRenderers)
+                if (renderer != null && renderer.enabled && renderer.gameObject.activeInHierarchy)
+                    return true;
+            return false;
         }
 
         private void UpdateShapeWithAnims()

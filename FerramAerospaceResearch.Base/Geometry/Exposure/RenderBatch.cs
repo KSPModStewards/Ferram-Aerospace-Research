@@ -272,8 +272,11 @@ public class RenderBatch : IDisposable
         return success;
     }
 
+    // (not forced off nor casting shadows only: drawn by the game no more than a disabled one)
     private static bool Shown(UnityEngine.Renderer renderer) =>
-        renderer != null && renderer.enabled && renderer.gameObject.activeInHierarchy;
+        renderer != null && renderer.enabled && !renderer.forceRenderingOff &&
+        renderer.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly &&
+        renderer.gameObject.activeInHierarchy;
 
     private static int ShownHash(List<HashSet<UnityEngine.Renderer>> renderers)
     {
