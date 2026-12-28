@@ -583,6 +583,73 @@ namespace FerramAerospaceResearch.KspTests
             log.AssertNone("changing the render size");
         }
 
+        /// <summary>
+        /// Meshes the game hides cast no exposure: a part variant or a mesh switch (B9PartSwitch) turns its other meshes'
+        /// objects off, a module can turn a renderer off. A fin of the ComSat's with its meshes' objects off and another with
+        /// its renderers off are not seen from any side, and are again once back on. (A user's RP-1 entry: the inactive
+        /// subtypes of the MG02 magnetometer's mesh switch, and the 1.25 m antenna's other variant, took the airstream.)
+        /// </summary>
+        // Regression: CommandBuffer.DrawRenderer draws a renderer whether or not it is enabled or its object active, and
+        // the exposure drew every renderer of the part's model
+        [UITest(Kind = "Check", StartsAt = StartState.Flight, Craft = Rocket, CraftDir = "VAB", TimeoutSec = 600)]
+        public static IEnumerator Pad_HiddenMeshesCastNoExposure(TestContext ctx)
+        {
+            yield return Exposure.OnPad(ctx);
+            using var x = new Exposure(ctx, FlightGlobals.ActiveVessel);
+            using var log = new ExceptionLog();
+            yield return x.KeepVoxel();
+            Vessel v = x.Vessel;
+            x.Directions(airstream: false, sun: false, body: false);
+            x.X.ComputeDevice = Device.CPU;
+            // two of the fins (the rest of the ComSat outside its fairing is its tanks and engine)
+            List<Part> fins = v.parts.Where(p => p.partInfo.name == "R8winglet").ToList();
+            Assert.True(fins.Count >= 2, $"the ComSat's fins ({fins.Count})");
+            Part finOff = fins[0], fin = fins[1];
+            List<GameObject> hiddenObjects = finOff.FindModelRenderersCached().Where(r => r != null && r.gameObject.activeSelf)
+                                                     .Select(r => r.gameObject).Distinct().ToList();
+            List<Renderer> finRenderers = fin.FindModelRenderersCached().Where(r => r != null && r.enabled).ToList();
+
+            double Seen(object[] views, Part p) => views.Sum(r => Exposure.Of(r, new[] { p }) / Exposure.AreaPerPixel(r));
+
+            ctx.Step("Shown");
+            object[] views = null;
+            yield return x.RenderViews(ctx, "shown", r => views = r);
+            double offShown = Seen(views, finOff), finShown = Seen(views, fin);
+            Assert.True(offShown > 50 && finShown > 50, $"the two fins are seen ({offShown:F0} and {finShown:F0} px over 4 views)");
+
+            ctx.Step("One fin's mesh objects off, the other's renderers off");
+            try
+            {
+                foreach (GameObject o in hiddenObjects)
+                    o.SetActive(false);
+                foreach (Renderer r in finRenderers)
+                    r.enabled = false;
+                yield return Wait.Frames(2);
+                yield return x.RenderViews(ctx, "hidden", r => views = r);
+                double offHidden = Seen(views, finOff), finHidden = Seen(views, fin);
+                ctx.Record("pixels", $"fin (objects off) {offShown:F0} -> {offHidden:F0}, fin (renderers off) {finShown:F0} -> {finHidden:F0} (4 views)");
+                Assert.True(offHidden < 1, $"the fin with its meshes' objects off is not seen ({offHidden:F0} px)");
+                Assert.True(finHidden < 1, $"the other fin with its renderers off is not seen ({finHidden:F0} px)");
+            }
+            finally
+            {
+                foreach (GameObject o in hiddenObjects)
+                    if (o != null)
+                        o.SetActive(true);
+                foreach (Renderer r in finRenderers)
+                    if (r != null)
+                        r.enabled = true;
+            }
+
+            ctx.Step("Back on");
+            yield return Wait.Frames(2);
+            yield return x.RenderViews(ctx, "back", r => views = r);
+            double offBack = Seen(views, finOff), finBack = Seen(views, fin);
+            Assert.True(offBack > 0.5 * offShown && finBack > 0.5 * finShown,
+                        $"the two fins are seen again ({offBack:F0} and {finBack:F0} px)");
+            log.AssertNone("hiding and showing meshes");
+        }
+
         // ------------------------------------------------------------------ leaving flight
 
         private const string HarmonyId = "FerramAerospaceResearch.KspTests.Exposure";
