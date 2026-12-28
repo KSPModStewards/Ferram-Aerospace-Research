@@ -10,10 +10,10 @@
         "KSP_DIR_INSTALL": "",
         "KSPGameData": "$(KSP_DIR_INSTALL)/GameData",
         "VersionMajor": 0,
-        "VersionMinor": 17,
+        "VersionMinor": 18,
         "VersionBuild": 0,
         "VersionRevision": 0,
-        "VersionName": "Maxwell",
+        "VersionName": "McCormick",
         "Year": 2022,
         "NumericalVersion": "$(VersionMajor).$(VersionMinor).$(VersionBuild).$(VersionRevision)",
         "VersionString": "$(NumericalVersion) \"$(VersionName)\"",
@@ -63,19 +63,6 @@
     },
     "replace": {
         "regex": [
-            {
-                "pattern": "ferram*/**/*.cs",
-                "substitutions": [
-                    {
-                        "search": "([Cc]opyright )\\d+",
-                        "replace": "\\g<1>$(Year)"
-                    },
-                    {
-                        "search": "v$(VersionRegex)",
-                        "replace": "v$(VersionString)"
-                    }
-                ]
-            },
             {
                 "pattern": "$(ModName).Base/Version.cs",
                 "substitutions": [

@@ -1,16 +1,38 @@
 # FAR changelog
 
-------------------------master branch---------------------  
+0.18.0.0V "McCormick"------------------------------------  
 
-FAR no longer references TweakScale's Scale_Redist.dll, so the burst compiler can compile FAR and every other mod again with TweakScale installed; FAR follows TweakScale's rescale event instead [#190](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/190)  
+> This release of FAR has many new aerodynamic options that can be toggled in real time. These new options have been tested and validated against 10 real craft with wind tunnel or in-flight aerodynamic data. The validated craft range from the Wright Flyer and 737 to the Shuttle Orbiter and Saturn V. Every validated craft gets closer to the real data with the new "recommended" options. But there's a risk of overfitting, so the new options default to off for now.
+>
+> This release also adds an optional hydrodynamics model, defaulting off. If enabled, plane ditching, floatplanes, and all watercraft will behave more realistically. This model has also been validated against real watercraft and plane ditching data.
+>
+> It's also been tested that having the new aero and hydro model options turned off gives the same results as the old release.
+>
+> Toggle the new model options in the "Model Options" window accessible by right clicking the FAR button in the editor or in flight.
 
-Voxelizing the same craft again gives the same answer: the editor's Mach 1 wave drag area and static analysis no longer change when a craft is only moved. A section of an earlier, longer voxel model was left in FAR's section list and its forces counted with the new ones, and a voxel two parts reach into went to whichever part's thread got to it first [#199](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/199)  
+Floating craft no longer bounce and spin on the water. [#178](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/178)  
 
-After an update, the first main menu shows the changes since the FAR version last run, by version. "Don't show this again" turns it off; it is back on, with a button showing this version's changes, in FAR's settings window. The changelog moved from README.md to `GameData/FerramAerospaceResearch/CHANGELOG.md`  
+FAR no longer stops KSPBurst compiling mods when TweakScale is installed. [#190](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/190)  
 
-The Model Options window's whole-wing aspect ratio is in a Recommended group, whose own toggle turns its options off together (the old model), keeping each one's setting for when it is turned on again. Model options are declared on the code they switch, so pull requests adding them no longer conflict [#201](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/201)  
+Flying wings like the B-2 now count as one wing for aspect ratio, even with parts tucked under nacelles. [#188](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/188)  
 
-New editor Coefficient Export tab: the craft's force and moment coefficients over a grid of Mach, angle of attack, sideslip, altitude (with "More accurate aerodynamics") and pitch, yaw (with the brake rudders) and roll inputs, written to a CSV file in `Logs/FerramAerospaceResearch`  
+The editor's drag and stability numbers no longer change when you just move a craft around. [#199](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/199)  
+
+Mods that use FAR to predict aerodynamics, such as Trajectories, MechJeb and autopilots, now get the same forces your craft feels in flight. [#179](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/179)  
+
+After an update, FAR shows what's changed since the version you last played. [#200](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/200)  
+
+The editor's stability and performance numbers now include the mass of lights, struts, rotor blades and other physicsless parts, and out-of-date heatmaps are flagged. [#195](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/195)  
+
+When a wing or fairing tears off, the parts lost with it now leave the staging list. [#196](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/196)  
+
+The editor's Components tab now labels each wing on the craft with its number and aspect ratio. [#204](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/204)  
+
+New aerodynamic model options, checked against flight and wind-tunnel data from ten real aircraft and rockets, can be turned on in the Model Options window. [#192](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/192)  
+
+An optional hydrodynamics model makes floatplanes, boats and ditching planes behave realistically; turn it on in the Model Options window. [#193](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/193)  
+
+A new editor tab exports a craft's aerodynamic coefficients to a CSV file, for use outside the game. [#202](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/202)  
 
 0.17.0.0V "Maxwell"------------------------------------  
 
