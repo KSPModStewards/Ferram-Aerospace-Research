@@ -10,6 +10,8 @@ After an update, the first main menu shows the changes since the FAR version las
 
 The Model Options window's whole-wing aspect ratio is in a Recommended group, whose own toggle turns its options off together (the old model), keeping each one's setting for when it is turned on again. Model options are declared on the code they switch, so pull requests adding them no longer conflict [#201](https://github.com/KSPModStewards/Ferram-Aerospace-Research/pull/201)  
 
+The glow of the stock RCS nozzles and of hot parts (jet engines, intakes, tail cones) no longer makes FAR voxelize the vessel again and again, and two `FARAnimOverride` nodes for the same module no longer stop the others from loading  
+
 New editor Coefficient Export tab: the craft's force and moment coefficients over a grid of Mach, angle of attack, sideslip, altitude (with "More accurate aerodynamics") and pitch, yaw (with the brake rudders) and roll inputs, written to a CSV file in `Logs/FerramAerospaceResearch`  
 
 0.17.0.0V "Maxwell"------------------------------------  

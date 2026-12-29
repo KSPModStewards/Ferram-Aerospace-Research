@@ -28,7 +28,7 @@ namespace FerramAerospaceResearch.Settings
             Overrides.Clear();
             foreach (Override item in overrideList)
                 if (!string.IsNullOrEmpty(item.ModuleName))
-                    Overrides.Add(item.ModuleName, item.FieldName);
+                    Overrides[item.ModuleName] = item.FieldName;
         }
 
         public void BeforeSaved()
