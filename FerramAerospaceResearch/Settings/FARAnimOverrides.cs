@@ -22,9 +22,6 @@ namespace FerramAerospaceResearch.Settings
 
         public void AfterLoaded()
         {
-            if (overrideList.Count == 0)
-                return;
-
             Overrides.Clear();
             foreach (Override item in overrideList)
                 if (!string.IsNullOrEmpty(item.ModuleName))

@@ -130,6 +130,35 @@ namespace FerramAerospaceResearch.UnitTests
             }
         }
 
+        /// <summary>A reload that finds no FARAnimOverride node leaves no override from the load before it.</summary>
+        [SkippableFact]
+        public void AnimOverridesReloadedWithoutNodesAreCleared()
+        {
+            UnityRuntime.RequireLog();   // the singleton logs that it was created
+            var list = (List<FARAnimOverrides.Override>)typeof(FARAnimOverrides).GetField("overrideList", PrivateStatic).GetValue(null);
+            var savedLookup = new Dictionary<string, string>(FARAnimOverrides.Overrides);
+            var savedList = list.ToList();
+            try
+            {
+                list.Clear();
+                list.Add(new FARAnimOverrides.Override { ModuleName = "ModuleA", FieldName = "animA" });
+                FARAnimOverrides.Instance.AfterLoaded();
+                Assert.Equal("animA", FARAnimOverrides.FieldNameForModule("ModuleA"));
+
+                FARAnimOverrides.Instance.BeforeLoaded();
+                FARAnimOverrides.Instance.AfterLoaded();
+                Assert.Empty(FARAnimOverrides.Overrides);
+            }
+            finally
+            {
+                FARAnimOverrides.Overrides.Clear();
+                foreach (KeyValuePair<string, string> pair in savedLookup)
+                    FARAnimOverrides.Overrides.Add(pair.Key, pair.Value);
+                list.Clear();
+                list.AddRange(savedList);
+            }
+        }
+
         /// <summary>
         /// FARPartModuleTransformExceptions' BeforeSaved writes the exceptions it looks up by module back into its list,
         /// which loads (AfterLoaded) back into the same lookup; AfterSaved changes nothing.
